@@ -4,6 +4,6 @@
     { "source": "/liquid-noir", "destination": "/liquid-noir/", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/liquid-noir/:path*", "destination": "https://glyce-six.vercel.app/:path*" }
+    { "source": "/liquid-noir/(.*)", "destination": "https://glyce-six.vercel.app/$1" }
   ]
 }
