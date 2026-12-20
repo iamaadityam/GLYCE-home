@@ -56,6 +56,9 @@ if (intro && svg) {
   const FONT = s => `800 ${s}px Oxanium, Inter, sans-serif`;
   let W = 0, H = 0, O = [0, 0], S = 40, cur = null, target = 0, raf = 0, last = 0, ready = false;
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  // Pacing table: how far the zoom has gone (U, a share of the way to S in log terms) against how far along the reveal
+  // looks (V). Built in layout() for each screen, so equal scrolling brings an equal amount of change.
+  let U = [0, 1], V = [0, 1];
 
   // Thickest point of the Y (centre of the largest circle that fits inside it), from a distance transform of the
   // glyph drawn on a canvas. Returned relative to the glyph's origin, scaled to font size fs.
@@ -101,18 +104,65 @@ if (intro && svg) {
     // Scale at which that circle covers the farthest corner of the screen, with a margin
     const far = Math.max(Math.hypot(O[0], O[1]), Math.hypot(W - O[0], O[1]), Math.hypot(O[0], H - O[1]), Math.hypot(W - O[0], H - O[1]));
     S = far / Math.max(2, k.r) * 1.1;
-    render();
+    pace(fs, by, cx, cy, up);
+    lastZ = -1; render();
+  };
+
+  // How much the picture changes at each step of the zoom, measured on a small canvas: the share of the screen that turns
+  // from black to print or back. A zoom that is even in log terms keeps the letters moving at a steady speed, but nearly
+  // all the change comes in a burst, when the letters grow past the edges of the screen, and then little happens while the
+  // zoom finishes. So the zoom is paced by a mix of the two, smoothed and kept within a band: the burst is spread out, the
+  // quiet end is cut short, and the zoom never stops or lurches.
+  const MIX = .6;                     // weight of the picture's change; the rest is the zoom itself
+  const pace = (fs, by, cx, cy, up) => {
+    const N = 64, k = Math.min(1, 160 / Math.max(W, H)), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
+    const c = ctx.canvas; c.width = w; c.height = h;
+    const lnS = Math.log(S), m = 1 / (N - 1), diff = [];
+    let prev = null;
+    for (let i = 0; i < N; i++) {
+      const s = Math.exp(lnS * i * m);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'destination-out';
+      // Same transform as the SVG: zoom about the Y's heart, and turned a quarter anticlockwise when the word runs upright
+      ctx.setTransform(k * s, 0, 0, k * s, k * O[0] * (1 - s), k * O[1] * (1 - s));
+      if (up) { ctx.translate(cx, cy); ctx.rotate(-Math.PI / 2); ctx.translate(-cx, -cy); }
+      ctx.font = FONT(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('GLYCE', cx, by);
+      const a = ctx.getImageData(0, 0, w, h).data, open = new Uint8Array(w * h);
+      for (let j = 0; j < w * h; j++) open[j] = a[j * 4 + 3] < 128;
+      if (prev) { let n = 0; for (let j = 0; j < w * h; j++) n += open[j] !== prev[j]; diff.push(n); }
+      prev = open;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.textAlign = 'start';
+    const total = diff.reduce((a, b) => a + b, 0);
+    let d = diff.map(n => total > 0 ? MIX * n / total + (1 - MIX) * m : m);
+    for (let pass = 0; pass < 12; pass++) d = d.map((v, i) => (d[Math.max(0, i - 1)] + 2 * v + d[Math.min(N - 2, i + 1)]) / 4);
+    d = d.map(v => clamp(v, .7 * m, 1.5 * m));
+    const sum = d.reduce((a, b) => a + b, 0);
+    U = [0]; V = [0];
+    d.forEach((v, i) => { U.push((i + 1) * m); V.push(V[i] + v / sum); });
+    V[N - 1] = 1;
+  };
+  // Zoom share (0 to 1) for a reveal share v, read off the table
+  const zoomAt = v => {
+    if (v <= 0) return 0; if (v >= 1) return 1;
+    let a = 0, b = V.length - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (V[m] <= v) a = m; else b = m; }
+    return U[a] + (U[b] - U[a]) * (v - V[a]) / ((V[b] - V[a]) || 1);
   };
 
   const progress = () => { const r = intro.getBoundingClientRect(), span = r.height - innerHeight; return span > 0 ? clamp(-r.top / span) : 0; };
 
   let lastZ = -1;
   const render = () => {
-    const p = cur || 0, z = clamp(p / ZOOM), e = z * z * (3 - 2 * z);
+    const p = cur || 0, z = clamp(p / ZOOM);
+    // A gentle ease in and out: it eases off at both ends but never stops, so the first bit of scrolling already moves the word
+    const e = z + (z * z * (3 - 2 * z) - z) * .5;
     if (z !== lastZ || !ready) {
       lastZ = z;
-      // Exponential zoom so it feels even from start to finish
-      const s = Math.pow(S, e), t = `translate(${O[0].toFixed(2)} ${O[1].toFixed(2)}) scale(${s.toFixed(4)}) translate(${(-O[0]).toFixed(2)} ${(-O[1]).toFixed(2)})`;
+      // Exponential zoom, paced so the print appears at an even rate
+      const s = Math.pow(S, zoomAt(e)), t = `translate(${O[0].toFixed(2)} ${O[1].toFixed(2)}) scale(${s.toFixed(4)}) translate(${(-O[0]).toFixed(2)} ${(-O[1]).toFixed(2)})`;
       zooms.forEach(g => g.setAttribute('transform', t));
       // Fade the sheet away at the very end, so nothing is left even if a fallback font changed the letter shapes
       const so = 1 - clamp((z - .86) / .14);
