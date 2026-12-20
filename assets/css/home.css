@@ -50,7 +50,7 @@ ul{list-style:none;margin:0;padding:0}
 @media (max-width:700px){.hdr nav a:not(.btn){display:none}}
 
 /* ---------- Landing: the text mask ----------
-   .intro is the scroll track; .stage sticks for its length. The SVG is a black sheet with GLYCE cut out of it (a mask),
+   .intro is the scroll track; .stage sticks for its length. The canvas is a black sheet with GLYCE cut out of it,
    over the print. home.js sizes the word to the screen and scales it about a point inside the Y as you scroll,
    until the cut-out covers the screen and the print is all that's left. */
 .intro{position:relative;height:330svh}
@@ -64,10 +64,6 @@ ul{list-style:none;margin:0;padding:0}
 .shade{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity;pointer-events:none}
 .cut{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;will-change:opacity}
 .stage:not(.ready) .cut{visibility:hidden}
-.cut-fill{fill:var(--bk)}
-.word{font-family:Oxanium,var(--display);font-weight:800}
-/* A white hairline traces the letters, so their shape reads where the print behind them is dark */
-.word.edge{fill:none;stroke:rgba(255,255,255,.34);stroke-width:1;vector-effect:non-scaling-stroke}
 .hud{position:absolute;bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px));font:500 10px/1.5 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--g);will-change:opacity}
 .hud.bl{left:var(--pad)}
 .hud.br{right:var(--pad)}

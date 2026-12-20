@@ -24,7 +24,7 @@ vercel.json             Serves the product sites under this domain (see below)
 
 ## The landing
 
-GLYCE is cut out of a black sheet (an SVG mask) over the Liquid Noir print, which drifts slowly behind it. As you
+GLYCE is cut out of a black sheet (drawn on a canvas each frame) over the Liquid Noir print, which drifts slowly behind it. As you
 scroll, `home.js` scales the word about the thickest point inside the Y until the cut-out covers the whole screen and
 only the print is left, then the line "Glide that never wears in" comes up over it. On tall portrait screens the word
 runs up the screen so it stays large. With reduced motion turned on, the word stays still and there is no scroll track.
