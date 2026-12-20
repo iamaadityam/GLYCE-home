@@ -1,7 +1,8 @@
 /* GLYCE homepage. Same language as the product sites: black, white light, glass. Thin letter-spaced Oxanium labels,
    white hairline edges, no colour. The landing is a scroll-driven text mask: GLYCE is a window onto the Liquid Noir print. */
 :root{color-scheme:dark;--bk:#000;--wh:#f4f4f2;--g:#8a8a8a;--g2:#5e5e5e;--hair:rgba(255,255,255,.14);--hair2:rgba(255,255,255,.32);
-  --display:Oxanium,Inter,system-ui,sans-serif;--tile:#0a0a0a;--pad:clamp(20px,5vw,72px);--ease:cubic-bezier(.22,1,.36,1)}
+  --display:Oxanium,Inter,system-ui,sans-serif;--tile:#0a0a0a;--pad:clamp(20px,5vw,72px);--ease:cubic-bezier(.22,1,.36,1);
+  --glide:cubic-bezier(.19,1,.22,1)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;scrollbar-color:#3a3a3a var(--bk)}
 body{margin:0;background:var(--bk);color:var(--wh);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -18,12 +19,20 @@ ul{list-style:none;margin:0;padding:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
 .eyebrow{font:500 11px/1.4 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--g);margin-bottom:14px}
 
-.btn{display:inline-flex;align-items:center;gap:.8em;padding:13px 20px;border:1px solid var(--hair2);font:500 12px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;white-space:nowrap;
-  transition:background .3s,color .3s,border-color .3s}
-.btn i{font:normal 13px/1 Inter,sans-serif;transition:transform .3s var(--ease)}
-.btn:hover{background:var(--wh);color:var(--bk);border-color:var(--wh)}
-.btn:hover i,.prod:hover .btn i{transform:translateX(4px)}
+/* Buttons fill with a wipe from the left on hover, with the same timing as the buttons on the product sites */
+.btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:.8em;padding:13px 20px;border:1px solid var(--hair2);font:500 12px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;white-space:nowrap;
+  transition:color .3s,border-color .3s}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--wh);transform:translateX(-101%);transition:transform .35s cubic-bezier(.76,0,.24,1)}
+.btn i{font:normal 13px/1 Inter,sans-serif;transition:transform .3s}
 .btn.solid{background:var(--wh);color:var(--bk);border-color:var(--wh)}
+.btn.solid::before{background:var(--tile)}
+@media (hover:hover){
+  .btn:hover{color:var(--bk);border-color:var(--wh)}
+  .btn.solid:hover,.prod:hover .btn.solid{color:var(--wh)}
+  .btn:hover::before,.prod:hover .btn::before{transform:none}
+  .btn:hover i,.prod:hover .btn i{transform:translateX(4px)}
+}
+.btn:active::before{transform:none;transition-duration:.12s}
 
 /* ---------- Header ---------- */
 .hdr{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;
@@ -35,9 +44,9 @@ ul{list-style:none;margin:0;padding:0}
 .logo{font:500 15px/1 var(--display);letter-spacing:.5em;margin-right:-.5em;text-decoration:none}
 .hdr nav{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
 .hdr nav a:not(.btn){font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
-.hdr nav a:not(.btn):hover,.hdr nav a[aria-current]{color:var(--wh)}
+.hdr nav a[aria-current]{color:var(--wh)}
+@media (hover:hover){.hdr nav a:not(.btn):hover{color:var(--wh)}}
 .hdr .btn{padding:11px 16px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.hdr .btn:hover{background:var(--wh)}
 @media (max-width:700px){.hdr nav a:not(.btn){display:none}}
 
 /* ---------- Landing: the text mask ----------
@@ -87,7 +96,7 @@ html:not(.js) .cut{display:none}
 .lede{max-width:54ch;margin-top:30px;color:var(--g);font-size:clamp(15px,1.3vw,18px)}
 
 .tape{overflow:hidden;border-block:1px solid var(--hair);padding:clamp(18px,2.6vw,30px) 0}
-.tape .run{display:flex;width:max-content;animation:tape 46s linear infinite}
+.tape .run{display:flex;width:max-content;animation:tape 30s linear infinite}   /* home.js sets the speed */
 .tape span{font:300 clamp(26px,4.6vw,66px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;padding-right:.9em}
 .tape span:nth-child(even){color:transparent;-webkit-text-stroke:1px rgba(244,244,242,.45)}
 @keyframes tape{to{transform:translate3d(-50%,0,0)}}
@@ -98,11 +107,11 @@ html:not(.js) .cut{display:none}
 .note{max-width:34ch;color:var(--g);font-size:15px}
 
 .grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(14px,1.6vw,22px)}
-.prod{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);text-decoration:none;overflow:hidden;transition:box-shadow .4s}
-.prod:hover{box-shadow:inset 0 0 0 1px var(--hair2)}
+.prod{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);text-decoration:none;overflow:hidden;transition:box-shadow .25s}
+@media (hover:hover){.prod:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
 .pimg{aspect-ratio:1;overflow:hidden}
-.pimg img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);transform:scale(1.06);transition:transform 1.4s var(--ease)}
-.prod:hover .pimg img{transform:scale(1.12)}
+.pimg img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);transform:scale(1.06);transition:transform 1.2s var(--glide)}
+@media (hover:hover){.prod:hover .pimg img{transform:scale(1.12)}}
 .pinfo{padding:clamp(24px,3vw,44px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
 .pinfo h3{font-size:clamp(30px,3.4vw,50px)}
 .spec{margin-top:14px;color:var(--g);font-size:14px;max-width:30ch}
@@ -129,7 +138,7 @@ html:not(.js) .cut{display:none}
 .foot h3{font:500 11px/1.4 var(--display);letter-spacing:.3em;color:var(--g);margin-bottom:16px}
 .foot li{font-size:14px;margin-bottom:8px;color:var(--wh)}
 .foot li a{text-decoration:none}
-.foot li a:hover{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){.foot li a:hover{text-decoration:underline;text-underline-offset:4px}}
 .legal{margin-top:56px;color:var(--g2);font-size:12px}
 @media (max-width:640px){.foot .wrap{grid-template-columns:1fr 1fr}.foot .wrap>div:first-child{grid-column:1/-1}}
 
@@ -138,8 +147,8 @@ html:not(.js) .cut{display:none}
 .page-head h1{font-size:clamp(36px,6.4vw,96px);max-width:13ch}
 .team-band{padding-top:0}
 .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,22px)}
-.member{display:flex;flex-direction:column;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);transition:box-shadow .4s}
-.member:hover{box-shadow:inset 0 0 0 1px var(--hair2)}
+.member{display:flex;flex-direction:column;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);transition:box-shadow .25s}
+@media (hover:hover){.member:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
 /* Photo slot: the person's photo, or until then a dotted outline */
 .photo{aspect-ratio:4/4.4;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -1px 0 var(--hair)}
 .photo img{width:100%;height:100%;object-fit:cover}
@@ -152,16 +161,23 @@ html:not(.js) .cut{display:none}
   background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url(../images/liquid-noir.jpg) var(--bp,50% 50%)/340% auto no-repeat,#2c2c2c;
   background-blend-mode:normal,screen;
   -webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px rgba(255,255,255,.3);
-  transition:background-position 1.8s var(--ease)}
-.member:hover .name{background-position:0 0,var(--bh,var(--bp,50% 50%)),0 0}
+  transition:background-position 1.2s var(--glide)}
+@media (hover:hover){.member:hover .name{background-position:0 0,var(--bh,var(--bp,50% 50%)),0 0}}
 .out{display:inline-flex;align-items:center;gap:.6em;margin-top:18px;font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
-.out i{font:normal 12px/1 Inter,sans-serif;transition:transform .3s var(--ease)}
-.out:hover{color:var(--wh)}
-.out:hover i{transform:translate(2px,-2px)}
+.out i{font:normal 12px/1 Inter,sans-serif;transition:transform .3s}
+@media (hover:hover){.out:hover{color:var(--wh)}.out:hover i{transform:translate(2px,-2px)}}
 @media (max-width:900px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.team{grid-template-columns:1fr}.photo{aspect-ratio:1}.name{font-size:clamp(34px,11vw,48px)}}
 
-/* ---------- Reveals ---------- */
-.js .rv{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0s)}
-.js .rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}}
+/* ---------- Reveals: the same distances, durations and curves as on the product sites ---------- */
+.js .rv{opacity:0;transform:translateY(12px)}
+.js .rv.rv-f{transform:none}
+.js .rv.in{opacity:1;transform:none;transition:opacity .9s cubic-bezier(.25,.1,.25,1) var(--d,0s),transform 1.2s var(--glide) var(--d,0s)}
+/* Rows with a hairline on top: the line draws across as the row fades in */
+.js .rv.rv-lt{border-top-color:transparent;background:linear-gradient(var(--hair),var(--hair)) 0 0/0 1px no-repeat}
+.js .rv.rv-lt.in{background-size:100% 1px;transition:opacity .9s ease var(--d,0s),background-size 1.4s var(--glide) var(--d,0s)}
+/* Headings rise out of a mask (home.js wraps their text) */
+.rv-h{overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.rv-h>.rv-hi{display:block;transform:translateY(100%)}
+.rv-h.in>.rv-hi{transform:none;transition:transform 1.3s var(--glide) var(--d,0s)}
+@media (prefers-reduced-motion:reduce){.js .rv,.rv-h>.rv-hi{opacity:1;transform:none;transition:none}.js .rv.rv-lt{border-top-color:var(--hair);background:none}}

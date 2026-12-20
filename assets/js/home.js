@@ -220,15 +220,54 @@ if (hdr && top) {
   addEventListener('scroll', solid, { passive: true }); addEventListener('resize', solid); solid();
 }
 
-// ---------- Section reveals ----------
-const rv = [...document.querySelectorAll('.rv')];
-if (still || !('IntersectionObserver' in window)) rv.forEach(el => el.classList.add('in'));
+// ---------- Marquee: the same speed as the tickers on the product sites ----------
+const run = $('.tape .run');
+if (run && !still) {
+  const PX = 58;                     // pixels a second, as the product sites' tickers move
+  const speed = () => { const w = run.scrollWidth / 2; if (w) run.style.animationDuration = (w / PX).toFixed(1) + 's'; };
+  speed();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(speed);
+  let st = 0; addEventListener('resize', () => { clearTimeout(st); st = setTimeout(speed, 150); });
+}
+
+// ---------- Section reveals: the same system and timings as on the product sites ----------
+// Headings rise out of a mask, with the lines around them; cards, columns and footer columns that arrive together come in
+// one after another, a step apart; anything else fades up on its own.
+const rvs = [...document.querySelectorAll('.rv')];
+if (still || !('IntersectionObserver' in window)) rvs.forEach(el => el.classList.add('in'));
 else {
-  // Siblings that arrive together come in one after another
-  const io = new IntersectionObserver(entries => {
-    let n = 0;
-    entries.filter(en => en.isIntersecting).forEach(en => { en.target.style.setProperty('--d', (n++ * .08) + 's'); en.target.classList.add('in'); io.unobserve(en.target); });
-  }, { rootMargin: '0px 0px -12% 0px' });
-  rv.forEach(el => io.observe(el));
+  const D = (i, step) => (i * step / 1000).toFixed(3) + 's';
+  const io = new IntersectionObserver(es => {
+    const n = new Map();
+    es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const t = e.target, r = e.boundingClientRect;
+      // Items of one group that arrive together come in one after another; one arriving alone, or one already passed
+      // above the screen, comes in at once
+      if (t._grp) { const on = r.bottom > 0 && r.top < innerHeight, i = n.get(t._grp) || 0; t.style.setProperty('--d', on ? D(i, t._step) : '0s'); if (on) n.set(t._grp, i + 1); }
+      t._rv.forEach(el => el.classList.add('in')); io.unobserve(t);
+    });
+  // Everything above the screen counts as seen, so jumping past a section (a link, a reload mid-page) still reveals it;
+  // the bottom margin waits until an item is a little way onto the screen
+  }, { rootMargin: '100000px 0px -12% 0px' });
+  const watch = (box, els) => { box._rv = els; els.forEach(el => { el._seen = true; }); io.observe(box); };
+
+  // Headings, with the eyebrow above them and the line that follows
+  document.querySelectorAll('h1.rv,h2.rv').forEach(h => {
+    h.classList.replace('rv', 'rv-h');
+    h.innerHTML = '<span class="rv-hi">' + h.innerHTML + '</span>';
+    const block = h.closest('.head,.wrap') || h.parentElement;
+    const els = [h, ...[...block.querySelectorAll('.rv')].filter(el => !el._seen && !el.closest('.grid,.cols,.team,.foot'))];
+    els.forEach(el => { if (el !== h && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) el.style.setProperty('--d', '.12s'); });
+    watch(h, els);
+  });
+  // [container, stagger in ms]
+  [['.grid', 60], ['.team', 60], ['.cols', 55], ['.foot .wrap', 70]].forEach(([box, step]) => document.querySelectorAll(box).forEach(b => {
+    [...b.children].filter(el => el.classList.contains('rv')).forEach(el => { el._grp = b; el._step = step; watch(el, [el]); });
+  }));
+  // The line at the foot of the page sits too low to ever pass the bottom margin, so it follows the footer's columns
+  const legal = $('.legal.rv'), fc = $('.foot .wrap>.rv');
+  if (legal && fc && fc._rv) { legal._seen = true; legal.style.setProperty('--d', '.28s'); fc._rv.push(legal); }
+  rvs.filter(el => !el._seen).forEach(el => watch(el, [el]));
 }
 })();
