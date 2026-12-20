@@ -6,6 +6,12 @@ const html = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
+// glyceperipherals.in used to serve the Liquid Noir site at its root, and returning visitors may still have its offline
+// worker registered for the whole domain. That site now lives under /liquid-noir/ with its own worker, so retire the old one.
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => {
+  if (new URL(r.scope).pathname === '/') r.unregister();
+})).catch(() => {});
+
 // A refresh starts from the very top (the landing), not wherever the page was left, unless the address names a section
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 if (!location.hash) scrollTo(0, 0);

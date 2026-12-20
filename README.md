@@ -1,7 +1,8 @@
 # GLYCE homepage
 
-The brand site for GLYCE. Each product has its own site; this one introduces the brand and links to them.
-Currently: Edge 2.0 in Liquid Noir at https://glyceperipherals.in/.
+The brand site for GLYCE, at https://www.glyceperipherals.in/. Each product has its own site and Vercel project;
+this one introduces the brand and serves them under its domain. Currently: Edge 2.0 in Liquid Noir at
+https://www.glyceperipherals.in/liquid-noir/.
 
 A plain static site: no build step, no dependencies.
 
@@ -17,6 +18,7 @@ assets/
   css/home.css          All styles
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, section reveals
   images/               The Liquid Noir print (from the product site) and icons
+vercel.json             Serves the product sites under this domain (see below)
 ```
 
 ## The landing
@@ -29,10 +31,21 @@ runs up the screen so it stays large. With reduced motion turned on, the word st
 The word is set in Oxanium at weight 800, loaded from Google Fonts; the page waits up to 2.5 s for it before showing
 the landing.
 
-## Links to product sites
+## Product sites under this domain
 
-The Liquid Noir site's address is in three links in `index.html` (header button, collection card, footer). Change
-all three together. The price on the collection card is copied from the product site, so update it if that changes.
+This project owns the domain (glyceperipherals.in and www). Each product site stays its own Vercel project, and
+`vercel.json` proxies a path on this domain to it:
+
+- `/liquid-noir/` → https://glyce-six.vercel.app/ (the GLYCE repo). `/liquid-noir` without the slash redirects to it.
+
+The product sites use relative paths only, so they work under a path. For a new product, deploy its site as its own
+project, then add a redirect and a rewrite for its path here, the same way.
+
+The homepage links to `/liquid-noir/` in three places (header button, collection card, footer). The price on the
+collection card is copied from the product site, so update it if that changes.
+
+glyceperipherals.in used to serve Liquid Noir at its root, so `home.js` unregisters any offline worker left over at
+the root of the domain; the one Liquid Noir registers now lives under `/liquid-noir/` and is kept.
 
 ## Run locally
 
