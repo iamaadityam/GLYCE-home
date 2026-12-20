@@ -61,6 +61,13 @@ if (intro && sheet && sheet.getContext) {
   // Pacing table: how far the zoom has gone (U, a share of the way to S in log terms) against how far along the reveal
   // looks (V). Built in layout() for each screen, so equal scrolling brings an equal amount of change.
   let U = [0, 1], V = [0, 1];
+  // Add ?debug to the address for a readout of what the landing measured and is drawing
+  let dbg = null, dbgInfo = '';
+  if (/[?&]debug\b/.test(location.search)) {
+    dbg = document.createElement('pre');
+    dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;margin:0;padding:8px 10px;background:rgba(0,0,0,.85);color:#fff;font:11px/1.6 ui-monospace,Consolas,monospace;border:1px solid rgba(255,255,255,.3);pointer-events:none;white-space:pre';
+    document.body.appendChild(dbg);
+  }
 
   // Canvas reads (getImageData) are how the landing finds the middle of the Y and paces the zoom. Browsers with
   // fingerprinting protection scramble them, and then the zoom aimed at a random spot: often the black between the letters,
@@ -87,6 +94,14 @@ if (intro && sheet && sheet.getContext) {
     [2.2, [.0741,.1571,.2456,.3368,.4252,.5026,.569,.6254,.6752,.7208,.7664,.8121,.8601,.9088,.9544]],
     [2.5, [.0773,.1654,.2567,.348,.4344,.5079,.5733,.6288,.6767,.7224,.768,.8137,.8606,.9087,.9544]]
   ];
+  // Oxanium 800's own measurements, in ems of the font size: the word's width, its cap height (as the browser rounds it
+  // at 100 px, and exactly), and where the Y starts, from the word's centre. Text measurements can be altered by the same
+  // protection, so while Oxanium is loaded the layout uses these and asks the browser nothing.
+  const OX = { w: 3.023, cap100: .69, cap: .703125, y0: -.3645 };
+  const hasOx = () => { try { for (const f of document.fonts) if (/oxanium/i.test(f.family) && f.status === 'loaded') return true; } catch (e) {} return false; };
+  let ox = false, unsure = false;
+  const ok = v => typeof v === 'number' && isFinite(v);
+
   let readable = null;
   const canRead = () => {
     if (readable !== null) return readable;
@@ -133,22 +148,35 @@ if (intro && sheet && sheet.getContext) {
     cx = W / 2; cy = H / 2; up = H > W * 1.2;
     const along = up ? H : W, across = up ? W : H;
     // Fit the word along the screen (leaving room for the header and the scroll cue when upright), never more than half as thick
-    ctx.font = FONT(100);
-    const m = ctx.measureText('GLYCE'), len = m.width || 360, capH = (m.actualBoundingBoxAscent || 70) / 100;
+    ox = hasOx();
+    let len = OX.w * 100, capH = OX.cap100;
+    if (!ox) { ctx.font = FONT(100); const m = ctx.measureText('GLYCE'); if (ok(m.width) && m.width > 0) len = m.width; if (ok(m.actualBoundingBoxAscent) && m.actualBoundingBoxAscent > 0) capH = m.actualBoundingBoxAscent / 100; }
     fs = Math.min(100 * along * (up ? .76 : W < 700 ? .9 : .84) / len, across * .5 / capH);
-    ctx.font = FONT(fs);
-    const mm = ctx.measureText('GLYCE'), A = mm.actualBoundingBoxAscent || fs * .7, Dd = mm.actualBoundingBoxDescent || 0;
-    by = cy + (A - Dd) / 2;   // ink centred
-    // Where the Y starts: the word is centred on cx, and the Y follows "GL" (with any kerning between L and Y)
-    const y0 = cx - mm.width / 2 + ctx.measureText('GLY').width - ctx.measureText('Y').width;
+    if (!ok(fs) || fs <= 0) fs = Math.min(along / 4, across / 2);
+    // The ink is centred, and the Y starts where it follows "GL" (with any kerning between L and Y) in the centred word
+    let A = OX.cap * fs, Dd = 0, y0 = cx + OX.y0 * fs;
+    if (!ox) {
+      ctx.font = FONT(fs);
+      const mm = ctx.measureText('GLYCE'), a = mm.actualBoundingBoxAscent, d = mm.actualBoundingBoxDescent;
+      const y = cx - mm.width / 2 + ctx.measureText('GLY').width - ctx.measureText('Y').width;
+      if (ok(a) && a > 0) { A = a; Dd = ok(d) ? d : 0; }
+      if (ok(y)) y0 = y;
+    }
+    by = cy + (A - Dd) / 2;
     g.font = FONT(fs); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'miter';
-    const k = heart(fs), px = y0 + k.x - cx, py = by + k.y - cy;
+    // With Oxanium the Y's heart is known; with a fallback font it is measured, if the canvas can be read honestly. If it
+    // can't, nothing says where the heart is, so the sheet fades out over the zoom instead of at its end (see render)
+    unsure = !ox && !canRead();
+    const k = ox ? { x: HEART.x * fs, y: HEART.y * fs, r: HEART.r * fs } : heart(fs), px = y0 + k.x - cx, py = by + k.y - cy;
     // The Y's heart in screen space (turned a quarter anticlockwise with the word when it runs upright)
     O = up ? [cx + py, cy - px] : [cx + px, cy + py];
     // Scale at which that circle covers the farthest corner of the screen, with a margin
     const far = Math.max(Math.hypot(O[0], O[1]), Math.hypot(W - O[0], O[1]), Math.hypot(O[0], H - O[1]), Math.hypot(W - O[0], H - O[1]));
     S = far / Math.max(2, k.r) * 1.1;
+    if (!ok(S) || S < 1.5) S = 40;
     pace(fs, by, cx, cy, up);
+    if (dbg) dbgInfo = `${navigator.brave ? 'Brave' : 'browser'} \u00b7 canvas reads ${canRead() ? 'ok' : 'scrambled'} \u00b7 font ${ox ? 'Oxanium' : 'fallback'}\n` +
+      `screen ${W}\u00d7${H} @${dpr} \u00b7 size ${fs.toFixed(1)} \u00b7 heart ${O.map(v => v.toFixed(0))} \u00b7 zoom ${S.toFixed(1)}`;
     lastZ = -1; render();
   };
 
@@ -234,8 +262,10 @@ if (intro && sheet && sheet.getContext) {
       lastZ = z;
       // Exponential zoom, paced so the print appears at an even rate
       const s = Math.pow(S, zoomAt(e));
-      // Fade the sheet away at the very end, so nothing is left even if a fallback font changed the letter shapes
-      const so = 1 - clamp((z - .86) / .14);
+      // Fade the sheet away at the very end, so nothing is left even if a fallback font changed the letter shapes (and
+      // over most of the zoom when the Y's heart could not be found, so the screen can never go black)
+      const so = unsure ? 1 - clamp((z - .3) / .55) : 1 - clamp((z - .86) / .14);
+      if (dbg) { const im = art.querySelector('img'); dbg.textContent = `${dbgInfo}\nscroll ${p.toFixed(3)} \u00b7 zoom ${s.toFixed(2)} \u00b7 sheet ${so.toFixed(2)} \u00b7 print ${im && im.naturalWidth ? im.naturalWidth + 'px' : 'not loaded'}, ${getComputedStyle(art).opacity}`; }
       if (so > 0) draw(s, 1 - clamp(z * 2.5));
       sheet.style.opacity = so; sheet.style.visibility = so <= 0 ? 'hidden' : '';
       art.style.transform = `scale(${(1 + .1 * e).toFixed(4)})`;
