@@ -1,0 +1,178 @@
+// GLYCE homepage: smooth wheel scrolling, the GLYCE text-mask landing, and section reveals. No dependencies.
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const html = document.documentElement;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+// A refresh starts from the very top (the landing), not wherever the page was left, unless the address names a section
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (!location.hash) scrollTo(0, 0);
+
+// Smooth scrolling for mouse wheels and trackpads, as on the product sites: each wheel step moves a target and the page
+// eases toward it every frame. Touch keeps its native momentum; reduced motion keeps plain scrolling. Anything else that
+// moves the page (scrollbar drag, keys, links) takes over at once.
+const SMOOTH = !still && matchMedia('(pointer:fine)').matches;
+if (SMOOTH) {
+  let target = scrollY, cur = scrollY, raf = 0, last = 0;
+  const max = () => html.scrollHeight - innerHeight;
+  const jump = y => { html.style.scrollBehavior = 'auto'; scrollTo(0, y); html.style.scrollBehavior = ''; };
+  const step = now => {
+    const dt = last ? Math.min(64, now - last) : 16.7; last = now;
+    cur += (target - cur) * (1 - Math.pow(1 - .085, dt / 16.7));
+    if (Math.abs(target - cur) < .4) cur = target;
+    jump(cur);
+    if (cur !== target) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
+  };
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
+    if (!raf) cur = scrollY;
+    target = clamp((raf ? target : scrollY) + d, 0, max());
+    if (!raf) raf = requestAnimationFrame(step);
+  }, { passive: false });
+  addEventListener('scroll', () => { if (raf && Math.abs(scrollY - cur) > 3) { cancelAnimationFrame(raf); raf = 0; last = 0; cur = target = scrollY; } }, { passive: true });
+}
+
+// ---------- Landing: GLYCE as a window onto the Liquid Noir print ----------
+// The word is cut out of a black sheet (an SVG mask). It is sized to the screen, and as the track scrolls it scales
+// about the thickest point inside the Y, so the cut-out grows past the edges of the screen and the print fills it.
+const intro = $('.intro'), stage = $('.stage'), svg = $('.cut');
+if (intro && svg) {
+  const art = $('.art'), shade = $('.shade'), reveal = $('.reveal');
+  const mask = $('#wordMask'), rects = [$('.cut-bg'), $('.cut-fill')];
+  const words = [...svg.querySelectorAll('.word')], edge = $('.word.edge'), zooms = [...svg.querySelectorAll('.zoom')];
+  const fades = [...stage.querySelectorAll('.hud,.cue')];
+  const ZOOM = .72;                   // share of the track spent zooming; the rest holds on the print with its line
+  const RATE = SMOOTH ? .2 : .12;     // how fast the zoom catches up with the scroll (the page already glides on wheels)
+  const FONT = s => `800 ${s}px Oxanium, Inter, sans-serif`;
+  let W = 0, H = 0, O = [0, 0], S = 40, cur = null, target = 0, raf = 0, last = 0, ready = false;
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+
+  // Thickest point of the Y (centre of the largest circle that fits inside it), from a distance transform of the
+  // glyph drawn on a canvas. Returned relative to the glyph's origin, scaled to font size fs.
+  const heart = fs => {
+    const R = 160, pad = 24, w = Math.ceil(R * 1.1) + pad * 2, h = Math.ceil(R * 1.3) + pad * 2, base = pad + Math.ceil(R * .95);
+    const c = ctx.canvas; c.width = w; c.height = h;
+    ctx.font = FONT(R); ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Y', pad, base);
+    const px = ctx.getImageData(0, 0, w, h).data, D = new Float32Array(w * h), BIG = 1e6;
+    for (let i = 0; i < w * h; i++) D[i] = px[i * 4 + 3] > 127 ? BIG : 0;
+    const r2 = Math.SQRT2;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (D[i]) D[i] = Math.min(D[i], D[i - 1] + 1, D[i - w] + 1, D[i - w - 1] + r2, D[i - w + 1] + r2); }
+    for (let y = h - 2; y > 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; if (D[i]) D[i] = Math.min(D[i], D[i + 1] + 1, D[i + w] + 1, D[i + w + 1] + r2, D[i + w - 1] + r2); }
+    let best = 0, bi = 0;
+    for (let i = 0; i < w * h; i++) if (D[i] > best && D[i] < BIG) { best = D[i]; bi = i; }
+    const k = fs / R;
+    return { x: (bi % w - pad) * k, y: (Math.floor(bi / w) - base) * k, r: best * k };
+  };
+
+  const layout = () => {
+    W = stage.clientWidth; H = stage.clientHeight;
+    if (!W || !H) return;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    mask.setAttribute('width', W); mask.setAttribute('height', H);
+    rects.forEach(r => { r.setAttribute('width', W); r.setAttribute('height', H); });
+    // On tall portrait screens the word runs up the screen, so it can be as big as on a desktop
+    const cx = W / 2, cy = H / 2, up = H > W * 1.2, along = up ? H : W, across = up ? W : H;
+    words.forEach(t => { t.setAttribute('font-size', 100); t.setAttribute('x', cx); t.setAttribute('y', cy); t.setAttribute('transform', up ? `rotate(-90 ${cx} ${cy})` : ''); });
+    // Fit the word along the screen (leaving room for the header and the scroll cue when upright), never more than half as thick
+    const len = words[0].getComputedTextLength() || 360;
+    ctx.font = FONT(100);
+    const m = ctx.measureText('GLYCE'), capH = (m.actualBoundingBoxAscent || 70) / 100;
+    const fs = Math.min(100 * along * (up ? .76 : W < 700 ? .9 : .84) / len, across * .5 / capH);
+    ctx.font = FONT(fs);
+    const mm = ctx.measureText('GLYCE'), A = mm.actualBoundingBoxAscent || fs * .7, Dd = mm.actualBoundingBoxDescent || 0;
+    const by = cy + (A - Dd) / 2;   // ink centred
+    words.forEach(t => { t.setAttribute('font-size', fs.toFixed(2)); t.setAttribute('y', by.toFixed(2)); });
+    let y0;
+    try { y0 = words[0].getStartPositionOfChar(2); } catch (e) { y0 = { x: cx - fs * .3 }; }
+    const k = heart(fs), px = y0.x + k.x - cx, py = by + k.y - cy;
+    // The Y's heart in screen space (turned a quarter anticlockwise with the word when it runs upright)
+    O = up ? [cx + py, cy - px] : [cx + px, cy + py];
+    // Scale at which that circle covers the farthest corner of the screen, with a margin
+    const far = Math.max(Math.hypot(O[0], O[1]), Math.hypot(W - O[0], O[1]), Math.hypot(O[0], H - O[1]), Math.hypot(W - O[0], H - O[1]));
+    S = far / Math.max(2, k.r) * 1.1;
+    render();
+  };
+
+  const progress = () => { const r = intro.getBoundingClientRect(), span = r.height - innerHeight; return span > 0 ? clamp(-r.top / span) : 0; };
+
+  let lastZ = -1;
+  const render = () => {
+    const p = cur || 0, z = clamp(p / ZOOM), e = z * z * (3 - 2 * z);
+    if (z !== lastZ || !ready) {
+      lastZ = z;
+      // Exponential zoom so it feels even from start to finish
+      const s = Math.pow(S, e), t = `translate(${O[0].toFixed(2)} ${O[1].toFixed(2)}) scale(${s.toFixed(4)}) translate(${(-O[0]).toFixed(2)} ${(-O[1]).toFixed(2)})`;
+      zooms.forEach(g => g.setAttribute('transform', t));
+      // Fade the sheet away at the very end, so nothing is left even if a fallback font changed the letter shapes
+      const so = 1 - clamp((z - .86) / .14);
+      svg.style.opacity = so; svg.style.visibility = so <= 0 ? 'hidden' : '';
+      edge.style.opacity = 1 - clamp(z * 2.5);
+      art.style.transform = `scale(${(1 + .1 * e).toFixed(4)})`;
+      const f = 1 - clamp(z * 6);
+      fades.forEach(el => { el.style.opacity = f; });
+    }
+    const rv = clamp((p - ZOOM - .03) / .14), re = 1 - Math.pow(1 - rv, 3);
+    shade.style.opacity = (.45 * re).toFixed(3);
+    reveal.style.opacity = re.toFixed(3);
+    reveal.style.transform = `translate3d(0,${((1 - re) * 30).toFixed(1)}px,0)`;
+  };
+
+  const tick = now => {
+    const dt = last ? Math.min(64, now - last) : 16.7; last = now;
+    cur += (target - cur) * (1 - Math.pow(1 - RATE, dt / 16.7));
+    if (Math.abs(target - cur) < .0003) cur = target;
+    render();
+    if (cur !== target) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; }
+  };
+  const onScroll = () => {
+    if (!ready) return;
+    target = still ? 0 : progress();
+    if (cur === null) { cur = target; render(); return; }
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+
+  const start = () => {
+    if (ready) return;
+    layout(); ready = true; cur = null; onScroll();
+    stage.classList.add('ready');
+  };
+  // Wait for the heavy Oxanium (it shapes the word), but never longer than 2.5 s
+  const font = document.fonts && document.fonts.load ? document.fonts.load(FONT(100), 'GLYCE') : Promise.resolve();
+  Promise.race([font, new Promise(r => setTimeout(r, 2500))]).then(start, start);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (ready) { layout(); onScroll(); } });
+
+  addEventListener('scroll', onScroll, { passive: true });
+  let rt = 0, lw = 0, lh = 0;
+  new ResizeObserver(() => {
+    if (stage.clientWidth === lw && stage.clientHeight === lh) return;
+    lw = stage.clientWidth; lh = stage.clientHeight;
+    clearTimeout(rt); rt = setTimeout(() => { if (ready) { layout(); onScroll(); } }, 100);
+  }).observe(stage);
+  // Pause the drifting print while the landing is off screen
+  new IntersectionObserver(([en]) => stage.classList.toggle('off', !en.isIntersecting)).observe(intro);
+}
+
+// ---------- Header: solid once the landing has scrolled away ----------
+const hdr = $('.hdr'), top = $('.intro');
+if (hdr && top) {
+  const solid = () => hdr.classList.toggle('solid', top.getBoundingClientRect().bottom < hdr.offsetHeight + 1);
+  addEventListener('scroll', solid, { passive: true }); addEventListener('resize', solid); solid();
+}
+
+// ---------- Section reveals ----------
+const rv = [...document.querySelectorAll('.rv')];
+if (still || !('IntersectionObserver' in window)) rv.forEach(el => el.classList.add('in'));
+else {
+  // Siblings that arrive together come in one after another
+  const io = new IntersectionObserver(entries => {
+    let n = 0;
+    entries.filter(en => en.isIntersecting).forEach(en => { en.target.style.setProperty('--d', (n++ * .08) + 's'); en.target.classList.add('in'); io.unobserve(en.target); });
+  }, { rootMargin: '0px 0px -12% 0px' });
+  rv.forEach(el => io.observe(el));
+}
+})();
