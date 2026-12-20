@@ -62,9 +62,51 @@ if (intro && sheet && sheet.getContext) {
   // looks (V). Built in layout() for each screen, so equal scrolling brings an equal amount of change.
   let U = [0, 1], V = [0, 1];
 
+  // Canvas reads (getImageData) are how the landing finds the middle of the Y and paces the zoom. Browsers with
+  // fingerprinting protection scramble them, and then the zoom aimed at a random spot: often the black between the letters,
+  // so the screen went black. So the reads are tested first, and if they come back scrambled the landing uses the same
+  // values measured in advance for Oxanium: the Y's middle (in ems of the font size) and the pacing for a range of
+  // screen shapes (height / width), from wide monitors to tall phones.
+  const HEART = { x: .3125, y: -.3125, r: .11964 };
+  const PACE = [   // [height / width, reveal share at zoom shares 1/16 ... 15/16]
+    [0.3, [.0727,.1606,.2523,.344,.4293,.5052,.5742,.631,.6781,.7239,.7698,.8156,.8615,.9082,.9542]],
+    [0.4, [.0855,.1765,.268,.3593,.4412,.5126,.5753,.6286,.6754,.7212,.7669,.8126,.8603,.9086,.9543]],
+    [0.5, [.0781,.1616,.2487,.3388,.4265,.5032,.5677,.6239,.6729,.7185,.7642,.8106,.8601,.9087,.9543]],
+    [0.6, [.0738,.1529,.2354,.3208,.4063,.4885,.5584,.6173,.6682,.7142,.7604,.8091,.8597,.9082,.9541]],
+    [0.7, [.0706,.1466,.2252,.3058,.3877,.4699,.5447,.6074,.6597,.7078,.7568,.8082,.8598,.9081,.9541]],
+    [0.8, [.0681,.1412,.2177,.2956,.3743,.4545,.5305,.5978,.6527,.7032,.7548,.8078,.8601,.9082,.9541]],
+    [0.9, [.0656,.1358,.21,.2861,.3625,.4395,.5151,.5863,.6453,.6988,.7525,.8069,.8599,.9084,.9542]],
+    [1, [.0636,.1317,.2033,.277,.3512,.4262,.5006,.5743,.6381,.695,.7501,.8056,.8596,.9085,.9542]],
+    [1.1, [.0644,.1316,.2014,.2724,.3447,.417,.4897,.5642,.6324,.6923,.7485,.8048,.8596,.9087,.9543]],
+    [1.2, [.0619,.1279,.1962,.2657,.3366,.4079,.4792,.5535,.6257,.6885,.7459,.8034,.8593,.9089,.9544]],
+    [1.21, [.0623,.1315,.2056,.2829,.3614,.4409,.5186,.5897,.6487,.7007,.753,.8064,.8592,.9082,.9541]],
+    [1.4, [.0648,.137,.2143,.295,.3766,.4586,.537,.6036,.6586,.7072,.7563,.8076,.8594,.9081,.954]],
+    [1.6, [.0667,.1419,.222,.305,.3898,.4738,.5497,.6119,.6655,.7124,.759,.8081,.8591,.908,.954]],
+    [1.8, [.0698,.148,.2311,.3171,.4043,.4879,.5594,.6188,.6708,.7168,.7627,.8096,.8594,.9083,.9541]],
+    [2, [.0712,.1514,.2367,.3261,.4156,.4968,.5649,.6227,.6734,.7191,.7648,.8109,.8598,.9086,.9543]],
+    [2.2, [.0741,.1571,.2456,.3368,.4252,.5026,.569,.6254,.6752,.7208,.7664,.8121,.8601,.9088,.9544]],
+    [2.5, [.0773,.1654,.2567,.348,.4344,.5079,.5733,.6288,.6767,.7224,.768,.8137,.8606,.9087,.9544]]
+  ];
+  let readable = null;
+  const canRead = () => {
+    if (readable !== null) return readable;
+    try {
+      // Left half black, right half clear: an honest read gives back exactly that
+      const c = ctx.canvas; c.width = 16; c.height = 8;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, 16, 8); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 8, 8);
+      const d = ctx.getImageData(0, 0, 16, 8).data;
+      readable = true;
+      for (let i = 0; i < 128; i++) if ((i % 16 < 8) !== (d[i * 4 + 3] > 127)) { readable = false; break; }
+    } catch (e) { readable = false; }
+    return readable;
+  };
+
   // Thickest point of the Y (centre of the largest circle that fits inside it), from a distance transform of the
   // glyph drawn on a canvas. Returned relative to the glyph's origin, scaled to font size fs.
   const heart = fs => {
+    const known = { x: HEART.x * fs, y: HEART.y * fs, r: HEART.r * fs };
+    if (!canRead()) return known;
     const R = 160, pad = 24, w = Math.ceil(R * 1.1) + pad * 2, h = Math.ceil(R * 1.3) + pad * 2, base = pad + Math.ceil(R * .95);
     const c = ctx.canvas; c.width = w; c.height = h;
     ctx.font = FONT(R); ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
@@ -77,7 +119,8 @@ if (intro && sheet && sheet.getContext) {
     let best = 0, bi = 0;
     for (let i = 0; i < w * h; i++) if (D[i] > best && D[i] < BIG) { best = D[i]; bi = i; }
     const k = fs / R;
-    return { x: (bi % w - pad) * k, y: (Math.floor(bi / w) - base) * k, r: best * k };
+    // A fallback font can leave a thin Y; never aim at anything narrower than a fifth of the known one
+    return best * k > known.r * .2 ? { x: (bi % w - pad) * k, y: (Math.floor(bi / w) - base) * k, r: best * k } : known;
   };
 
   const layout = () => {
@@ -116,6 +159,16 @@ if (intro && sheet && sheet.getContext) {
   // quiet end is cut short, and the zoom never stops or lurches.
   const MIX = .6;                     // weight of the picture's change; the rest is the zoom itself
   const pace = (fs, by, cx, cy, up) => {
+    if (!canRead()) {
+      // The pacing measured in advance for the nearest screen shapes, on the same side of the upright switch
+      const a = H / W, rows = PACE.filter(r => (r[0] > 1.2) === up);
+      let i = 0; while (i < rows.length - 2 && rows[i + 1][0] < a) i++;
+      const [a0, v0] = rows[i], [a1, v1] = rows[Math.min(i + 1, rows.length - 1)], t = a1 > a0 ? clamp((a - a0) / (a1 - a0)) : 0;
+      U = [0]; V = [0];
+      v0.forEach((v, j) => { U.push((j + 1) / 16); V.push(v + (v1[j] - v) * t); });
+      U.push(1); V.push(1);
+      return;
+    }
     const N = 64, k = Math.min(1, 160 / Math.max(W, H)), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
     const c = ctx.canvas; c.width = w; c.height = h;
     const lnS = Math.log(S), m = 1 / (N - 1), diff = [];
