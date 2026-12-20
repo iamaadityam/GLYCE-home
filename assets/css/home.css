@@ -35,7 +35,7 @@ ul{list-style:none;margin:0;padding:0}
 .logo{font:500 15px/1 var(--display);letter-spacing:.5em;margin-right:-.5em;text-decoration:none}
 .hdr nav{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
 .hdr nav a:not(.btn){font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
-.hdr nav a:not(.btn):hover{color:var(--wh)}
+.hdr nav a:not(.btn):hover,.hdr nav a[aria-current]{color:var(--wh)}
 .hdr .btn{padding:11px 16px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .hdr .btn:hover{background:var(--wh)}
 @media (max-width:700px){.hdr nav a:not(.btn){display:none}}
@@ -124,7 +124,7 @@ html:not(.js) .cut{display:none}
 
 /* ---------- Footer ---------- */
 .foot{border-top:1px solid var(--hair);padding:64px 0 calc(28px + env(safe-area-inset-bottom))}
-.foot .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:36px}
+.foot .wrap{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px}
 .foot p{color:var(--g);font-size:14px;margin-top:16px}
 .foot h3{font:500 11px/1.4 var(--display);letter-spacing:.3em;color:var(--g);margin-bottom:16px}
 .foot li{font-size:14px;margin-bottom:8px;color:var(--wh)}
@@ -132,6 +132,29 @@ html:not(.js) .cut{display:none}
 .foot li a:hover{text-decoration:underline;text-underline-offset:4px}
 .legal{margin-top:56px;color:var(--g2);font-size:12px}
 @media (max-width:640px){.foot .wrap{grid-template-columns:1fr 1fr}.foot .wrap>div:first-child{grid-column:1/-1}}
+
+/* ---------- Team page ---------- */
+.page-head{padding:calc(150px + env(safe-area-inset-top)) 0 clamp(40px,7vh,80px)}
+.page-head h1{font-size:clamp(36px,6.4vw,96px);max-width:13ch}
+.team-band{padding-top:0}
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,22px)}
+.member{display:flex;flex-direction:column;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);transition:box-shadow .4s}
+.member:hover{box-shadow:inset 0 0 0 1px var(--hair2)}
+/* Initials cut out of the black, with the Liquid Noir print showing through and a white hairline round the letters */
+.mono{aspect-ratio:4/4.4;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -1px 0 var(--hair)}
+.mono span{font:800 clamp(96px,12vw,184px)/1 var(--display);letter-spacing:-.01em;color:transparent;
+  background:url(../images/liquid-noir.jpg) var(--bp,50% 50%)/260% auto no-repeat;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-stroke:1px rgba(255,255,255,.28);transition:background-position 1.8s var(--ease)}
+.member:hover .mono span{background-position:var(--bh,var(--bp,50% 50%))}
+.who{padding:clamp(20px,2.4vw,32px);display:grid;justify-items:start;gap:0}
+.who .eyebrow{margin-bottom:10px}
+.who h2{font-size:clamp(22px,2.2vw,32px)}
+.out{display:inline-flex;align-items:center;gap:.6em;margin-top:18px;font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
+.out i{font:normal 12px/1 Inter,sans-serif;transition:transform .3s var(--ease)}
+.out:hover{color:var(--wh)}
+.out:hover i{transform:translate(2px,-2px)}
+@media (max-width:900px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.team{grid-template-columns:1fr}.mono{aspect-ratio:16/10}}
 
 /* ---------- Reveals ---------- */
 .js .rv{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0s)}

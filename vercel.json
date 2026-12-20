@@ -1,9 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
-    { "source": "/liquid-noir", "destination": "/liquid-noir/", "permanent": true }
+    {
+      "source": "/liquid-noir",
+      "destination": "/liquid-noir/",
+      "permanent": true
+    },
+    {
+      "source": "/team",
+      "destination": "/team/",
+      "permanent": true
+    }
   ],
   "rewrites": [
-    { "source": "/liquid-noir/(.*)", "destination": "https://glyce-six.vercel.app/$1" }
+    {
+      "source": "/liquid-noir/(.*)",
+      "destination": "https://glyce-six.vercel.app/$1"
+    }
   ]
 }

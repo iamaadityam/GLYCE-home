@@ -9,7 +9,8 @@ A plain static site: no build step, no dependencies.
 ## Structure
 
 ```
-index.html              The page
+index.html              The homepage
+team/index.html         The team page (shares the homepage's styles and script)
 404.html                Not-found page (GitHub Pages, Netlify, Vercel, Cloudflare Pages all use it)
 favicon.svg
 robots.txt
