@@ -24,13 +24,14 @@ vercel.json             Serves the product sites under this domain (see below)
 
 ## The landing
 
-GLYCE is cut out of a black sheet (drawn on a canvas each frame) over the Liquid Noir print, which drifts slowly behind it. As you
-scroll, `home.js` scales the word about the thickest point inside the Y until the cut-out covers the whole screen and
-only the print is left, then the line "Glide that never wears in" comes up over it. On tall portrait screens the word
-runs up the screen so it stays large. With reduced motion turned on, the word stays still and there is no scroll track.
+The landing is one solid canvas. `home.js` paints the Liquid Noir print on it, drifting slowly, with black everywhere
+outside the letters of GLYCE. As you scroll, it scales the word about the thickest point inside the Y until the letters
+cover the whole screen and only the print is left, then the line "Glide that never wears in" comes up over it. On tall
+portrait screens the word runs up the screen so it stays large. With reduced motion turned on, the word stays still and
+there is no scroll track.
 
-The word is set in Oxanium at weight 800, loaded from Google Fonts; the page waits up to 2.5 s for it before showing
-the landing.
+The letters are drawn from their own outlines (Oxanium at weight 800, stored in `home.js`), so the landing doesn't wait
+for the font. Add `?debug` to the address for a readout of what it is drawing.
 
 ## Product sites under this domain
 

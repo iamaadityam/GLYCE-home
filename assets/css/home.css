@@ -50,20 +50,16 @@ ul{list-style:none;margin:0;padding:0}
 @media (max-width:700px){.hdr nav a:not(.btn){display:none}}
 
 /* ---------- Landing: the text mask ----------
-   .intro is the scroll track; .stage sticks for its length. The canvas is a black sheet with GLYCE cut out of it,
-   over the print. home.js sizes the word to the screen and scales it about a point inside the Y as you scroll,
-   until the cut-out covers the screen and the print is all that's left. */
+   .intro is the scroll track; .stage sticks for its length. home.js paints the print on the canvas with black
+   round the letters of GLYCE, and scales the word about a point inside the Y as you scroll, until the print is all
+   that's left. The .art picture is where it gets the print from, and what shows without scripts. */
 .intro{position:relative;height:330svh}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bk);isolation:isolate}
-.art{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;will-change:transform}
-.stage.ready .art{opacity:1}
-/* Scaled past 1 so the print's glass edge never shows; it drifts slowly, like the light moving across it */
-.art img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.08);transform:scale(1.12);animation:drift 28s ease-in-out infinite alternate;will-change:transform}
-@keyframes drift{from{transform:scale(1.12) translate3d(-1.6%,-1.2%,0) rotate(-.8deg)}to{transform:scale(1.2) translate3d(1.6%,1.2%,0) rotate(.8deg)}}
-.stage.off .art img{animation-play-state:paused}
-.shade{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity;pointer-events:none}
-.cut{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;will-change:opacity}
-.stage:not(.ready) .cut{visibility:hidden}
+.art{position:absolute;inset:0}
+.js .art{visibility:hidden}
+/* Scaled past 1 so the print's glass edge never shows */
+.art img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.08);transform:scale(1.12)}
+.view{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .hud{position:absolute;bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px));font:500 10px/1.5 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--g);will-change:opacity}
 .hud.bl{left:var(--pad)}
 .hud.br{right:var(--pad)}
@@ -78,11 +74,10 @@ ul{list-style:none;margin:0;padding:0}
 /* Without scripts, or with reduced motion: no scroll track, the word stays as it is */
 html:not(.js) .intro{height:auto}
 html:not(.js) .stage{position:relative;height:100svh}
-html:not(.js) .art{opacity:1}
-html:not(.js) .cut{display:none}
+html:not(.js) .view{display:none}
 @media (prefers-reduced-motion:reduce){
   .intro{height:100svh}
-  .art img,.cue i{animation:none}
+  .cue i{animation:none}
   .reveal{display:none}
 }
 
