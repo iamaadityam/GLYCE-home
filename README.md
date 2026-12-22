@@ -19,7 +19,8 @@ assets/
   css/home.css          All styles
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, section reveals
   images/               The Liquid Noir print (from the product site), icons, and the team photo in team/
-vercel.json             Serves the product sites under this domain (see below)
+  fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
+vercel.json             Serves the product sites under this domain (see below), and how long browsers may reuse files
 ```
 
 ## The landing
@@ -58,6 +59,9 @@ python -m http.server 8000
 Then open http://localhost:8000.
 
 ## Deploy
+
+When `home.css` or `home.js` changes, raise the `?v=` number on it in `index.html` and `team/index.html`. Without that,
+returning visitors can keep the old copy for a day or more (`vercel.json` lets browsers reuse it without asking).
 
 The site root is the repository root, so any static host works with no configuration:
 

@@ -5,6 +5,9 @@ const $ = s => document.querySelector(s);
 const html = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// Move the page at once, past the stylesheet's smooth scrolling. The option does it without touching any styles; browsers
+// too old for it have no smooth scrolling to get past.
+const jump = 'scrollBehavior' in html.style ? y => scrollTo({ left: 0, top: y, behavior: 'instant' }) : y => scrollTo(0, y);
 
 // glyceperipherals.in used to serve the Liquid Noir site at its root, and returning visitors may still have its offline
 // worker registered for the whole domain. That site now lives under /liquid-noir/ with its own worker, so retire the old one.
@@ -23,7 +26,6 @@ const SMOOTH = !still && matchMedia('(pointer:fine)').matches;
 if (SMOOTH) {
   let target = scrollY, cur = scrollY, raf = 0, last = 0;
   const max = () => html.scrollHeight - innerHeight;
-  const jump = y => { html.style.scrollBehavior = 'auto'; scrollTo(0, y); html.style.scrollBehavior = ''; };
   const step = now => {
     const dt = last ? Math.min(64, now - last) : 16.7; last = now;
     cur += (target - cur) * (1 - Math.pow(1 - .085, dt / 16.7));
@@ -91,6 +93,10 @@ if (intro && g) {
   // looks (V). Built in layout() for each screen, so equal scrolling brings an equal amount of change.
   let U = [0, 1], V = [0, 1];
 
+  const hdrEl = $('.hdr'), later = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300);
+  let layouts = 0, headH = 0;
+  // What the last picture left behind: the letters' shape at its zoom, and whether the whole canvas needs painting again
+  let hole = null, holeS = 0, seen = [], whole = true;
   const layout = () => {
     W = stage.clientWidth; H = stage.clientHeight;
     if (!W || !H) return;
@@ -104,7 +110,9 @@ if (intro && g) {
     hx = HX * u; hy = HY * u;
     // Scale at which the circle round the heart covers the farthest corner of the screen, with a margin
     S = Math.hypot(L / 2 + Math.abs(hx), A / 2 + Math.abs(hy)) / (HR * u) * 1.1;
-    pace();
+    hole = null; whole = true; headH = hdrEl ? hdrEl.offsetHeight : 0;
+    // The table is only needed once the zoom starts, so it is worked out when the page is quiet, or at the first scroll
+    paced = false; const id = ++layouts; later(() => { if (!paced && id === layouts) pace(); });
   };
 
   // How much the picture changes at each step of the zoom, worked out on a coarse grid: the share of the screen that turns
@@ -113,26 +121,35 @@ if (intro && g) {
   // zoom finishes. So the zoom is paced by a mix of the two, smoothed and kept within a band: the burst is spread out, the
   // quiet end is cut short, and the zoom never stops or lurches.
   const MIX = .6;                     // weight of the picture's change; the rest is the zoom itself
+  const edges = polys.map(ps => {
+    const f = [];
+    for (let a = ps.length - 1, b = 0; b < ps.length; a = b++) if (ps[a][1] !== ps[b][1]) f.push(ps[a][0], ps[a][1], ps[b][0], ps[b][1]);
+    return Float64Array.from(f);
+  });
+  const xs = new Float64Array(32);
+  let paced = true;
   const pace = () => {
+    paced = true;
     const N = 64, k = Math.min(1, 160 / Math.max(L, A)), w = Math.max(8, Math.round(L * k)), h = Math.max(8, Math.round(A * k));
     const lnS = Math.log(S), m = 1 / (N - 1), diff = [];
     let prev = new Uint8Array(w * h), open = new Uint8Array(w * h);
     for (let i = 0; i < N; i++) {
       const s = Math.exp(lnS * i * m);
+      const col = x => clamp(Math.ceil((hx + (x * u - hx) * s + L / 2) * k - .5), 0, w);
       open.fill(0);
       for (let j = 0; j < h; j++) {
         const y = (hy + ((j + .5) / k - A / 2 - hy) / s) / u;
-        for (const ps of polys) {
-          const xs = [];
-          for (let a = ps.length - 1, b = 0; b < ps.length; a = b++) if ((ps[a][1] > y) !== (ps[b][1] > y)) xs.push(ps[a][0] + (y - ps[a][1]) * (ps[b][0] - ps[a][0]) / (ps[b][1] - ps[a][1]));
-          xs.sort((a, b) => a - b);
-          for (let n = 0; n + 1 < xs.length; n += 2) {
-            const [from, to] = [xs[n], xs[n + 1]].map(x => clamp(Math.ceil((hx + (x * u - hx) * s + L / 2) * k - .5), 0, w));
-            if (to > from) open.fill(1, j * w + from, j * w + to);
+        for (const e of edges) {
+          // Where this row crosses the letter's outline, kept in order from left to right
+          let c = 0;
+          for (let a = 0; a < e.length; a += 4) if ((e[a + 1] > y) !== (e[a + 3] > y)) {
+            const x = e[a] + (y - e[a + 1]) * (e[a + 2] - e[a]) / (e[a + 3] - e[a + 1]);
+            let b = c++; for (; b > 0 && xs[b - 1] > x; b--) xs[b] = xs[b - 1]; xs[b] = x;
           }
+          for (let n = 0; n + 1 < c; n += 2) for (let x = col(xs[n]), to = col(xs[n + 1]); x < to; x++) open[j * w + x] = 1;
         }
       }
-      if (i) { let n = 0; for (let j = 0; j < w * h; j++) n += open[j] !== prev[j]; diff.push(n); }
+      if (i) { let n = 0; for (let j = 0; j < w * h; j++) n += open[j] ^ prev[j]; diff.push(n); }
       [prev, open] = [open, prev];
     }
     const total = diff.reduce((a, b) => a + b, 0);
@@ -147,6 +164,7 @@ if (intro && g) {
   // Zoom share (0 to 1) for a reveal share v, read off the table
   const zoomAt = v => {
     if (v <= 0) return 0; if (v >= 1) return 1;
+    if (!paced) pace();
     let a = 0, b = V.length - 1;
     while (b - a > 1) { const m = (a + b) >> 1; if (V[m] <= v) a = m; else b = m; }
     return U[a] + (U[b] - U[a]) * (v - V[a]) / ((V[b] - V[a]) || 1);
@@ -159,15 +177,21 @@ if (intro && g) {
   const TONE = 'grayscale(1) contrast(1.08)';
   let print = null, fade = 0, drift = 0;
   const load = () => {
-    if (print || !img || !img.naturalWidth) return;
-    const c = document.createElement('canvas'), x = c.getContext('2d');
+    if (print || !img || !img.complete || !img.naturalWidth) return;   // half loaded, it would be copied blank
+    const c = document.createElement('canvas'), x = c.getContext('2d', { alpha: false });
     c.width = img.naturalWidth; c.height = img.naturalHeight;
-    if (x && 'filter' in x) {
-      const tone = () => { x.filter = TONE; x.drawImage(img, 0, 0); };
+    const tone = () => {
+      if ('filter' in x) { x.filter = TONE; x.drawImage(img, 0, 0); return; }
+      // Safari's canvas has no filters: do the same sum by hand, once, rather than filter the whole screen on every frame
+      x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+      for (let i = 0; i < a.length; i += 4) a[i] = a[i + 1] = a[i + 2] = (.2126 * a[i] + .7152 * a[i + 1] + .0722 * a[i + 2]) * 1.08 - 10.2;
+      x.putImageData(d, 0, 0);
+    };
+    try {
       tone(); print = c;
-      c.addEventListener('contextrestored', tone);   // the graphics card dropped it: prepare it again
-    }
-    else { print = img; view.style.filter = TONE; }
+      c.addEventListener('contextrestored', () => { tone(); whole = true; });   // the graphics card dropped it: prepare it again
+    } catch (e) { print = img; view.style.filter = TONE; }
   };
   // Easing curves as in CSS
   const curve = (x1, y1, x2, y2) => t => {
@@ -180,35 +204,60 @@ if (intro && g) {
   const EASE = curve(.25, .1, .25, 1), INOUT = curve(.42, 0, .58, 1);
   const FADE = 1.4, DRIFT = 28;       // seconds
 
+  // The part of the canvas the word covers at zoom s, in canvas pixels: [left, top, width, height]
+  const T = -338.4375, B = 351.5625;   // the letters' top and bottom
+  const wordBox = s => {
+    const a0 = hx + (bounds[0][0] * u - hx) * s, a1 = hx + (bounds[4][1] * u - hx) * s, b0 = hy + (T * u - hy) * s, b1 = hy + (B * u - hy) * s;
+    const [l, t, r, b] = up ? [b0, -a1, b1, -a0] : [a0, b0, a1, b1];
+    const X = clamp(Math.floor((W / 2 + l - 3) * dpr), 0, view.width), Y = clamp(Math.floor((H / 2 + t - 3) * dpr), 0, view.height);
+    return [X, Y, clamp(Math.ceil((W / 2 + r + 3) * dpr), 0, view.width) - X, clamp(Math.ceil((H / 2 + b + 3) * dpr), 0, view.height) - Y];
+  };
+
   // The whole picture at zoom s: the print grown by grow, black outside the letters at opacity black, a white hairline round
-  // them at opacity edge (it shows their shape where the print behind is dark), and the print dimmed by dim
+  // them at opacity edge (it shows their shape where the print behind is dark), and the print dimmed by dim.
+  // While the black is solid, everything outside the word's box is black too, so only the box is painted; and when just the
+  // print has drifted, the rest of the canvas is left as it is.
   const paint = (s, grow, black, edge, dim) => {
+    const full = print && fade >= FADE, solid = black >= 1, box = solid ? wordBox(s) : [0, 0, view.width, view.height];
+    const same = !whole && solid && full && s === holeS;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#000';
+    // Once it has faded in, the print covers all of the box, so the black goes underneath only where it will show
+    if (!same && (solid || !full)) g.fillRect(0, 0, view.width, view.height);
+    whole = false;
+    g.save();
+    if (solid) { g.beginPath(); g.rect(...box); g.clip(); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     if (print && fade > 0) {
       const d = drift / DRIFT % 2, t = still ? 0 : INOUT(d < 1 ? d : 2 - d), k = still ? 0 : 2 * t - 1;
       const iw = img.naturalWidth, ih = img.naturalHeight, fit = Math.max(W / iw, H / ih);
-      g.globalAlpha = EASE(fade / FADE);
+      // Dimming the print over black is the same as drawing it that much fainter
+      if (full && dim > 0) g.fillRect(0, 0, W, H);
+      g.globalAlpha = EASE(fade / FADE) * (1 - dim);
       g.translate(W / 2, H / 2); g.scale(grow, grow);
       g.scale(1.12 + .08 * t, 1.12 + .08 * t); g.translate(.016 * k * W, .012 * k * H); g.rotate(.8 * k * Math.PI / 180);
       g.imageSmoothingQuality = 'medium';
       g.drawImage(print, -iw * fit / 2, -ih * fit / 2, iw * fit, ih * fit);
     }
-    if (black > 0) {
+    // Past this zoom the letters cover the whole screen (S allows a margin over it), so there is no black left to draw
+    if (black > 0 && s < S / 1.1) {
       // From here on in the word's own units, turned a quarter anticlockwise when it runs up the screen
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.translate(W / 2, H / 2);
       if (up) g.rotate(-Math.PI / 2);
       g.translate(hx * (1 - s), hy * (1 - s)); g.scale(s * u, s * u);
-      // The screen's edges in those units, a little over; letters wholly outside them are skipped
-      const x0 = (hx + (-L / 2 - 2 - hx) / s) / u, x1 = (hx + (L / 2 + 2 - hx) / s) / u;
-      const y0 = (hy + (-A / 2 - 2 - hy) / s) / u, y1 = (hy + (A / 2 + 2 - hy) / s) / u;
-      const seen = paths.filter((p, i) => bounds[i][1] > x0 && bounds[i][0] < x1);
-      const p = new Path2D(); p.rect(x0, y0, x1 - x0, y1 - y0); seen.forEach(q => p.addPath(q));
-      g.globalAlpha = black; g.fillStyle = '#000'; g.fill(p, 'evenodd');
+      if (!hole || s !== holeS) {
+        // The screen's edges in those units, a little over; letters wholly outside them are skipped
+        const x0 = (hx + (-L / 2 - 2 - hx) / s) / u, x1 = (hx + (L / 2 + 2 - hx) / s) / u;
+        const y0 = (hy + (-A / 2 - 2 - hy) / s) / u, y1 = (hy + (A / 2 + 2 - hy) / s) / u;
+        seen = paths.filter((p, i) => bounds[i][1] > x0 && bounds[i][0] < x1);
+        hole = new Path2D(); hole.rect(x0, y0, x1 - x0, y1 - y0); seen.forEach(q => hole.addPath(q));
+      }
+      g.globalAlpha = black; g.fillStyle = '#000'; g.fill(hole, 'evenodd');
       if (edge > 0) { g.globalAlpha = 1; g.strokeStyle = `rgba(255,255,255,${(.34 * edge).toFixed(3)})`; g.lineWidth = 1 / (s * u); seen.forEach(q => g.stroke(q)); }
     }
-    if (dim > 0) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = dim; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
+    holeS = s;
+    g.restore();
   };
+  view.addEventListener('contextrestored', () => { whole = true; wake(); });
 
   // Add ?debug to the address for a readout of what the landing is drawing
   let dbg = null, took = 0;
@@ -218,6 +267,10 @@ if (intro && g) {
     document.body.appendChild(dbg);
   }
 
+  // Styles are written only when they change
+  const was = {}, put = (k, v, f) => { if (was[k] !== v) { was[k] = v; f(v); } };
+  const cueLine = $('.cue i');
+  const bare = on => { if (hdrEl) put('bare', on, v => hdrEl.classList.toggle('bare', v)); };
   const render = () => {
     const p = cur || 0, z = clamp(p / ZOOM);
     // A gentle ease in and out: it eases off at both ends but never stops, so the first bit of scrolling already moves the word
@@ -229,29 +282,38 @@ if (intro && g) {
     paint(s, 1 + .1 * e, black, 1 - clamp(z * 2.5), .45 * re);
     took = took * .9 + (performance.now() - t0) * .1;
     const f = 1 - clamp(z * 6);
-    fades.forEach(el => { el.style.opacity = f; });
-    reveal.style.opacity = re.toFixed(3);
-    reveal.style.transform = `translate3d(0,${((1 - re) * 30).toFixed(1)}px,0)`;
+    put('f', f, v => fades.forEach(el => { el.style.opacity = v; }));
+    if (cueLine) put('cue', f > 0, v => { cueLine.style.animationPlayState = v ? '' : 'paused'; });
+    put('re', re.toFixed(3), v => { reveal.style.opacity = v; });
+    put('ry', ((1 - re) * 30).toFixed(1), v => { reveal.style.transform = `translate3d(0,${v}px,0)`; });
+    // Blurring solid black shows nothing, so the header button's blur rests until the word reaches it. With reduced motion
+    // the landing scrolls away with the page instead of staying put, so the blur stays on.
+    bare(!still && black >= 1 && wordBox(s)[1] > (headH + 4) * dpr);
     if (dbg) dbg.textContent = `landing 3, solid canvas \u00b7 ${navigator.brave ? 'Brave' : 'browser'}\nscreen ${W}\u00d7${H} @${dpr} \u00b7 full zoom ${S.toFixed(2)} \u00b7 print ${print ? img.naturalWidth + 'px' : 'not loaded'}\nscroll ${p.toFixed(3)} \u00b7 zoom ${s.toFixed(3)} \u00b7 black ${black.toFixed(2)} \u00b7 ${took.toFixed(1)} ms`;
   };
 
   // One loop while the landing is on screen: every frame while the zoom is catching up with the scroll or the print is
-  // fading in, and about 30 times a second for the drift alone, which moves a fraction of a pixel at a time
+  // fading in, and about 30 times a second for the drift alone, which moves a fraction of a pixel at a time. It sleeps
+  // between drift frames.
+  let timer = 0, zoomed = 0;
   const tick = now => {
     raf = 0;
-    if (!ready || !shown) { last = 0; return; }
+    if (!ready || !shown) { last = zoomed = 0; bare(false); return; }
     const dt = last ? Math.min(100, now - last) : 16.7; last = now;
     let moving = cur !== target;
     if (moving) {
-      cur += (target - cur) * (1 - Math.pow(1 - RATE, Math.min(64, dt) / 16.7));
+      cur += (target - cur) * (1 - Math.pow(1 - RATE, (zoomed ? Math.min(64, now - zoomed) : 16.7) / 16.7));
       if (Math.abs(target - cur) < .0003) cur = target;
-    }
+      zoomed = now;
+    } else zoomed = 0;
     if (print && fade < FADE) { fade = still ? FADE : Math.min(FADE, fade + dt / 1000); moving = true; }
     if (!still) drift += dt / 1000;
     if (moving || (!still && now - painted > 30)) { painted = now; render(); }
-    if (!still || moving) raf = requestAnimationFrame(tick); else last = 0;
+    if (moving) raf = requestAnimationFrame(tick);
+    else if (!still) timer = setTimeout(wake, Math.max(0, painted + 26 - performance.now()));
+    else last = 0;
   };
-  const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const wake = () => { clearTimeout(timer); if (!raf) raf = requestAnimationFrame(tick); };
   const onScroll = () => {
     if (!ready) return;
     target = still ? 0 : progress();
@@ -265,20 +327,23 @@ if (intro && g) {
   addEventListener('scroll', onScroll, { passive: true });
   // Redraw for a new screen size straight away (before the next paint), so the picture is never shown stretched or short
   let lw = W, lh = H;
-  new ResizeObserver(() => {
+  const resized = () => {
     if (stage.clientWidth === lw && stage.clientHeight === lh) return;
     lw = stage.clientWidth; lh = stage.clientHeight;
     layout(); cur = null; onScroll();
-  }).observe(stage);
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(resized).observe(stage); else addEventListener('resize', resized);
   // Nothing is drawn while the landing is off screen
-  new IntersectionObserver(([en]) => { shown = en.isIntersecting; if (shown) onScroll(); }).observe(intro);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { shown = en.isIntersecting; if (shown) onScroll(); }).observe(intro);
 }
 
 // ---------- Header: solid once the landing has scrolled away ----------
 const hdr = $('.hdr'), top = $('.intro');
 if (hdr && top) {
-  const solid = () => hdr.classList.toggle('solid', top.getBoundingClientRect().bottom < hdr.offsetHeight + 1);
-  addEventListener('scroll', solid, { passive: true }); addEventListener('resize', solid); solid();
+  let was = null, queued = false;
+  const solid = () => { queued = false; const v = top.getBoundingClientRect().bottom < hdr.offsetHeight + 1; if (v !== was) hdr.classList.toggle('solid', was = v); };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(solid); } };
+  addEventListener('scroll', later, { passive: true }); addEventListener('resize', later); solid();
 }
 
 // ---------- Marquee: the same speed as the tickers on the product sites ----------
@@ -289,6 +354,8 @@ if (run && !still) {
   speed();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(speed);
   let st = 0; addEventListener('resize', () => { clearTimeout(st); st = setTimeout(speed, 150); });
+  // It only runs while it can be seen
+  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { run.style.animationPlayState = en.isIntersecting ? '' : 'paused'; }, { rootMargin: '200px 0px' }).observe(run.parentElement);
 }
 
 // ---------- Section reveals: the same system and timings as on the product sites ----------

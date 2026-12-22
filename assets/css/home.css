@@ -1,3 +1,13 @@
+/* The site's own copies of Oxanium and Inter (both under the SIL Open Font License), split as Google Fonts splits them, so a
+   page loads only the parts it uses. The rupee sign has its own small file; without it, it would pull in all of latin-ext. */
+@font-face{font-family:Oxanium;font-style:normal;font-weight:200 800;font-display:swap;src:url(../fonts/oxanium-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Oxanium;font-style:normal;font-weight:200 800;font-display:swap;src:url(../fonts/oxanium-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/inter-rupee.woff2) format('woff2');unicode-range:U+20B9}
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/inter-rupee.woff2) format('woff2');unicode-range:U+20B9}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* GLYCE homepage. Same language as the product sites: black, white light, glass. Thin letter-spaced Oxanium labels,
    white hairline edges, no colour. The landing is a scroll-driven text mask: GLYCE is a window onto the Liquid Noir print. */
 :root{color-scheme:dark;--bk:#000;--wh:#f4f4f2;--g:#8a8a8a;--g2:#5e5e5e;--hair:rgba(255,255,255,.14);--hair2:rgba(255,255,255,.32);
@@ -22,7 +32,7 @@ ul{list-style:none;margin:0;padding:0}
 /* Buttons fill with a wipe from the left on hover, with the same timing as the buttons on the product sites */
 .btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:.8em;padding:13px 20px;border:1px solid var(--hair2);font:500 12px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;white-space:nowrap;
   transition:color .3s,border-color .3s}
-.btn::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--wh);transform:translateX(-101%);transition:transform .35s cubic-bezier(.76,0,.24,1)}
+.btn::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:var(--wh);transform:translateX(-101%);transition:transform .35s cubic-bezier(.76,0,.24,1)}
 .btn i{font:normal 13px/1 Inter,sans-serif;transition:transform .3s}
 .btn.solid{background:var(--wh);color:var(--bk);border-color:var(--wh)}
 .btn.solid::before{background:var(--tile)}
@@ -35,11 +45,11 @@ ul{list-style:none;margin:0;padding:0}
 .btn:active::before{transform:none;transition-duration:.12s}
 
 /* ---------- Header ---------- */
-.hdr{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;
+.hdr{position:fixed;top:0;right:0;bottom:auto;left:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;
   padding:max(18px,env(safe-area-inset-top)) var(--pad) 18px;pointer-events:none}
 .hdr>*{pointer-events:auto}
 /* Past the landing the header gets a dark glass backing, so the sections read cleanly under it */
-.hdr::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--hair);opacity:0;transition:opacity .4s ease}
+.hdr::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--hair);opacity:0;transition:opacity .4s ease}
 .hdr.solid::before{opacity:1}
 .logo{font:500 15px/1 var(--display);letter-spacing:.5em;margin-right:-.5em;text-decoration:none}
 .hdr nav{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
@@ -47,19 +57,21 @@ ul{list-style:none;margin:0;padding:0}
 .hdr nav a[aria-current]{color:var(--wh)}
 @media (hover:hover){.hdr nav a:not(.btn):hover{color:var(--wh)}}
 .hdr .btn{padding:11px 16px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* Over the landing's solid black there is nothing to blur; home.js says when */
+.hdr.bare .btn{-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:700px){.hdr nav a:not(.btn){display:none}}
 
 /* ---------- Landing: the text mask ----------
    .intro is the scroll track; .stage sticks for its length. home.js paints the print on the canvas with black
    round the letters of GLYCE, and scales the word about a point inside the Y as you scroll, until the print is all
    that's left. The .art picture is where it gets the print from, and what shows without scripts. */
-.intro{position:relative;height:330svh}
-.stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bk);isolation:isolate}
-.art{position:absolute;inset:0}
+.intro{position:relative;height:330vh;height:330svh}
+.stage{position:-webkit-sticky;position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--bk);isolation:isolate}
+.art{position:absolute;top:0;right:0;bottom:0;left:0}
 .js .art{visibility:hidden}
 /* Scaled past 1 so the print's glass edge never shows */
 .art img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.08);transform:scale(1.12)}
-.view{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.view{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;pointer-events:none}
 .hud{position:absolute;bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px));font:500 10px/1.5 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--g);will-change:opacity}
 .hud.bl{left:var(--pad)}
 .hud.br{right:var(--pad)}
@@ -73,10 +85,10 @@ ul{list-style:none;margin:0;padding:0}
 @media (max-width:600px){.hud{display:none}}
 /* Without scripts, or with reduced motion: no scroll track, the word stays as it is */
 html:not(.js) .intro{height:auto}
-html:not(.js) .stage{position:relative;height:100svh}
+html:not(.js) .stage{position:relative;height:100vh;height:100svh}
 html:not(.js) .view{display:none}
 @media (prefers-reduced-motion:reduce){
-  .intro{height:100svh}
+  .intro{height:100vh;height:100svh}
   .cue i{animation:none}
   .reveal{display:none}
 }
@@ -86,7 +98,7 @@ html:not(.js) .view{display:none}
 .lead h2{font-size:clamp(32px,5.4vw,80px);max-width:15ch}
 .lede{max-width:54ch;margin-top:30px;color:var(--g);font-size:clamp(15px,1.3vw,18px)}
 
-.tape{overflow:hidden;border-block:1px solid var(--hair);padding:clamp(18px,2.6vw,30px) 0}
+.tape{overflow:hidden;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:clamp(18px,2.6vw,30px) 0}
 .tape .run{display:flex;width:max-content;animation:tape 30s linear infinite}   /* home.js sets the speed */
 .tape span{font:300 clamp(26px,4.6vw,66px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;padding-right:.9em}
 .tape span:nth-child(even){color:transparent;-webkit-text-stroke:1px rgba(244,244,242,.45)}
@@ -142,20 +154,20 @@ html:not(.js) .view{display:none}
 .crew{--gap:clamp(44px,6vh,64px);--g3:clamp(12px,1.6vw,22px);--cp:clamp(16px,2.3vw,30px)}
 .shot{position:relative;margin:0 0 var(--gap);container-type:inline-size}
 /* Shown whole where the screen is tall enough; on short ones only the lower edge is trimmed, never the faces */
-.shot img{width:100%;height:min(65.55cqw,max(66svh,46cqw));object-fit:cover;object-position:50% 0}
+.shot img{width:100%;height:auto;height:min(65.55cqw,max(66svh,46cqw));object-fit:cover;object-position:50% 0}
 /* Corner brackets, as on the product photos, and a fade to black at the foot, so the lines read on their way out */
-.shot::after{--b:rgba(255,255,255,.5);content:"";position:absolute;inset:0;pointer-events:none;background:
+.shot::after{--b:rgba(255,255,255,.5);content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:
   linear-gradient(var(--b),var(--b)) 16px 16px/18px 1px,linear-gradient(var(--b),var(--b)) 16px 16px/1px 18px,
   linear-gradient(var(--b),var(--b)) calc(100% - 16px) 16px/18px 1px,linear-gradient(var(--b),var(--b)) calc(100% - 16px) 16px/1px 18px,
   linear-gradient(transparent 64%,rgba(0,0,0,.5) 86%,#000);background-repeat:no-repeat}
-/* Pointing at a card dims everyone else in the photo */
-@property --sx{syntax:'<percentage>';inherits:true;initial-value:50%}
-.shot::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 21cqw 40cqw at var(--sx) 27cqw,transparent 55%,rgba(0,0,0,.68));opacity:0;transition:opacity .45s ease,--sx .6s var(--glide);pointer-events:none}
+/* Pointing at a card dims everyone else in the photo. The dark sheet with the clear spot is wider than the photo and slides. */
+.dim{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;opacity:0;transition:opacity .45s ease;pointer-events:none}
+.dim i{position:absolute;top:0;right:-60%;bottom:0;left:-60%;background:radial-gradient(ellipse 21cqw 40cqw at 50% 27cqw,transparent 55%,rgba(0,0,0,.68));transition:transform .6s var(--glide)}
 @media (hover:hover){
-  .crew:has(.member:hover) .shot::before{opacity:1}
-  .crew:has(.member:nth-child(1):hover) .shot::before{--sx:21%}
-  .crew:has(.member:nth-child(2):hover) .shot::before{--sx:44%}
-  .crew:has(.member:nth-child(3):hover) .shot::before{--sx:73.5%}
+  .crew:has(.member:hover) .dim{opacity:1}
+  .crew:has(.member:nth-child(1):hover) .dim i{transform:translateX(-29cqw)}
+  .crew:has(.member:nth-child(2):hover) .dim i{transform:translateX(-6cqw)}
+  .crew:has(.member:nth-child(3):hover) .dim i{transform:translateX(23.5cqw)}
   .crew:has(.member:nth-child(1):hover) .pin:not(:nth-of-type(1)),.crew:has(.member:nth-child(2):hover) .pin:not(:nth-of-type(2)),.crew:has(.member:nth-child(3):hover) .pin:not(:nth-of-type(3)){opacity:.25}
   .crew:has(.member:hover) .member:not(:hover)::after{opacity:.3}
 }
@@ -163,7 +175,7 @@ html:not(.js) .view{display:none}
 .pin{--ln:rgba(255,255,255,.82);position:absolute;z-index:1;top:calc(var(--y)*1cqw);bottom:calc(var(--gap)*-1);
   left:calc(var(--i)*(100% + var(--g3))/3 + var(--cp));right:calc(100% - var(--x)*1%);pointer-events:none;transition:opacity .35s}
 .pin::before{content:"";position:absolute;right:0;top:0;bottom:calc(var(--gap)/2);width:1px;background:var(--ln);box-shadow:0 0 0 1px rgba(0,0,0,.5);transform-origin:top}
-.pin::after{content:"";position:absolute;inset:auto 0 0;height:calc(var(--gap)/2);border:solid var(--ln);border-width:1px 0 0 1px}
+.pin::after{content:"";position:absolute;top:auto;right:0;bottom:0;left:0;height:calc(var(--gap)/2);border:solid var(--ln);border-width:1px 0 0 1px}
 .pin i{position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--wh);box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 0 5px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.75)}
 .js .shot .pin i{transform:scale(0)}.js .shot .pin::before{transform:scaleY(0)}.js .shot .pin::after{clip-path:inset(0 0 100% 100%)}
 .js .shot.in .pin i{transform:none;transition:transform .5s var(--glide) calc(.35s + var(--i)*.12s)}
@@ -211,10 +223,30 @@ html:not(.js) .view{display:none}
 .js .rv.rv-f{transform:none}
 .js .rv.in{opacity:1;transform:none;transition:opacity .9s cubic-bezier(.25,.1,.25,1) var(--d,0s),transform 1.2s var(--glide) var(--d,0s)}
 /* Rows with a hairline on top: the line draws across as the row fades in */
-.js .rv.rv-lt{border-top-color:transparent;background:linear-gradient(var(--hair),var(--hair)) 0 0/0 1px no-repeat}
-.js .rv.rv-lt.in{background-size:100% 1px;transition:opacity .9s ease var(--d,0s),background-size 1.4s var(--glide) var(--d,0s)}
+.js .rv.rv-lt{position:relative;border-top-color:transparent}
+.js .rv.rv-lt::before{content:"";position:absolute;left:0;right:0;top:0;box-sizing:border-box;height:1px;border-top:1px solid var(--hair);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+.js .rv.rv-lt.in{transition:opacity .9s ease var(--d,0s)}
+.js .rv.rv-lt.in::before{transform:none;transition:transform 1.4s var(--glide) var(--d,0s)}
 /* Headings rise out of a mask (home.js wraps their text) */
 .rv-h{overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
 .rv-h>.rv-hi{display:block;transform:translateY(100%)}
 .rv-h.in>.rv-hi{transform:none;transition:transform 1.3s var(--glide) var(--d,0s)}
-@media (prefers-reduced-motion:reduce){.js .shot .pin i,.js .shot .pin::before,.js .shot .pin::after{transform:none;clip-path:none;transition:none}.js .rv,.rv-h>.rv-hi{opacity:1;transform:none;transition:none}.js .rv.rv-lt{border-top-color:var(--hair);background:none}}
+@media (prefers-reduced-motion:reduce){.js .shot .pin i,.js .shot .pin::before,.js .shot .pin::after{transform:none;clip-path:none;transition:none}.js .rv,.rv-h>.rv-hi{opacity:1;transform:none;transition:none}.js .rv.rv-lt{border-top-color:var(--hair)}.js .rv.rv-lt::before{display:none}}
+
+/* ---------- Older browsers ----------
+   Every block here is skipped by current browsers. */
+@supports not (aspect-ratio:1){.pimg{height:0;padding-bottom:100%;position:relative}.pimg img{position:absolute;top:0;left:0}}
+/* No container queries: the photo's own units, from the window's width instead */
+@supports not (container-type:inline-size){
+  .shot img{max-height:none}
+  .shot{--w:calc(100vw - 2*var(--pad))}
+  @media(min-width:1240px){.shot{--w:calc(1240px - 2*var(--pad))}}
+  @media(max-width:680px){.shot{--w:100vw}}
+  .pin{top:0;margin-top:calc(var(--y)*var(--w)/100)}
+  .dim{display:none}
+}
+/* No gap between flex items: Safari before 14.1 and Chrome before 84. There is no way to ask for it directly; the other two
+   conditions leave out Chrome 84 to 86 and Firefox, which have the gap but not yet inset. */
+@supports (not (inset:0)) and (not (appearance:none)) and (not (-moz-appearance:none)){
+  .hdr nav>*+*{margin-left:clamp(16px,2.4vw,32px)}.pinfo>*+*{margin-top:28px}
+}
