@@ -54,7 +54,6 @@ ul{list-style:none;margin:0;padding:0}
 .logo{font:500 15px/1 var(--display);letter-spacing:.5em;margin-right:-.5em;text-decoration:none}
 .hdr nav{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
 .hdr nav a:not(.btn){font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
-.hdr nav a[aria-current]{color:var(--wh)}
 @media (hover:hover){.hdr nav a:not(.btn):hover{color:var(--wh)}}
 .hdr .btn{padding:11px 16px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* Over the landing's solid black there is nothing to blur; home.js says when */
@@ -145,10 +144,7 @@ html:not(.js) .view{display:none}
 .legal{margin-top:56px;color:var(--g2);font-size:12px}
 @media (max-width:640px){.foot .wrap{grid-template-columns:1fr 1fr}.foot .wrap>div:first-child{grid-column:1/-1}}
 
-/* ---------- Team page ---------- */
-.page-head{padding:calc(124px + env(safe-area-inset-top)) 0 clamp(28px,4.4vh,44px)}
-.page-head h1{font-size:clamp(34px,4.2vw,62px)}
-.team-band{padding-top:0}
+/* ---------- Team ---------- */
 /* The group photo, with a line from each person to their card, like the callouts on the product sites. --gap is the space the
    lines cross under the photo, --g3 the space between cards, --cp a card's side padding (the lines end over the names). */
 .crew{--gap:clamp(44px,6vh,64px);--g3:clamp(12px,1.6vw,22px);--cp:clamp(16px,2.3vw,30px)}

@@ -4,8 +4,7 @@ The whole GLYCE website, at https://www.glyceperipherals.in/, in one repository:
 
 | Page | Address | Files |
 |---|---|---|
-| Homepage | `/` | `index.html`, `assets/` |
-| Team | `/team/` | `team/index.html` (shares the homepage's styles and script) |
+| Homepage, with the team section | `/` | `index.html`, `assets/` |
 | Edge 2.0 in Liquid Noir | `/liquid-noir/` | `liquid-noir/`, with [its own guide](liquid-noir/README.md) |
 
 A plain static site: no build step, no dependencies.
@@ -14,14 +13,14 @@ A plain static site: no build step, no dependencies.
 
 ```
 index.html              The homepage
-team/index.html         The team page
+team/index.html         Sends old links to /team/ on to the homepage's team section, /#team
 liquid-noir/            The Liquid Noir product site: page, checkout, offline support, payments guide
 404.html                Not-found page for the whole site
 favicon.svg
 robots.txt
 .nojekyll               Tells GitHub Pages to serve files as-is
 assets/
-  css/home.css          Styles for the homepage and team page
+  css/home.css          Styles for the homepage
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, section reveals
   images/               The Liquid Noir print, icons, and the team photo in team/
   fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
@@ -65,5 +64,5 @@ Vercel publishes every push to `main` (framework preset "Other", no build comman
 Raise the version numbers with every change, or returning visitors can keep the old copy for a day or more
 (`vercel.json` lets browsers reuse it without asking):
 
-- **Homepage and team page**: the `?v=` numbers on `home.css` and `home.js`, in `index.html` and `team/index.html`.
+- **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`.
 - **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and the three `?v=` numbers in `liquid-noir/index.html`, all the same.

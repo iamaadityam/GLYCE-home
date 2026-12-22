@@ -18,7 +18,7 @@
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/images/liquid-noir.jpg" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/home.css?v=2">
+<link rel="stylesheet" href="assets/css/home.css?v=3">
 <script>document.documentElement.classList.add('js')</script>
 <script src="assets/js/home.js?v=2" defer></script>
 </head>
@@ -31,7 +31,7 @@
   <nav aria-label="Main">
     <a href="#collection">Collection</a>
     <a href="#why">Why glass</a>
-    <a href="team/">Team</a>
+    <a href="#team">Team</a>
     <a class="btn" href="/liquid-noir/">Liquid Noir <i aria-hidden="true">→</i></a>
   </nav>
 </header>
@@ -108,13 +108,46 @@
       </div>
     </div>
   </section>
+
+  <!-- The group photo, with a line from each person down to their card. The lines and cards run left to right as people
+       stand in the photo. Each .pin is placed by --x and --y, where its line starts, as shares of the photo's width; --i is
+       the card it leads to (0 to 2). To add a LinkedIn link to a card, copy the one on Aaditya's card. -->
+  <section class="band" id="team" aria-labelledby="teamTitle">
+    <div class="wrap crew">
+      <div class="head"><p class="eyebrow rv">Team</p><h2 class="rv" id="teamTitle">The people behind GLYCE</h2></div>
+      <figure class="shot rv">
+        <img src="assets/images/team/team.jpg" width="1280" height="839" alt="From left: Sarthak Sharma, Aaditya Malhotra and Manas Sharma, holding two Liquid Noir mousepads" loading="lazy" decoding="async"><div class="dim" aria-hidden="true"><i></i></div>
+        <span class="pin" style="--i:0;--x:22.3;--y:31" aria-hidden="true"><i></i></span>
+        <span class="pin" style="--i:1;--x:44;--y:38.5" aria-hidden="true"><i></i></span>
+        <span class="pin" style="--i:2;--x:73.5;--y:32.6" aria-hidden="true"><i></i></span>
+      </figure>
+      <ul class="team">
+        <li class="member rv" style="--bp:40% 82%;--bh:50% 72%">
+          <p class="eyebrow">Logistics manager</p>
+          <h3 class="name">Sarthak<br>Sharma</h3>
+          <p class="bio">Handles logistics, so your pad gets from us to your door.</p>
+        </li>
+        <li class="member rv" style="--bp:62% 55%;--bh:72% 46%">
+          <p class="eyebrow">Lead web developer</p>
+          <h3 class="name">Aaditya<br>Malhotra</h3>
+          <p class="bio">Designs and builds the GLYCE websites, including this one.</p>
+          <a class="out" href="https://www.linkedin.com/in/malhotra-aaditya/" target="_blank" rel="noopener">LinkedIn <i aria-hidden="true">↗</i><span class="sr"> (Aaditya Malhotra, opens in a new tab)</span></a>
+        </li>
+        <li class="member rv" style="--bp:18% 30%;--bh:30% 22%">
+          <p class="eyebrow">Founder</p>
+          <h3 class="name">Manas<br>Sharma</h3>
+          <p class="bio">Started GLYCE, glass mousepads made in India.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
 </main>
 
 <footer class="foot" id="contact">
   <div class="wrap">
     <div class="rv"><a class="logo" href="#top">GLYCE</a><p>Glass mousepads, made in India.</p></div>
     <div class="rv"><h3>Shop</h3><ul><li><a href="/liquid-noir/">Edge 2.0 · Liquid Noir</a></li></ul></div>
-    <div class="rv"><h3>GLYCE</h3><ul><li><a href="team/">Team</a></li></ul></div>
+    <div class="rv"><h3>GLYCE</h3><ul><li><a href="#team">Team</a></li></ul></div>
     <div class="rv"><h3>Contact</h3><ul><li>Instagram</li><li>Email us</li><li>WhatsApp</li></ul></div>
   </div>
   <p class="legal wrap rv rv-f">© 2026 GLYCE</p>
