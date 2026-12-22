@@ -8,12 +8,12 @@
    - Images, icons, fonts and the manifest: stale-while-revalidate (the cached copy at once, refreshed in the background).
    - Never cached: anything but GET, every other host (Razorpay Checkout, any API), and any path on this site outside
      the files below and assets/ (an /api on the same domain, say).
-   Paths are relative to this file, so it runs unchanged at a domain root (Vercel) or under /GLYCE/ (GitHub Pages).
+   Paths are relative to this file, so it only ever looks after the liquid-noir folder, wherever the site is served from.
    Bump VERSION on every deploy, and the ?v= numbers in index.html with it: the new worker precaches fresh copies, takes
    over at once and deletes the old cache. */
 const VERSION = '17';
 const CACHE = 'glyce-v' + VERSION;
-const ROOT = new URL('./', self.location).href;           // https://<user>.github.io/GLYCE/ or https://<site>/
+const ROOT = new URL('./', self.location).href;           // https://<site>/liquid-noir/
 const at = path => new URL(path, ROOT).href;
 const PAGE = at('./');                                    // index.html, as the host serves the folder
 const NOT_FOUND = at('404.html');

@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="GLYCE">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script>
-// This page can be served at any missing address, at a domain root or under a GitHub Pages project path such as /GLYCE/.
-// Point every link at the site's home: the first path segment on *.github.io, otherwise the domain root.
-(function(){var p=location.pathname.split('/'),b=document.createElement('base');
-  b.href=/\.github\.io$/.test(location.hostname)&&p.length>2&&p[1]?'/'+p[1]+'/':'/';document.head.appendChild(b)})();
+// The service worker shows this page offline, at any missing address under /liquid-noir/ (online, the main 404.html is shown).
+// Point everything at the liquid-noir folder, wherever the site is served from.
+(function(){var d='/liquid-noir/',p=location.pathname,i=p.indexOf(d),b=document.createElement('base');
+  b.href=i<0?'/':p.slice(0,i)+d;document.head.appendChild(b)})();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -38,7 +38,7 @@ a:focus-visible{outline:1px solid #f4f4f2;outline-offset:3px}
 <main>
   <h1>404</h1>
   <p>This page slid off the glass.</p>
-  <a href="./">Back to GLYCE</a>
+  <a href="../">Back to GLYCE</a>
 </main>
 </body>
 </html>

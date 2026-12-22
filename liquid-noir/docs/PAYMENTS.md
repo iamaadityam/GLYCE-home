@@ -30,7 +30,7 @@ Razorpay needs two things done with your **secret key**, which must never reach 
 1. **Create an order** for the exact amount before the payment window opens.
 2. **Verify the signature** Razorpay returns after payment, to prove the payment is real.
 
-GitHub Pages only serves static files, so the backend has to run somewhere else: Vercel or Netlify functions, Cloudflare Workers, or any small server. If it's on another domain, set `api.base` in `config.js` to its full URL and allow the site's origin in CORS.
+The site itself is only static files, so the backend has to be added: Vercel functions in this repository, Cloudflare Workers, or any small server. Vercel runs functions from an `api/` folder at the top of the repository, at `/api/...`, while the page calls `/liquid-noir/api/...`; join the two by adding `"rewrites": [{ "source": "/liquid-noir/api/(.*)", "destination": "/api/$1" }]` to `vercel.json`. If it's on another domain, set `api.base` in `config.js` to its full URL and allow the site's origin in CORS.
 
 ## Going live
 

@@ -12,12 +12,6 @@
       "permanent": true
     }
   ],
-  "rewrites": [
-    {
-      "source": "/liquid-noir/(.*)",
-      "destination": "https://glyce-six.vercel.app/$1"
-    }
-  ],
   "headers": [
     {
       "source": "/assets/fonts/(.*)",
@@ -39,6 +33,39 @@
     },
     {
       "source": "/assets/(css|js)/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/liquid-noir/assets/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/liquid-noir/assets/(images|icons)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/liquid-noir/assets/(css|js)/(.*)",
       "has": [
         {
           "type": "query",
