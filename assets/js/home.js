@@ -365,7 +365,7 @@ const rvs = [...document.querySelectorAll('.rv')];
 if (still || !('IntersectionObserver' in window)) rvs.forEach(el => el.classList.add('in'));
 else {
   const D = (i, step) => (i * step / 1000).toFixed(3) + 's';
-  const io = new IntersectionObserver(es => {
+  const left = new Set(), show = es => {
     const n = new Map();
     es.forEach(e => {
       if (!e.isIntersecting) return;
@@ -373,12 +373,19 @@ else {
       // Items of one group that arrive together come in one after another; one arriving alone, or one already passed
       // above the screen, comes in at once
       if (t._grp) { const on = r.bottom > 0 && r.top < innerHeight, i = n.get(t._grp) || 0; t.style.setProperty('--d', on ? D(i, t._step) : '0s'); if (on) n.set(t._grp, i + 1); }
-      t._rv.forEach(el => el.classList.add('in')); io.unobserve(t);
+      t._rv.forEach(el => el.classList.add('in')); io.unobserve(t); left.delete(t);
     });
+  };
   // Everything above the screen counts as seen, so jumping past a section (a link, a reload mid-page) still reveals it;
   // the bottom margin waits until an item is a little way onto the screen
-  }, { rootMargin: '100000px 0px -12% 0px' });
-  const watch = (box, els) => { box._rv = els; els.forEach(el => { el._seen = true; }); io.observe(box); };
+  const io = new IntersectionObserver(show, { rootMargin: '100000px 0px -12% 0px' });
+  // On a tall screen the page ends before the last items get that far up, so they come in once the end of the page is reached
+  const foot = $('footer'), end = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting && e.intersectionRatio > .99)) return;
+    end.disconnect(); show([...left].map(t => ({ target: t, isIntersecting: true, boundingClientRect: t.getBoundingClientRect() })));
+  }, { rootMargin: '100000px 0px 8px 0px', threshold: [.99, 1] });
+  if (foot) end.observe(foot);
+  const watch = (box, els) => { box._rv = els; els.forEach(el => { el._seen = true; }); left.add(box); io.observe(box); };
 
   // Headings, with the eyebrow above them and the line that follows
   document.querySelectorAll('h1.rv,h2.rv').forEach(h => {
