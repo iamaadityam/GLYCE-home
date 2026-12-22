@@ -43,14 +43,32 @@ if (SMOOTH) {
 }
 
 // ---------- Landing: GLYCE as a window onto the Liquid Noir print ----------
-// The word is cut out of a black sheet, drawn on a canvas each frame. It is sized to the screen, and as the track scrolls
+// The word is cut out of a black sheet, drawn on a canvas each frame (by the processor on computers; see mode below). It is sized to the screen, and as the track scrolls
 // it scales about the thickest point inside the Y, so the cut-out grows past the edges of the screen and the print fills
 // it. (The sheet used to be an SVG mask, but browsers redraw a mask at that scale unreliably: parts of the sheet went
 // missing or the letters stopped cutting through. A canvas is drawn whole, in one step, every frame.)
-const intro = $('.intro'), stage = $('.stage'), sheet = $('.cut');
+const intro = $('.intro'), stage = $('.stage');
+let sheet = $('.cut');
 if (intro && sheet && sheet.getContext) {
   const art = $('.art'), shade = $('.shade'), reveal = $('.reveal');
-  const g = sheet.getContext('2d');
+  // How the sheet is drawn: by the graphics card (gpu), by the processor (cpu), or not at all (none). Letters this big
+  // are hard on graphics cards: in Brave on a Windows computer the card drew their outline but never cut them out, with
+  // flickering, and the screen stayed black. So the card's work is checked once on a spare canvas (cuts() below; reading
+  // back the sheet itself would make the browser move it off the card for good), and the processor takes over if the
+  // check fails or the card drops the canvas. Brave on computers starts on the processor, as that is where it failed.
+  // The processor draws at one canvas pixel per screen point, which keeps it at full frame rate.
+  // ?cut=gpu, ?cut=cpu or ?cut=none in the address forces one, for testing.
+  let g = null, mode = 'gpu', drawMs = 0, checked = false;
+  const toCpu = () => {
+    if (g) { const c = document.createElement('canvas'); c.className = 'cut'; c.setAttribute('aria-hidden', 'true'); sheet.replaceWith(c); sheet = c; }
+    g = sheet.getContext('2d', { willReadFrequently: true }); mode = 'cpu'; checked = false;
+  };
+  const FORCE = (location.search.match(/[?&]cut=(gpu|cpu|none)\b/) || [])[1];
+  if (FORCE === 'cpu' || (!FORCE && navigator.brave && matchMedia('(pointer:fine)').matches)) toCpu();
+  else {
+    g = sheet.getContext('2d'); if (FORCE === 'none') mode = 'none';
+    sheet.addEventListener('contextlost', () => { if (mode === 'gpu') { toCpu(); if (ready) { layout(); onScroll(); } } });
+  }
   const fades = [...stage.querySelectorAll('.hud,.cue')];
   const ZOOM = .72;                   // share of the track spent zooming; the rest holds on the print with its line
   const RATE = SMOOTH ? .2 : .12;     // how fast the zoom catches up with the scroll (the page already glides on wheels)
@@ -142,7 +160,7 @@ if (intro && sheet && sheet.getContext) {
     W = stage.clientWidth; H = stage.clientHeight;
     if (!W || !H) return;
     // Sharp on high-density screens, but no more than twice the pixels, to stay quick on phones
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = mode === 'cpu' ? 1 : Math.min(2, devicePixelRatio || 1);
     sheet.width = Math.round(W * dpr); sheet.height = Math.round(H * dpr);
     // On tall portrait screens the word runs up the screen, so it can be as big as on a desktop
     cx = W / 2; cy = H / 2; up = H > W * 1.2;
@@ -175,7 +193,15 @@ if (intro && sheet && sheet.getContext) {
     S = far / Math.max(2, k.r) * 1.1;
     if (!ok(S) || S < 1.5) S = 40;
     pace(fs, by, cx, cy, up);
-    if (dbg) dbgInfo = `${navigator.brave ? 'Brave' : 'browser'} \u00b7 canvas reads ${canRead() ? 'ok' : 'scrambled'} \u00b7 font ${ox ? 'Oxanium' : 'fallback'}\n` +
+    // Check that the letters really cut through (see the top). If they don't, the processor draws the sheet instead; if
+    // even that fails, the sheet is left out and the print shows plainly. (Only where the canvas can be read honestly.)
+    if (mode !== 'none' && !FORCE && !checked && canRead()) {
+      let good = true;
+      try { good = cuts(); } catch (e) {}
+      checked = true;
+      if (!good) { if (mode === 'gpu') { toCpu(); layout(); return; } mode = 'none'; }
+    }
+    if (dbg) dbgInfo = `${navigator.brave ? 'Brave' : 'browser'} \u00b7 canvas reads ${canRead() ? 'ok' : 'scrambled'} \u00b7 font ${ox ? 'Oxanium' : 'fallback'} \u00b7 cut ${mode}\n` +
       `screen ${W}\u00d7${H} @${dpr} \u00b7 size ${fs.toFixed(1)} \u00b7 heart ${O.map(v => v.toFixed(0))} \u00b7 zoom ${S.toFixed(1)}`;
     lastZ = -1; render();
   };
@@ -238,19 +264,35 @@ if (intro && sheet && sheet.getContext) {
 
   // The sheet at zoom s: black, with the word cut through it and a white hairline (at opacity eo) tracing the letters, so
   // their shape reads where the print behind them is dark
-  const draw = (s, eo) => {
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    g.translate(O[0], O[1]); g.scale(s, s); g.translate(-O[0], -O[1]);
-    if (up) { g.translate(cx, cy); g.rotate(-Math.PI / 2); g.translate(-cx, -cy); }
-    g.globalCompositeOperation = 'destination-out';
-    g.fillText('GLYCE', cx, by);
+  const draw = (s, eo, c = g) => {
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    c.translate(O[0], O[1]); c.scale(s, s); c.translate(-O[0], -O[1]);
+    if (up) { c.translate(cx, cy); c.rotate(-Math.PI / 2); c.translate(-cx, -cy); }
+    c.globalCompositeOperation = 'destination-out';
+    c.fillText('GLYCE', cx, by);
     if (eo > 0) {
-      g.globalCompositeOperation = 'source-over';
-      g.strokeStyle = `rgba(255,255,255,${(.34 * eo).toFixed(3)})`; g.lineWidth = 1 / s;   // one pixel wide at any zoom
-      g.strokeText('GLYCE', cx, by);
+      c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = `rgba(255,255,255,${(.34 * eo).toFixed(3)})`; c.lineWidth = 1 / s;   // one pixel wide at any zoom
+      c.strokeText('GLYCE', cx, by);
     }
+  };
+
+  // The sheet drawn at three zooms must be clear in the middle of the Y, and at its plain size black in a corner. On the
+  // card it is drawn on a spare canvas of the same size, set up like the sheet's
+  const cuts = () => {
+    let c = g, spare = null;
+    if (mode === 'gpu') {
+      spare = document.createElement('canvas'); spare.width = sheet.width; spare.height = sheet.height;
+      c = spare.getContext('2d'); c.font = g.font; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'miter';
+    }
+    const at = (x, y) => { const d = c.getImageData(Math.round(x * dpr) - 1, Math.round(y * dpr) - 1, 3, 3).data; let a = 0; for (let i = 3; i < 36; i += 4) a += d[i]; return a / 9; };
+    let good = true;
+    for (const s of [1, Math.sqrt(S), S]) { draw(s, 0, c); if (at(O[0], O[1]) > 128) { good = false; break; } }
+    if (good) { draw(1, 0, c); good = at(3, 3) > 128; }
+    if (spare) spare.width = spare.height = 0;
+    return good;
   };
 
   let lastZ = -1;
@@ -264,9 +306,9 @@ if (intro && sheet && sheet.getContext) {
       const s = Math.pow(S, zoomAt(e));
       // Fade the sheet away at the very end, so nothing is left even if a fallback font changed the letter shapes (and
       // over most of the zoom when the Y's heart could not be found, so the screen can never go black)
-      const so = unsure ? 1 - clamp((z - .3) / .55) : 1 - clamp((z - .86) / .14);
-      if (dbg) { const im = art.querySelector('img'); dbg.textContent = `${dbgInfo}\nscroll ${p.toFixed(3)} \u00b7 zoom ${s.toFixed(2)} \u00b7 sheet ${so.toFixed(2)} \u00b7 print ${im && im.naturalWidth ? im.naturalWidth + 'px' : 'not loaded'}, ${getComputedStyle(art).opacity}`; }
-      if (so > 0) draw(s, 1 - clamp(z * 2.5));
+      const so = mode === 'none' ? 0 : unsure ? 1 - clamp((z - .3) / .55) : 1 - clamp((z - .86) / .14);
+      if (dbg) { const im = art.querySelector('img'); dbg.textContent = `${dbgInfo}\nscroll ${p.toFixed(3)} \u00b7 zoom ${s.toFixed(2)} \u00b7 sheet ${so.toFixed(2)} (${drawMs.toFixed(1)} ms) \u00b7 print ${im && im.naturalWidth ? im.naturalWidth + 'px' : 'not loaded'}, ${getComputedStyle(art).opacity}`; }
+      if (so > 0) { const t0 = performance.now(); draw(s, 1 - clamp(z * 2.5)); drawMs = drawMs * .9 + (performance.now() - t0) * .1; }
       sheet.style.opacity = so; sheet.style.visibility = so <= 0 ? 'hidden' : '';
       art.style.transform = `scale(${(1 + .1 * e).toFixed(4)})`;
       const f = 1 - clamp(z * 6);
