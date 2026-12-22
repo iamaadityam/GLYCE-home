@@ -1,0 +1,708 @@
+/* The site's own copies of Oxanium and Inter (both under the SIL Open Font License), split as Google Fonts splits them, so a
+   page loads only the parts it uses. The rupee sign has its own small file; without it, it would pull in all of latin-ext. */
+@font-face{font-family:Oxanium;font-style:normal;font-weight:200 500;font-display:swap;src:url(../fonts/oxanium-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Oxanium;font-style:normal;font-weight:200 500;font-display:swap;src:url(../fonts/oxanium-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/inter-rupee.woff2) format('woff2');unicode-range:U+20B9}
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/inter-rupee.woff2) format('woff2');unicode-range:U+20B9}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/inter-rupee.woff2) format('woff2');unicode-range:U+20B9}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* GLYCE. Black, white light, glass. Thin letter-spaced Oxanium labels, white hairline edges, see-through panes with a diagonal sheen, dotted icons. No colour. */
+:root{color-scheme:dark;--bk:#000;--wh:#f4f4f2;--g:#8a8a8a;--g2:#5e5e5e;--hair:rgba(255,255,255,.14);--hair2:rgba(255,255,255,.32);--edge:rgba(255,255,255,.55);--surface:#0a0a0a;--surface-line:var(--hair);--line:var(--hair);--display:Oxanium,Inter,system-ui,sans-serif;
+  /* Product tiles and panels: one flat matte black, no gradient */
+  --tile:#0a0a0a;
+  --sheen:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 30%,rgba(255,255,255,.01) 55%,rgba(255,255,255,.08) 56%,rgba(255,255,255,.02) 70%,rgba(255,255,255,.06))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:110px;scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+a,button,summary,label,input,textarea{touch-action:manipulation}
+body{margin:0;background:var(--bk);color:var(--wh);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);font-weight:300;line-height:1.1;margin:0;text-transform:uppercase;letter-spacing:.06em}
+.band{padding-top:clamp(56px,8vw,120px);padding-bottom:clamp(56px,8vw,120px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.light{background:var(--bk);color:var(--wh)}
+/* A pane of glass: hairline edge, faint sheen */
+.pane{background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2)}
+.btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 26px;border:0;border-radius:2px;background:var(--wh);color:var(--bk);box-shadow:inset 0 0 0 1px var(--wh);font:500 13px var(--display);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;text-decoration:none;transition:color .3s}
+.btn::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:var(--tile);transform:translateX(-101%);transition:transform .35s cubic-bezier(.76,0,.24,1);z-index:-1}
+.btn::after{content:"→";font-family:Inter,sans-serif;transition:transform .3s}
+@media (hover:hover){.btn:hover{color:var(--wh)}.btn:hover::before{transform:none}.btn:hover::after{transform:translateX(4px)}}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:1px solid var(--wh);outline-offset:3px}
+.price{font:300 26px var(--display);letter-spacing:.06em;white-space:nowrap}
+/* A sale: the original price struck through, smaller and grey, before the price paid */
+.price s{font-size:.62em;color:var(--g);text-decoration-thickness:1px;margin-right:.3em;vertical-align:.12em}
+/* Read by screen readers only */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:clamp(28px,4vw,56px)}
+.sec-head h2{font-size:clamp(26px,3.6vw,46px);font-weight:200}
+.sec-head p{margin:0;color:var(--g);max-width:42ch;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* Header */
+.top{position:-webkit-sticky;position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bk);z-index:21}
+.ticker{background:var(--wh);color:var(--bk);overflow:hidden;white-space:nowrap;font:400 11px var(--display);letter-spacing:.2em;padding-top:8px;padding-bottom:8px}
+.ticker div{display:inline-flex;gap:40px;padding-right:40px;animation:tick 40s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+header{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--hair);padding-top:14px;padding-bottom:14px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hd{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{font:400 16px var(--display);letter-spacing:.42em;text-decoration:none;margin-right:auto}
+.cart,.mbtn{white-space:nowrap;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:10px;background:var(--tile);border:0;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2);color:var(--wh);font:400 12px var(--display);letter-spacing:.16em;text-transform:uppercase;padding:8px 14px;min-height:44px;cursor:pointer;transition:color .3s}
+.cart::before,.mbtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:0;background:var(--wh);z-index:-1;transition:height .3s cubic-bezier(.76,0,.24,1)}
+@media (hover:hover){.cart:hover,.mbtn:hover{color:var(--bk)}.cart:hover::before,.mbtn:hover::before{height:100%}}
+.progress{height:1px;background:var(--wh);transform-origin:left;transform:scaleX(0)}
+
+/* While the hero is pinned there is only black behind the header, so blurring it shows nothing: main.js swaps the blur for a filter
+   that gives the same black for a fraction of the work */
+header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
+
+/* Menu: the stair columns are the same glass panes as the tile transition (see .glassfx), so both show the same art. */
+.menu{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;pointer-events:none;color:var(--wh)}
+.menu.open{pointer-events:auto}
+.stairs{position:absolute;top:0;right:0;bottom:0;left:0;display:flex}
+.stairs i{position:relative;flex:1;overflow:hidden;transform:scaleY(0);transform-origin:bottom;transition:transform .5s cubic-bezier(.76,0,.24,1);transition-delay:calc(.2s + var(--c)*55ms)}
+.menu.open .stairs i,.bag.open .stairs i{transform:scaleY(1);transform-origin:top;transition-delay:calc(var(--o)*55ms)}
+/* Folded away, the panes are not drawn at all */
+.stairs{visibility:hidden;transition:visibility 0s 1s}
+.menu.open .stairs,.bag.open .stairs{visibility:visible;transition:none}
+.mwrap{visibility:hidden;transition:visibility 0s .45s;position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-rows:auto 1fr auto;padding:max(20px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px));overflow-y:auto}
+.mtop{display:flex;justify-content:space-between;align-items:center}
+.mclose{background:none;border:0;color:var(--wh);width:44px;height:44px;display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateX(-40px);transition:opacity .3s,transform .5s cubic-bezier(.76,0,.24,1)}
+.menu.open .mwrap{visibility:visible;transition:visibility 0s .3s}
+.menu.open .mclose,.bag.open .mclose{opacity:1;transform:none;transition-delay:.45s}
+.mlinks{align-self:center;border-top:1px solid var(--hair);margin-top:24px;margin-bottom:24px}
+.ml{perspective:80vw;perspective-origin:bottom;border-bottom:1px solid var(--hair)}
+.ml a{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:16px;overflow:hidden;text-decoration:none;padding:.1em 0;font:200 clamp(24px,3.4vw,48px)/1.3 var(--display);letter-spacing:.05em;text-transform:uppercase;transform:rotateX(90deg);transform-origin:top;opacity:0;transition:transform .45s cubic-bezier(.33,1,.68,1),opacity .3s}
+.ml a>span{flex:none}
+.ml a small{text-align:right;font:400 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.menu.open .ml a{transform:none;opacity:1;transition-delay:calc(.45s + var(--i)*70ms)}
+.sl{position:absolute;left:0;right:0;top:0;height:100%;transform:translateY(100%);background:var(--wh);color:var(--bk);display:flex;align-items:center;overflow:hidden}
+.loop{display:flex;align-items:center;gap:.5em;white-space:nowrap;animation:tick 26s linear infinite;padding-right:.5em}
+.loop,.loop>*,.ticker div,.ticker div>*{flex:none}
+.loop img{height:.8em;width:.8em;object-fit:cover;border-radius:4px}
+.msoc{display:flex;flex-wrap:wrap;gap:12px 28px;font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);opacity:0;transition:opacity .4s}
+.menu.open .msoc{opacity:1;transition-delay:.8s}
+
+/* Hero: the pad starts edge-on, a single line of light. Scrolling swings it open toward you while a scan line develops the print across the glass. */
+/* A pinned scene: 160svh of scroll-scrubbed reveal plus a 60svh hold (HERO_HOLD in main.js) */
+.hero{position:relative;height:320svh;background:#000}
+.scene{position:-webkit-sticky;position:sticky;top:var(--hdr,0px);height:calc(100svh - var(--hdr,0px));will-change:transform,opacity;overflow:hidden;overflow:clip;isolation:isolate;perspective:1600px}
+.halo{position:absolute;left:calc(50% - min(45vw,675px));right:calc(50% - min(45vw,675px));top:50%;height:min(69vh,630px);z-index:0;pointer-events:none;opacity:0;transform:translateY(-50%);will-change:transform,opacity;background:radial-gradient(ellipse min(60vw,900px) min(46vh,420px) at 50% 50%,rgba(255,255,255,.11),rgba(255,255,255,.03) 50%,transparent 75%)}
+.edge{position:absolute;z-index:2;left:50%;top:50%;height:2px;width:calc(var(--pw,600px) * 1.12);transform:translate(-50%,-50%) scaleX(0);opacity:0;will-change:transform,opacity;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.9) 12%,#fff 50%,rgba(255,255,255,.9) 88%,transparent);box-shadow:0 0 14px 2px rgba(255,255,255,.55),0 0 60px 8px rgba(255,255,255,.18)}
+.pad{position:absolute;left:0;top:0;z-index:1;width:var(--padw,var(--pw,600px));aspect-ratio:9/8;border-radius:2.4%;padding:calc(2px * var(--k,1));transform-origin:50% 50%;will-change:transform;
+  background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.22) 30%,rgba(255,255,255,.12) 60%,rgba(255,255,255,.4));box-shadow:0 60px 120px rgba(0,0,0,.8)}
+/* The light round the pad. It only draws outside the glass, and coming last keeps the pad and its print in one layer. */
+.pad .glow{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;border-radius:inherit;box-shadow:0 0 40px rgba(255,255,255,.25);opacity:0;will-change:opacity;pointer-events:none}
+.pad .glass{position:relative;width:100%;height:100%;border-radius:2.2%;overflow:hidden;background:#030303}
+/* What moves over the print while it develops, drawn as one flat sheet the size of the pad and cut to the glass inside it. Were these
+   layers of their own, clipped by the tilted glass, the browser would have to redraw the whole pad through a mask on every frame. */
+.pad i.dev{will-change:transform}
+.pad i.cut{top:calc(2px * var(--k,1));right:calc(2px * var(--k,1));bottom:calc(2px * var(--k,1));left:calc(2px * var(--k,1));border-radius:2.2%;overflow:hidden}
+.pad img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.15) brightness(.9)}
+/* The scrubbed images are not for pressing: a resting finger mid-scroll must not open the image menu */
+.pad img,.layer img{-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;pointer-events:none}
+.pad i{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
+/* The unprinted glass below the scan line; its upper edge is soft */
+.pad i.veil{bottom:-8%;background:linear-gradient(to bottom,rgba(4,4,4,0),#040404 7%);transform:translateY(-7%)}
+/* The scan line and its glow: a strip that only slides, so the wide glow is drawn once. While it is near the top or bottom of the
+   glass, main.js cuts it to the rounded corners there */
+.pad i.scan{top:calc(2px * var(--k,1) - var(--far,105px));right:calc(2px * var(--k,1));bottom:auto;left:calc(2px * var(--k,1));height:calc(2 * var(--far,105px));overflow:hidden;visibility:hidden;will-change:transform,opacity}
+.pad i.scan b{position:absolute;top:0;right:0;bottom:0;left:0}
+.pad i.scan b::before{content:"";position:absolute;left:0;right:0;top:calc(var(--far,105px) - 1px * var(--k,1));height:calc(2px * var(--k,1));background:#fff;box-shadow:0 0 calc(16px * var(--k,1)) calc(3px * var(--k,1)) rgba(255,255,255,.7),0 0 calc(60px * var(--k,1)) calc(12px * var(--k,1)) rgba(255,255,255,.22)}
+.pad i.glint{top:0;right:auto;bottom:0;left:0;width:300%;background:linear-gradient(108deg,transparent 38%,rgba(255,255,255,.07) 45%,rgba(255,255,255,.26) 49%,rgba(255,255,255,.06) 53%,transparent 60%);transform:translateX(-80%);visibility:hidden}
+.pad .cut::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;box-shadow:inset 0 0 0 calc(1px * var(--k,1)) rgba(255,255,255,.3);pointer-events:none}
+.meter{position:absolute;z-index:3;right:max(5vw,16px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:grid;justify-items:end;gap:12px;font:400 10px var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--g)}
+.meter i{position:relative;width:1px;height:clamp(90px,16vh,160px);background:var(--hair2)}
+.meter i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:var(--wh);transform:scaleY(var(--mp,0));transform-origin:top}
+.meter b{font:300 22px var(--display);letter-spacing:.08em;color:var(--wh)}
+@media(max-width:760px){.meter{display:none}}
+.cue{position:absolute;z-index:3;left:50%;bottom:clamp(24px,4vw,40px);margin:0;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;font:400 11px var(--display);letter-spacing:.34em;text-transform:uppercase;color:var(--g)}
+.cue::after{content:"";width:1px;height:36px;background:linear-gradient(var(--g),transparent)}
+.fade{position:absolute;top:54%;right:0;bottom:0;left:0;z-index:2;pointer-events:none;opacity:0;will-change:opacity;background:linear-gradient(to top,#000 0%,rgba(0,0,0,.86) 43.478%,rgba(0,0,0,.4) 73.913%,transparent 100%);box-shadow:0 2px 0 #000}
+.hud{position:absolute;z-index:2;font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);display:grid;gap:4px}
+.hud b{color:var(--wh);font-weight:400}
+.hud.tl{top:clamp(20px,4vw,40px);left:max(5vw,16px,env(safe-area-inset-left,0px))}
+.hud.tr{top:clamp(20px,4vw,40px);right:max(5vw,16px,env(safe-area-inset-right,0px));text-align:right}
+.scene.nohud .hud{display:none}
+@media(max-width:760px){.hud.tr{display:none}}
+.hero .copy{position:absolute;z-index:3;left:max(5vw,16px,env(safe-area-inset-left,0px));right:max(5vw,16px,env(safe-area-inset-right,0px));bottom:clamp(28px,5vw,56px);margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px;opacity:0;transform:translateY(28px);pointer-events:none}
+.hero[data-ready] .copy{pointer-events:auto}
+.hero h1{font-size:clamp(32px,6vw,84px);font-weight:200;letter-spacing:.05em}
+.hero p{color:var(--g);margin:12px 0 0;max-width:40ch}
+.hero .buy{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+@media(max-width:760px){.hero .copy{bottom:28px}}
+
+/* Spec strip */
+
+/* Forms */
+input,textarea,select{font:16px Inter,sans-serif;padding:12px 14px;border:0;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2);background:rgba(255,255,255,.03);color:var(--wh);width:100%}
+input::placeholder,textarea::placeholder{color:var(--g2)}
+input:focus,textarea:focus,select:focus{outline:0;box-shadow:inset 0 0 0 1px var(--wh)}
+
+/* Product */
+.prod{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.gallery .main{position:relative;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:3px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2)}
+.gallery .main::after{content:"";position:absolute;top:14px;right:14px;bottom:14px;left:14px;pointer-events:none;--k:rgba(255,255,255,.55);background:linear-gradient(var(--k),var(--k)) top left/18px 1px,linear-gradient(var(--k),var(--k)) top left/1px 18px,linear-gradient(var(--k),var(--k)) top right/18px 1px,linear-gradient(var(--k),var(--k)) top right/1px 18px,linear-gradient(var(--k),var(--k)) bottom left/18px 1px,linear-gradient(var(--k),var(--k)) bottom left/1px 18px,linear-gradient(var(--k),var(--k)) bottom right/18px 1px,linear-gradient(var(--k),var(--k)) bottom right/1px 18px;background-repeat:no-repeat}
+.gallery .main img{width:78%;height:78%;object-fit:contain;border-radius:3%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 40px 70px rgba(0,0,0,.7)}
+.thumbs{display:flex;gap:10px;margin-top:10px}
+.thumbs button{width:80px;aspect-ratio:1;padding:8px;border:0;border-radius:3px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);cursor:pointer}
+.thumbs button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--wh)}
+.thumbs img{display:block;width:100%;height:100%;object-fit:contain}
+.info h2{font-size:clamp(28px,3.8vw,48px);font-weight:200}
+.info .sub{color:var(--g);margin:10px 0 24px;font:400 12px var(--display);letter-spacing:.18em;text-transform:uppercase}
+.swatch{display:flex;align-items:center;gap:12px;margin-bottom:24px;font-size:14px;color:var(--g)}
+.swatch strong{color:var(--wh);font-weight:500}
+.swatch i{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 1px var(--edge),0 0 0 4px #000 inset;background:radial-gradient(circle at 35% 35%,#fff 0 14%,#111 15% 34%,#eee 35% 42%,#111 43%)}
+.info .row{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.perks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px;padding:0;list-style:none}
+.perks li{font:400 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#cfcfcf;padding:6px 10px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2)}
+.specs{margin:0}
+.specs div{display:grid;grid-template-columns:9em 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.specs div:first-child{border-top:1px solid var(--hair)}
+.specs dt{font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);padding-top:3px}.specs dd{margin:0;color:#d8d8d8}
+.note{font-size:13px;color:var(--g);margin-top:14px}
+@media(max-width:760px){.prod{grid-template-columns:1fr}}
+@media(max-width:420px){.specs div{grid-template-columns:7em 1fr}}
+
+/* Why glass */
+/* The one white band: black type and black hairlines on white */
+
+/* FAQ */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(24px,5vw,72px)}
+details{border-bottom:1px solid var(--hair)}
+details:first-child{border-top:1px solid var(--hair)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font:400 14px var(--display);letter-spacing:.12em;text-transform:uppercase}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:200 24px/1 var(--display);transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 22px;color:var(--g);max-width:60ch}
+@media(max-width:760px){.faq{grid-template-columns:1fr}}
+
+/* Footer */
+footer{border-top:1px solid var(--hair)}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:28px;font-size:14px;color:var(--g)}
+footer .logo{color:var(--wh);font-size:24px;display:block;margin-bottom:12px}
+footer h3{color:var(--wh);font:400 11px var(--display);letter-spacing:.2em;margin-bottom:14px}
+footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh)}}
+.legal{max-width:1240px;margin:clamp(32px,5vw,64px) auto 0;padding-top:20px;border-top:1px solid var(--hair);font:400 11px var(--display);letter-spacing:.16em;color:var(--g)}
+@media(max-width:760px){footer .wrap{grid-template-columns:1fr 1fr}footer .wrap>div:first-child{grid-column:1/-1}}
+
+.btn:disabled{opacity:.6;cursor:progress}
+
+
+.pxc{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:50;pointer-events:none;overflow:hidden}.gpx{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:hidden}
+/* One glass pane, shared by the transition tiles and the menu columns: the Liquid Noir print seen through dark glass,
+   a soft diagonal sheen that runs continuously across all panes, and a bevelled edge. Each pane places its slice with
+   --ix/--iy/--is (print) and --bx/--by/--ws (sheen). */
+.glassfx i{position:absolute;overflow:hidden;opacity:0;transform:scale(.9);transition:opacity .18s ease,transform .26s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
+.glassfx i,.stairs i{background-color:#050505}
+.glassfx i::before,.glassfx i::after,.stairs i::before,.stairs i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
+/* Each pane reads as a light pane of glass over the print, kept subtle: the print sits very slightly magnified inside every
+   pane (a faint shift at the seams, as glass refracts), a glossy top on each pane, light catching its top-left corner, a soft
+   wash of light across the whole set, and bevelled edges with a faint glow just inside them. All static: no blurs. */
+.glassfx i::before,.stairs i::before{background:linear-gradient(rgba(3,3,4,.72),rgba(3,3,4,.72)) 0 0/100% 100% no-repeat,url("../images/top.jpg") var(--ix,0) var(--iy,0)/var(--is,100%) var(--is,100%) no-repeat;transform:scale(1.015)}
+.glassfx i::after,.stairs i::after{background:
+  linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 34%,rgba(255,255,255,0) 48%) 0 0/100% 100% no-repeat,
+  linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60px) 0 0/100% 100% no-repeat,
+  linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 22%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 74%,rgba(255,255,255,.07) 100%) var(--bx,0) var(--by,0)/var(--ws,100% 100%) no-repeat;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 0 22px rgba(255,255,255,.02)}
+.glassfx.on i{opacity:1;transform:none}.menu.instant,.menu.instant *{transition:none!important}
+
+/* Anatomy: icon row and exploded layers that open on scroll */
+.anatomy{--display:Oxanium,Inter,system-ui,sans-serif;--hair:rgba(255,255,255,.14);background:var(--bk);padding-bottom:clamp(110px,14vw,200px)}
+/* The exploded stack gets most of the width and most of the screen height, so the layers open up big and close */
+.explode{max-width:1520px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,64px)}
+/* The stack is zoomed up from the original (380px layers): --lw is a layer's width and sets the stack's height and perspective.
+   The layers keep their original 120px spread (tighter on phones), so they open up bigger, not further apart. */
+.stack{--lw:min(560px,34vw,calc((100svh - 430px) / .8));--zm:120px;position:relative;height:calc(var(--lw) * .8 + 260px);perspective:calc(var(--lw) * 5.26)}
+.layer{--z:0px;position:absolute;left:50%;top:50%;width:var(--lw);aspect-ratio:1;border-radius:3%;overflow:hidden;transform:translate(-50%,-50%) translateY(var(--z)) rotateX(58deg) rotateZ(calc(-40deg + var(--e,0) * 6deg));will-change:transform}
+.layer img{width:100%;height:100%;object-fit:cover;display:block}
+.l1{z-index:3;background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.06) 30%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.16) 56%,rgba(255,255,255,.04) 70%,rgba(255,255,255,.12));background-color:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 40px rgba(255,255,255,.06)}
+.l2{z-index:2;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.l3{z-index:1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 40px 60px rgba(0,0,0,.6)}
+.l1{--z:calc(-8px - var(--e,0) * var(--zm,120px))}.l3{--z:calc(8px + var(--e,0) * var(--zm,120px))}
+.l2 .dark{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:.45;will-change:opacity;pointer-events:none}
+/* The dark over the print is its own layer, so lifting it redraws nothing; each part rounds its own corners */
+.l2{overflow:visible}.l2 img{-webkit-clip-path:inset(0 round 3%);clip-path:inset(0 round 3%)}.l2 .dark{border-radius:inherit}
+@media(max-width:760px){.l2 .dark{will-change:auto}}
+/* Desktop: the layers pin mid-screen and open as you scroll through the track, then hold fully open for a short beat (HOLD in main.js) */
+.xtrack{position:relative}
+@media(min-width:761px){.xtrack{height:240svh}.xtrack .explode{position:-webkit-sticky;position:sticky;top:var(--xt,20vh)}}
+.callouts{list-style:none;margin:0;padding:0;display:grid;gap:clamp(28px,5vw,64px)}
+.callouts li{position:relative;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding-left:clamp(0px,6vw,96px);opacity:calc(.12 + var(--k,0) * .88);transform:translateX(calc((1 - var(--k,0)) * 24px))}
+.callouts li::before{content:"";position:absolute;left:0;top:.75em;width:clamp(0px,5vw,84px);height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7));transform:scaleX(var(--k,0));transform-origin:right}
+.callouts b{grid-row:span 2;font:300 13px var(--display);color:var(--g);letter-spacing:.1em;padding-top:2px}
+.callouts strong{font:400 15px var(--display);letter-spacing:.1em;text-transform:uppercase}
+.callouts span{color:var(--g);font-size:14px;max-width:40ch}
+@media(max-width:760px){.explode{grid-template-columns:1fr}.stack{--lw:min(58vw,290px);--zm:calc(var(--lw) * .32);height:calc(var(--lw) * 1.5);margin-bottom:12px}.callouts li{padding-left:0}.callouts li::before{display:none}}
+
+/* Scrollbar: a thin glass sliver of the Liquid Noir print. The rail shows the print faintly; the thumb is a clear window onto it. Mouse devices only; touch keeps the native overlay. */
+.sbar{display:none}
+@media (hover:hover) and (pointer:fine){
+  html{scrollbar-width:none}
+  html::-webkit-scrollbar{display:none}
+  .sbar{display:block;position:fixed;top:0;right:0;bottom:0;width:16px;z-index:25;cursor:pointer;touch-action:none}
+  .sbar::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:8px;transform:translateX(-50%);background:url("../images/top.jpg") center 0/320px auto repeat-y;opacity:.28;box-shadow:inset 1px 0 0 var(--hair),inset -1px 0 0 var(--hair);transition:width .25s,opacity .25s}
+  /* The thumb (i) moves by transform; the print inside it (span) moves the opposite way, so the thumb is a window onto the rail's print. No repaint while scrolling. */
+  .sbar i{position:absolute;top:0;left:0;right:0;height:60px;will-change:transform}
+  .sbar b{position:absolute;top:0;bottom:0;left:50%;width:8px;transform:translateX(-50%);overflow:hidden;border-radius:1px;background:#050505;box-shadow:inset 1px 0 0 rgba(255,255,255,.8),inset -1px 0 0 rgba(255,255,255,.8),inset 0 1px 0 #fff,inset 0 -1px 0 #fff,0 0 14px rgba(255,255,255,.22);transition:width .25s,box-shadow .25s}
+  .sbar span{position:absolute;top:0;left:0;right:0;height:100vh;background:url("../images/top.jpg") center 0/320px auto repeat-y;will-change:transform}
+  .sbar b::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.14) 60%,rgba(255,255,255,0) 80%)}
+  .sbar:hover::before,.sbar.drag::before{width:12px;opacity:.4}
+  .sbar:hover b,.sbar.drag b{width:12px;box-shadow:inset 0 0 0 1px #fff,0 0 18px rgba(255,255,255,.35)}
+  .sbar.drag{cursor:grabbing}
+}
+.menu:not(.open) .loop{animation-play-state:paused}
+/* Phones and low-power machines (html.lite, set in main.js): drop live background blurs, the costliest effect while scrolling */
+.lite header{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.9)}
+/* Menu columns: five panes, with the print and sheen placed as if they were one full-screen sheet.
+   --mw and --mh come from main.js so the print lines up exactly with the transition tiles. */
+.stairs i{--is:max(var(--mw,100vw),var(--mh,100vh));--bx:calc(var(--c) * var(--mw,100vw) / -5);--by:0px;--ws:var(--mw,100vw) var(--mh,100vh);
+  --ix:calc(var(--bx) + (var(--mw,100vw) - var(--is)) / 2);--iy:calc((var(--mh,100vh) - var(--is)) / 2)}
+
+/* Scroll reveals for the lower half (classes added by main.js, so nothing is hidden without JS or with reduced motion).
+   One shot per element. Small moves on a long exponential ease so things glide into place rather than bounce. --d is the stagger. */
+:root{--glide:cubic-bezier(.19,1,.22,1)}
+.rv{opacity:0;transform:translateY(12px)}
+.rv.rv-f{transform:none}
+.rv.in{opacity:1;transform:none;transition:opacity .9s cubic-bezier(.25,.1,.25,1) var(--d,0s),transform 1.2s var(--glide) var(--d,0s)}
+/* Hairlines draw themselves: rows draw their rule left to right */
+.rv.rv-lb,.rv.rv-lt{position:relative}
+.rv.rv-lb{border-bottom-color:transparent}
+.rv.rv-lt{border-top-color:transparent}
+.rv.rv-lb::after,.rv.rv-lt::after{content:"";position:absolute;left:0;right:0;box-sizing:border-box;height:1px;border-top:1px solid var(--hair);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+.rv.rv-lb::after{bottom:0}
+.rv.rv-lt::after{top:0}
+.rv.rv-lb.in,.rv.rv-lt.in{transition:opacity .9s ease var(--d,0s)}
+.rv.rv-lb.in::after,.rv.rv-lt.in::after{transform:none;transition:transform 1.4s var(--glide) var(--d,0s)}
+/* Older Firefox draws no ::after on a closed question, so in Firefox the line is the question's own background */
+@supports (-moz-appearance:none){
+  details.rv.rv-lb{background:linear-gradient(var(--hair),var(--hair)) 0 100%/0 1px no-repeat}
+  details.rv.rv-lb::after{content:none}
+  details.rv.rv-lb.in{background-size:100% 1px;transition:opacity .9s ease var(--d,0s),background-size 1.4s var(--glide) var(--d,0s)}
+}
+/* Headings rise out of a mask */
+.rv-h{overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.rv-h>.rv-hi{display:block;transform:translateY(100%)}
+.rv-h.in>.rv-hi{transform:none;transition:transform 1.3s var(--glide) var(--d,0s)}
+/* Product glass settles from a slight tilt, like the hero pad, then a faint glint crosses it */
+.rv-tilt{opacity:0;transform:perspective(1600px) translateY(20px) rotateX(16deg) scale(.98);transform-origin:50% 100%}
+.rv-tilt.in{opacity:1;transform:none;transition:opacity 1s cubic-bezier(.25,.1,.25,1) var(--d,0s),transform 1.5s var(--glide) var(--d,0s)}
+.gallery .main::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.1) 49%,rgba(255,255,255,.03) 54%,transparent 62%);transform:translateX(-130%)}
+.rv-tilt.in.main::before{animation:glint 1.8s cubic-bezier(.45,0,.2,1) calc(var(--d,0s) + .5s) both}
+@keyframes glint{to{transform:translateX(130%)}}
+/* Menu at a calmer scale: smaller close mark, links in a column no wider than the site's content */
+.mclose svg{width:24px;height:24px}
+.mlinks{width:min(100%,760px)}
+/* The sections after the hero slide over its scene as it drifts away */
+.hero~section,.hero~footer{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.hero{height:auto}.xtrack{height:auto}.xtrack .explode{position:static}}
+
+/* Browsers without small-viewport units (iOS 15.0-15.3, older Chrome) */
+@supports not (height:1svh){
+  .hero{height:320vh}.scene{height:calc(100vh - var(--hdr,0px))}
+  @media(min-width:761px){.xtrack{height:240vh}.stack{--lw:min(560px,34vw,calc((100vh - 430px) / .8))}}
+}
+
+/* ---------- Phones, tablets and the installed app ---------- */
+/* Nothing may stick out sideways: on phones that widens the whole page and lets it pan. clip is not a scroll container, so the pinned stack still pins. */
+.anatomy{overflow-x:clip}
+/* Phones: callouts rise into place rather than slide in from the side (the side padding is narrower than the slide) */
+@media(max-width:760px){
+  .callouts li{transform:translateY(calc((1 - var(--k,0)) * 16px))}
+  .ml a{padding:.3em 0}
+}
+@media(max-width:1100px){.specs div{grid-template-columns:7em 1fr}}
+/* Comfortable finger targets */
+.hd .logo{padding-top:12px;padding-bottom:12px;margin-top:-12px;margin-bottom:-12px}
+@media (pointer:coarse){footer ul{gap:0}footer li{min-height:44px;display:flex;align-items:center}footer li a{align-self:stretch;display:flex;align-items:center}}
+/* Touch: the same flat fills while the finger is down, gone when it lifts; no hover marquee in the menu */
+@media (hover:none){
+  .btn:active{color:var(--wh)}.btn:active::before{transform:none;transition-duration:.12s}
+  .cart:active,.mbtn:active{color:var(--bk)}.cart:active::before,.mbtn:active::before{height:100%;transition-duration:.12s}
+  .sl{display:none}
+}
+.lite .glassfx i::after{box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5)}
+
+/* Portrait tablets: the anatomy stacks above its callouts and opens big, still pinned */
+@media (min-width:761px) and (orientation:portrait){
+  .explode{grid-template-columns:1fr;gap:28px}
+  .stack{--lw:min(560px,60vw,calc((100svh - 600px) / .8))}
+  .callouts{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .callouts li{padding-left:0;grid-template-columns:1fr}.callouts li::before{display:none}.callouts b{grid-row:auto}
+}
+
+/* Short landscape screens (phones on their side): no room to pin, so the layers open as they scroll past, beside their callouts, sized by height */
+@media (orientation:landscape) and (max-height:560px){
+  .xtrack{height:auto}.xtrack .explode{position:static}
+  .explode{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .stack{--lw:min(34vw,calc((100svh - 150px) / 1.5));--zm:calc(var(--lw) * .32);height:calc(var(--lw) * 1.5);margin-bottom:0}
+  .callouts li{padding-left:0}.callouts li::before{display:none}
+}
+/* ...and a slimmer header and title, so the pad keeps most of the screen */
+@media (orientation:landscape) and (max-height:500px){
+  .ticker{display:none}
+  header{padding-top:8px;padding-bottom:8px}
+  html{scroll-padding-top:66px}
+  .hud.tl,.hud.tr{top:16px}
+  .meter{display:none}
+  .hero h1{font-size:clamp(24px,8svh,40px)}
+  .hero .copy{bottom:max(14px,env(safe-area-inset-bottom,0px));gap:8px 16px;flex-wrap:nowrap;align-items:end}
+  .hero .copy p:not(.cue){display:none}
+  .hero .buy{flex:none;gap:14px;flex-wrap:nowrap}
+  .hero .price{font-size:20px}
+  .hero .btn{white-space:nowrap;min-height:44px;padding:0 18px}
+  .cue{bottom:12px}
+  .mlinks{margin-top:12px;margin-bottom:12px}
+}
+
+/* The installed app has no browser toolbar under the page: keep the buy row and the scroll cue above the home indicator */
+@media (display-mode:standalone){
+  .hero .copy{bottom:max(clamp(28px,5vw,56px),calc(env(safe-area-inset-bottom,0px) + 8px))}
+  .cue{bottom:max(clamp(24px,4vw,40px),calc(env(safe-area-inset-bottom,0px) + 8px))}
+}
+@media (display-mode:standalone) and (max-width:760px){.hero .copy{bottom:max(28px,calc(env(safe-area-inset-bottom,0px) + 8px))}}
+.mwrap,.bmain{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;overscroll-behavior:contain}
+
+/* ---------- The bag ----------
+   A full-screen sheet of the same five glass panes as the menu, rising in the same stairs. Its content folds down into
+   place row by row (like the menu links), waiting for the panes when the bag opens (--d0) and coming at once between
+   steps. On wide screens the order summary sits beside the step; on phones it is a bar along the bottom. */
+.bag{position:fixed;top:0;right:0;bottom:0;left:0;z-index:31;pointer-events:none;color:var(--wh)}
+.bag.open{pointer-events:auto}
+.bwrap{visibility:hidden;transition:visibility 0s .45s;position:absolute;top:0;right:0;bottom:0;left:0;bottom:var(--kb,0px);display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto minmax(0,1fr);column-gap:clamp(32px,6vw,96px);
+  padding:max(20px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px),calc((100% - 1320px) / 2)) max(24px,env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px),calc((100% - 1320px) / 2))}
+.bag.open .bwrap{visibility:visible;transition:visibility 0s .3s}
+.btop{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding-bottom:clamp(12px,2vh,24px);border-bottom:1px solid var(--hair)}
+.btop .logo{margin-right:0}
+.steps{display:flex;align-items:center;gap:clamp(10px,2.4vw,28px);list-style:none;margin:0 auto;padding:0;font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g2);opacity:0;transition:opacity .4s}
+.bag.open .steps{opacity:1;transition-delay:.6s}
+.steps li{display:flex;align-items:center;gap:8px;transition:color .3s}
+.steps li+li::before{content:"";width:clamp(12px,2.4vw,32px);height:1px;background:currentColor;opacity:.6}
+.steps b{font-weight:400}
+.steps li.on{color:var(--wh)}.steps li.past{color:var(--g)}
+.btop .mclose{margin-right:-10px}
+
+/* Folding rows */
+.fold{transform:perspective(900px) rotateX(90deg);transform-origin:50% 0;opacity:0;transition:transform .45s cubic-bezier(.33,1,.68,1),opacity .3s}
+.bag.open .bstep.on .fold,.bag.open .bside>*{transform:none;opacity:1;transition-delay:calc(var(--d0,0s) + var(--i,0) * 60ms)}
+.bside>*{transform:perspective(900px) rotateX(90deg);transform-origin:50% 0;opacity:0;transition:transform .45s cubic-bezier(.33,1,.68,1),opacity .3s}
+.bag.open .bside>*{--d0:.5s}
+
+.bmain{overflow-y:auto;padding-top:clamp(20px,4vh,48px);padding-bottom:24px;min-height:0}
+.bstep[hidden]{display:none}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;font:200 clamp(30px,4.4vw,60px)/1.1 var(--display);letter-spacing:.05em;margin-bottom:clamp(18px,3vh,32px)}
+.bh small{font:400 11px var(--display);letter-spacing:.16em;color:var(--g)}
+
+/* Bag lines */
+.bline{display:grid;grid-template-columns:clamp(96px,11vw,150px) minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:clamp(16px,2.4vw,32px);row-gap:12px;align-items:center;padding-top:clamp(16px,2.4vh,24px);padding-bottom:clamp(16px,2.4vh,24px);border-top:1px solid var(--hair)}
+.bline:last-child{border-bottom:1px solid var(--hair)}
+.bimg{grid-row:span 2;position:relative;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:3px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2)}
+.bimg img{width:70%;height:70%;object-fit:contain;border-radius:3%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 18px 30px rgba(0,0,0,.7);transform:perspective(600px) rotateX(18deg) rotateZ(-8deg)}
+.binfo{display:grid;gap:4px;align-self:end}
+.binfo strong{font:200 clamp(20px,2.4vw,32px)/1.15 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.binfo span{font:400 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.bline .price{font-size:clamp(18px,1.8vw,22px);align-self:end;text-align:right}
+.bctl{grid-column:2/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;align-self:start}
+.qty{display:flex;align-items:center;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2);background:rgba(0,0,0,.35)}
+.qty button{width:44px;height:44px;background:none;border:0;color:inherit;font:300 20px var(--display);cursor:pointer}
+.qty button:disabled{color:var(--g2);cursor:default}
+.qty output{min-width:28px;text-align:center;font:400 15px var(--display)}
+.rm{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0;font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){.rm:hover{color:var(--wh)}.qty button:not(:disabled):hover{background:rgba(255,255,255,.08)}}
+
+/* Delivery form */
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.f{display:grid;gap:8px;align-content:start}
+.f.full{grid-column:1/-1}
+.f>span:first-child{font:400 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.f>span small{letter-spacing:.06em;text-transform:none;font-family:Inter,sans-serif;color:var(--g2)}
+.bag input,.bag textarea,.bag select{background:rgba(0,0,0,.45);min-height:50px}
+.bag textarea{resize:vertical}
+.bag select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:40px;
+  background:rgba(0,0,0,.45) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f4f4f2' stroke-width='1.2'/%3E%3C/svg%3E") right 16px center no-repeat}
+.bag select option{background:#0a0a0a;color:var(--wh)}
+.pre{position:relative;display:block}
+.pre i{position:absolute;left:14px;top:50%;transform:translateY(-50%);font:normal 400 16px Inter,sans-serif;color:var(--g);pointer-events:none}
+.pre input{padding-left:50px}
+.ferr{font:normal 400 13px Inter,sans-serif;color:#ff8a8a}
+.ferr:empty{display:none}
+.bag [aria-invalid=true]{box-shadow:inset 0 0 0 1px #ff8a8a}
+
+/* Payment */
+.shipto{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:16px 18px;margin-bottom:20px;border-radius:2px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px var(--hair)}
+.shipto b{grid-column:1;font:400 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.shipto p{grid-column:1;margin:0;color:#d8d8d8;font-size:15px}
+.shipto button{grid-column:2;grid-row:1/span 2;align-self:center}
+.paygrid{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+.ptile{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 16px;min-height:76px;padding:16px 20px;border-radius:2px;cursor:pointer;
+  background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2);transition:box-shadow .25s,background .25s}
+.ptile input{appearance:none;-webkit-appearance:none;grid-row:span 2;width:20px;height:20px;min-height:0;margin:0;padding:0;border-radius:50%;background:none;box-shadow:inset 0 0 0 1px var(--hair2);transition:box-shadow .2s;cursor:pointer}
+.ptile input:checked{box-shadow:inset 0 0 0 1px var(--wh),inset 0 0 0 5px #0a0a0a,inset 0 0 0 10px var(--wh)}
+.ptile input:focus-visible{outline:1px solid var(--wh);outline-offset:3px}
+.ptile strong{font:400 14px var(--display);letter-spacing:.14em;text-transform:uppercase}
+.ptile small{grid-column:2;color:var(--g);font-size:13px}
+.ptile em{grid-row:1/span 2;grid-column:3;font:normal 400 10px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g)}
+.ptile.sel{box-shadow:inset 0 0 0 1px var(--wh);background:#111}   /* browsers without :has(); checkout.js sets it */
+.ptile:has(input:checked){box-shadow:inset 0 0 0 1px var(--wh);background:#111}
+@media (hover:hover){.ptile:hover{box-shadow:inset 0 0 0 1px var(--edge)}}
+.bnote{font-size:13px;color:var(--g);margin:16px 0 0}
+
+/* Done */
+.donemsg{margin:0 0 24px;color:#cfcfcf;font-size:16px;max-width:52ch}
+.receipt{margin:0 0 28px;max-width:560px}
+.receipt div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.receipt div:first-child{border-top:1px solid var(--hair)}
+.receipt dt{font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);padding-top:3px}
+.receipt dd{margin:0;color:#d8d8d8}
+
+/* Summary */
+.bside{align-self:start;padding-top:clamp(20px,4vh,48px);display:flex;flex-direction:column;gap:18px}
+.sum{margin:0;display:grid}
+.sum div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--hair);font-size:15px;color:#cfcfcf}
+.sum div:first-child{border-top:1px solid var(--hair)}
+.sum dt{font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g)}
+.sum dd{margin:0}
+.s-tot dd{font:300 26px var(--display);letter-spacing:.06em;color:var(--wh)}
+.s-save[hidden]{display:none}
+.bctas{display:flex;gap:10px}
+.bctas .btn{flex:1}
+.bback{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:2px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2);color:var(--wh);font:400 12px var(--display);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.bback::before{content:"← "}
+@media (hover:hover){.bback:hover{box-shadow:inset 0 0 0 1px var(--wh)}}
+.bside .err{margin:0;color:#ff8a8a;font-size:14px}
+.bfine{margin:0;font:400 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--g);line-height:1.7}
+
+/* Tablets in portrait and phones: one column, the summary as a bar along the bottom */
+@media(max-width:900px){
+  .bwrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .bside{padding-top:14px;gap:12px;border-top:1px solid var(--hair)}
+  .sum{grid-template-columns:auto auto;justify-content:space-between;align-items:baseline}
+  .sum div{border:0!important;padding:0}
+  .s-sub,.s-ship{display:none!important}
+  .s-save{order:2;justify-self:end}.s-save dt{display:none}.s-save dd::before{content:"You save "}
+  .s-save dd{font:400 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+  .s-tot{order:1}
+  .bfine{display:none}
+}
+@media(max-width:600px){
+  .btop .logo{display:none}
+  .steps{margin-left:0}
+  .steps li:not(.on) span{display:none}
+  .fgrid{grid-template-columns:minmax(0,1fr)}
+  .bline{grid-template-columns:84px minmax(0,1fr);row-gap:8px}
+  .bimg{grid-row:span 3}
+  .bline .price{text-align:left;grid-column:2}
+  .bctl{grid-column:2}
+  .s-tot dd{font-size:22px}
+}
+/* Phones on their side: room is height, not width */
+@media (orientation:landscape) and (max-height:500px){
+  .bwrap{grid-template-columns:minmax(0,1fr) minmax(240px,300px);grid-template-rows:auto minmax(0,1fr)}
+  .bside{border:0;padding-top:12px;overflow-y:auto}
+  .bh{font-size:28px;margin-bottom:12px}
+  .bfine{display:none}
+}
+
+/* The bag's panes are the menu's glass, tinted a little deeper: forms and small print sit on them */
+.bag .stairs i::before{background:linear-gradient(rgba(3,3,4,.86),rgba(3,3,4,.86)) 0 0/100% 100% no-repeat,url("../images/top.jpg") var(--ix,0) var(--iy,0)/var(--is,100%) var(--is,100%) no-repeat}
+.bag{--g:#a3a3a3}
+/* After the order: the receipt takes the whole sheet, the (now empty) summary goes */
+.bag[data-step=done] .bside{display:none}
+.bag[data-step=done] .bmain{grid-column:1/-1;grid-row:2/-1}
+.bctas .btn{white-space:nowrap;min-width:0}
+@media(max-width:600px){.bctas .btn{padding-left:14px;padding-right:14px;letter-spacing:.1em}.bback{padding-left:16px;padding-right:16px}}
+@media(max-width:380px){.ctap{display:none}}
+@media (orientation:landscape) and (max-height:500px){
+  .bline{grid-template-columns:84px minmax(0,1fr);row-gap:8px}
+  .bimg{grid-row:span 3}
+  .bline .price{text-align:left;grid-column:2}
+  .bctl{grid-column:2}
+  .binfo strong{font-size:20px}
+}
+/* Buy now section: a small label over the product name */
+.info .eyebrow{margin:0 0 14px;font:400 11px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--g)}
+.info .eyebrow::before{content:"";display:inline-block;width:28px;height:1px;margin-right:12px;vertical-align:.3em;background:currentColor}
+/* The menu's panes rise from the bottom (and leave upward on close); the Buy now checkout's drop from the top */
+.menu .stairs i{transform-origin:top}
+.menu.open .stairs i{transform-origin:bottom}
+
+/* The reveal's drawn left line only belongs where the item has a left border: not on stacked "Why glass" cards, and not
+   on the specs bar item that starts its second row */
+
+/* The checkout's steps scroll with the same glass scrollbar as the page (mouse devices; touch keeps the native overlay).
+   It sits in the gutter just right of the steps and hides when there is nothing to scroll. */
+@media (hover:hover) and (pointer:fine){
+  .bmain{scrollbar-width:none}
+  .bmain::-webkit-scrollbar{display:none}
+  .sbar.bbar{position:relative;top:auto;right:auto;bottom:auto;z-index:2;grid-column:1;grid-row:2;justify-self:end;margin-right:-16px}
+  .bag[data-step=done] .bbar{grid-column:1/-1;grid-row:2/-1}
+  /* It arrives with the content and leaves with it: drawn down from the top once the rows have folded in, retracted at
+     once on close, and faded out while one step swaps for the next or when there is nothing to scroll */
+  .sbar.bbar{transform:scaleY(0);transform-origin:50% 0;opacity:0;
+    transition:transform .25s cubic-bezier(.55,0,.75,.2),opacity .2s ease}
+  .bag.open .sbar.bbar{transform:none;opacity:1;
+    transition:transform .7s cubic-bezier(.22,1,.36,1) calc(var(--d0,0s) + .2s),opacity .35s ease calc(var(--d0,0s) + .2s)}
+  .bag.open .sbar.bbar.idle,.bag.open.swap .sbar.bbar{opacity:0;pointer-events:none;transition:opacity .2s ease}
+}
+/* Fixed places in the checkout grid, so the scrollbar can share the steps' cell */
+.bmain{grid-column:1;grid-row:2}
+.bside{grid-column:2;grid-row:2}
+@media(max-width:900px){.bside{grid-column:1;grid-row:3}}
+@media (orientation:landscape) and (max-height:500px){.bside{grid-column:2;grid-row:2}}
+
+/* ---------- Order step ----------
+   A wide lit stage with the pad (one per unit, stacked, up to three), then the order line and perks beside the specs. */
+.ogrid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vh,32px);align-items:start}
+.ostage{position:relative;aspect-ratio:2.1/1;min-height:240px;max-height:calc(100vh - 480px);overflow:hidden;border-radius:3px;background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 1px var(--hair2)}
+.ostage::after{content:"";position:absolute;top:14px;right:14px;bottom:14px;left:14px;pointer-events:none;--c:rgba(255,255,255,.55);background:linear-gradient(var(--c),var(--c)) top left/18px 1px,linear-gradient(var(--c),var(--c)) top left/1px 18px,linear-gradient(var(--c),var(--c)) top right/18px 1px,linear-gradient(var(--c),var(--c)) top right/1px 18px,linear-gradient(var(--c),var(--c)) bottom left/18px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 18px,linear-gradient(var(--c),var(--c)) bottom right/18px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 18px;background-repeat:no-repeat}
+.olight{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 50% 38%,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,0) 70%)}
+.opads{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template:100%/100%;place-items:center;animation:ofloat 7s ease-in-out infinite}
+.opads img{grid-area:1/1;width:auto;height:74%;max-width:none;aspect-ratio:1;object-fit:contain;border-radius:3%;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 40px 60px rgba(0,0,0,.75);
+  transform:perspective(1400px) translateY(calc(var(--k) * 22px)) rotateX(34deg) rotateZ(-12deg);filter:brightness(calc(1 - var(--k) * .28))}
+.opads img:last-child{animation:opadin .55s cubic-bezier(.22,1,.36,1)}
+@keyframes opadin{from{opacity:0;transform:perspective(1400px) translateY(-36px) rotateX(34deg) rotateZ(-12deg)}}
+@keyframes ofloat{50%{transform:translateY(-8px)}}
+.bag.rest .opads{animation-play-state:paused}
+.opads img:last-child{filter:none}   /* the front pad is never dimmed */
+.oqty{position:absolute;top:26px;right:30px;font:200 clamp(28px,3vw,44px)/1 var(--display);letter-spacing:.04em}
+.ocap{position:absolute;left:30px;bottom:26px;font:400 11px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--g)}
+.odetail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(24px,3.4vw,56px);align-items:start}
+.odetail .blines{grid-column:1}
+.odetail .ospec{grid-column:2;grid-row:1/span 2}
+.odetail .perks{grid-column:1;align-self:end}
+.ospec div:first-child{border-top:1px solid var(--hair)}
+.odetail .bline{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;padding-top:0;border-top:0;border-bottom:1px solid var(--hair);row-gap:16px}
+.odetail .bline .price{grid-column:2;align-self:start;text-align:right;padding-top:6px}
+.odetail .bline .bctl{grid-column:1/-1}
+.ospec{margin:0}
+.odetail .binfo strong{font-size:clamp(20px,1.9vw,28px)}
+.ospec div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:16px;padding:13px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.ospec dt{font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);padding-top:3px}
+.ospec dd{margin:0;color:#d8d8d8}
+.odetail .perks{margin:0}
+
+/* The summary column names what's being bought on the later steps */
+/* It opens its own space (the rows below glide down) while its picture, name and price slide in one after another;
+   on the order step it folds shut the same way. While shut, a negative margin cancels the column gap below it. */
+.sitemw{display:grid;grid-template-rows:1fr;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1),margin .45s cubic-bezier(.22,1,.36,1)}
+.bag.open .bside>.sitemw{transition-delay:0s}
+.sitemw>.sitem{min-height:0;overflow:hidden}
+.sitem{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center}
+.sitem>*{transition:opacity .3s ease,transform .45s cubic-bezier(.22,1,.36,1)}
+.sitem>span{transition-delay:50ms}.sitem>b{transition-delay:100ms}
+.bag[data-step=order] .sitemw{grid-template-rows:0fr;margin-bottom:-18px}
+.bag[data-step=order] .sitem>*{opacity:0;transform:translateY(-14px);transition-delay:0s}
+.bag[data-step=order] .sitem>img{transform:translateY(-14px) scale(.8) rotate(-8deg)}
+.sitem img{width:56px;height:56px;object-fit:contain;border-radius:3px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2);padding:8px}
+.sitem span{display:grid;gap:4px;min-width:0}
+.sitem strong{font:400 14px var(--display);letter-spacing:.12em;text-transform:uppercase}
+.sitem small{font-size:13px;color:var(--g)}
+.sitem b{font:400 15px var(--display);font-weight:400}
+.sitem:empty{display:none}
+
+@media(max-width:900px){
+  .ostage{aspect-ratio:16/10;max-height:46vh}
+  .odetail{grid-template-columns:minmax(0,1fr)}
+  .odetail .ospec,.odetail .perks{grid-column:1;grid-row:auto}
+  .sitemw{display:none}
+}
+@media(max-width:600px){
+  .ostage{aspect-ratio:4/3}
+  .oqty{top:20px;right:22px}.ocap{left:22px;bottom:20px}
+  .ospec div{grid-template-columns:7em minmax(0,1fr)}
+  .odetail .bline .price{text-align:right}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .ogrid{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:20px}
+  .ostage{aspect-ratio:1;min-height:0;max-height:none}
+  .oqty{font-size:24px}
+}
+@media(max-width:600px){.ocap{display:none}}
+@media (orientation:landscape) and (max-height:500px){
+  .ogrid{grid-template-columns:minmax(0,.62fr) minmax(0,1fr)}
+  .ocap{display:none}
+  .odetail .bline{grid-template-columns:minmax(0,1fr)}
+  .odetail .bline .price{grid-column:1;text-align:left;padding-top:0}
+}
+@media (orientation:landscape) and (max-height:500px){.ospec div{grid-template-columns:6.5em minmax(0,1fr);gap:10px}}
+/* The order step lays itself out by its own width (the steps' column), not the window's: in mid-size windows the
+   summary column keeps its width and leaves the steps narrow, so the details stack and the order line wraps neatly. */
+.bmain{container:bstep/inline-size}
+@container bstep (max-width:700px){
+  .odetail{grid-template-columns:minmax(0,1fr)}
+  .odetail .ospec,.odetail .perks{grid-column:1;grid-row:auto}
+  .ostage{aspect-ratio:16/10;max-height:46vh}
+}
+@container bstep (max-width:460px){
+  .odetail .bline{grid-template-columns:minmax(0,1fr)}
+  .odetail .bline .price{grid-column:1;text-align:left;padding-top:0}
+  .ospec div{grid-template-columns:7em minmax(0,1fr)}
+  .ostage{aspect-ratio:4/3}
+  .ocap{display:none}
+}
+@media (min-width:901px) and (min-height:501px){.bwrap{grid-template-columns:minmax(0,1fr) clamp(280px,30vw,380px)}}
+/* Back opens beside Continue rather than appearing: it grows from nothing, and Continue narrows to make room */
+.bctas{gap:0}
+.bctas .bback{max-width:160px;margin-right:10px;overflow:hidden;white-space:nowrap;
+  transition:max-width .45s cubic-bezier(.22,1,.36,1),margin .45s cubic-bezier(.22,1,.36,1),padding .45s cubic-bezier(.22,1,.36,1),opacity .3s ease .1s}
+.bctas .bback[inert]{max-width:0;margin-right:0;padding-left:0;padding-right:0;opacity:0;box-shadow:none;transition-delay:0s}
+
+
+/* ---------- Frosted finish ----------
+   The pad's glass is frosted, not glossy: light spreads across it instead of streaking. --frost is a fine
+   white grain, tiled, for drawing the frosted surface. Applies to the product only; the menu's glass tiles are art. */
+:root{--frost:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .32 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E")}
+/* Hero pad: a broad soft sheen in place of a sharp specular streak */
+.pad i.glint{background:linear-gradient(108deg,transparent 28%,rgba(255,255,255,.03) 40%,rgba(255,255,255,.075) 50%,rgba(255,255,255,.03) 60%,transparent 72%)}
+/* Product gallery: the light that crosses it on reveal is diffuse too */
+.gallery .main::before{background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.045) 42%,rgba(255,255,255,.06) 50%,rgba(255,255,255,.045) 58%,transparent 75%)}
+/* Anatomy: the top layer is a frosted pane, see-through with a fine grain and no reflection line */
+/* --grain is a picture of --frost that main.js takes once: the browser would work the noise out again on every frame it moves */
+.l1{background:none;box-shadow:0 0 40px rgba(255,255,255,.05)}
+.l1 i{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:var(--grain,var(--frost)) 0 0/180px 180px,linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.05) 50%,rgba(255,255,255,.08));background-color:rgba(255,255,255,.03);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+
+/* ---------- Older browsers ----------
+   Every block here is skipped by current browsers. */
+@supports not (height:1svh){
+  @media (min-width:761px) and (orientation:portrait){.stack{--lw:min(560px,60vw,calc((100vh - 600px) / .8))}}
+  @media (orientation:landscape) and (max-height:560px){.stack{--lw:min(34vw,calc((100vh - 150px) / 1.5))}}
+  @media (orientation:landscape) and (max-height:500px){.hero h1{font-size:clamp(24px,8vh,40px)}}
+  @media (prefers-reduced-motion:reduce){.hero,.xtrack{height:auto}}
+}
+@supports not (aspect-ratio:1){
+  .pad{height:calc(var(--padw,var(--pw,600px)) * 8 / 9)}
+  .layer{height:var(--lw)}
+  @media(max-width:760px){.gallery .main{height:min(88vw,560px)}}
+  .thumbs button{height:80px}
+  .ostage{height:40vw;max-height:46vh}
+}
+/* No container queries: the order step's narrow layouts, by window width instead */
+@supports not (container-type:inline-size){
+  @media (min-width:901px) and (max-width:1285px) and (min-height:501px){
+    .odetail{grid-template-columns:minmax(0,1fr)}
+    .odetail .ospec,.odetail .perks{grid-column:1;grid-row:auto}
+    .ostage{max-height:46vh}
+  }
+  @media (max-width:510px){
+    .odetail .bline{grid-template-columns:minmax(0,1fr)}
+    .odetail .bline .price{grid-column:1;text-align:left;padding-top:0}
+  }
+}
+/* No gap between flex items: Safari before 14.1 and Chrome before 84. There is no way to ask for it directly; the other two
+   conditions leave out Chrome 84 to 86 and Firefox, which have the gap but not yet inset. */
+@supports (not (inset:0)) and (not (appearance:none)) and (not (-moz-appearance:none)){
+  .ticker span{margin-right:40px}.hd>*+*,.thumbs>*+*{margin-left:10px}.mbtn svg{margin-right:10px}.btn::after{margin-left:12px}
+  .swatch i{margin-right:12px}.steps li+li{margin-left:14px}.steps b{margin-right:8px}.perks li{margin:0 8px 8px 0}
+  .hero .buy>*:not(:last-child),.info .row>*:not(:last-child){margin-right:20px}.bside>*+*{margin-top:18px}
+}
