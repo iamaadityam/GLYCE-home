@@ -134,31 +134,77 @@ html:not(.js) .view{display:none}
 @media (max-width:640px){.foot .wrap{grid-template-columns:1fr 1fr}.foot .wrap>div:first-child{grid-column:1/-1}}
 
 /* ---------- Team page ---------- */
-.page-head{padding:calc(150px + env(safe-area-inset-top)) 0 clamp(40px,7vh,80px)}
-.page-head h1{font-size:clamp(36px,6.4vw,96px);max-width:13ch}
+.page-head{padding:calc(124px + env(safe-area-inset-top)) 0 clamp(28px,4.4vh,44px)}
+.page-head h1{font-size:clamp(34px,4.2vw,62px)}
 .team-band{padding-top:0}
-.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,22px)}
-.member{display:flex;flex-direction:column;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);transition:box-shadow .25s}
-@media (hover:hover){.member:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
-/* Photo slot: the person's photo, or until then a dotted outline */
-.photo{aspect-ratio:4/4.4;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -1px 0 var(--hair)}
-.photo img{width:100%;height:100%;object-fit:cover}
-.ph{width:34%;fill:none;stroke:rgba(255,255,255,.3);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:0 5.5;overflow:visible}
-.who{padding:clamp(20px,2.4vw,32px);display:grid;justify-items:start;gap:0}
-.who .eyebrow{margin-bottom:10px}
+/* The group photo, with a line from each person to their card, like the callouts on the product sites. --gap is the space the
+   lines cross under the photo, --g3 the space between cards, --cp a card's side padding (the lines end over the names). */
+.crew{--gap:clamp(44px,6vh,64px);--g3:clamp(12px,1.6vw,22px);--cp:clamp(16px,2.3vw,30px)}
+.shot{position:relative;margin:0 0 var(--gap);container-type:inline-size}
+/* Shown whole where the screen is tall enough; on short ones only the lower edge is trimmed, never the faces */
+.shot img{width:100%;height:min(65.55cqw,max(66svh,46cqw));object-fit:cover;object-position:50% 0}
+/* Corner brackets, as on the product photos, and a fade to black at the foot, so the lines read on their way out */
+.shot::after{--b:rgba(255,255,255,.5);content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(var(--b),var(--b)) 16px 16px/18px 1px,linear-gradient(var(--b),var(--b)) 16px 16px/1px 18px,
+  linear-gradient(var(--b),var(--b)) calc(100% - 16px) 16px/18px 1px,linear-gradient(var(--b),var(--b)) calc(100% - 16px) 16px/1px 18px,
+  linear-gradient(transparent 64%,rgba(0,0,0,.5) 86%,#000);background-repeat:no-repeat}
+/* Pointing at a card dims everyone else in the photo */
+@property --sx{syntax:'<percentage>';inherits:true;initial-value:50%}
+.shot::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 21cqw 40cqw at var(--sx) 27cqw,transparent 55%,rgba(0,0,0,.68));opacity:0;transition:opacity .45s ease,--sx .6s var(--glide);pointer-events:none}
+@media (hover:hover){
+  .crew:has(.member:hover) .shot::before{opacity:1}
+  .crew:has(.member:nth-child(1):hover) .shot::before{--sx:21%}
+  .crew:has(.member:nth-child(2):hover) .shot::before{--sx:44%}
+  .crew:has(.member:nth-child(3):hover) .shot::before{--sx:73.5%}
+  .crew:has(.member:nth-child(1):hover) .pin:not(:nth-of-type(1)),.crew:has(.member:nth-child(2):hover) .pin:not(:nth-of-type(2)),.crew:has(.member:nth-child(3):hover) .pin:not(:nth-of-type(3)){opacity:.25}
+  .crew:has(.member:hover) .member:not(:hover)::after{opacity:.3}
+}
+/* A line: down from the person, across under the photo, and down to the card. A thin dark edge keeps it clear of the print. */
+.pin{--ln:rgba(255,255,255,.82);position:absolute;z-index:1;top:calc(var(--y)*1cqw);bottom:calc(var(--gap)*-1);
+  left:calc(var(--i)*(100% + var(--g3))/3 + var(--cp));right:calc(100% - var(--x)*1%);pointer-events:none;transition:opacity .35s}
+.pin::before{content:"";position:absolute;right:0;top:0;bottom:calc(var(--gap)/2);width:1px;background:var(--ln);box-shadow:0 0 0 1px rgba(0,0,0,.5);transform-origin:top}
+.pin::after{content:"";position:absolute;inset:auto 0 0;height:calc(var(--gap)/2);border:solid var(--ln);border-width:1px 0 0 1px}
+.pin i{position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--wh);box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 0 5px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.75)}
+.js .shot .pin i{transform:scale(0)}.js .shot .pin::before{transform:scaleY(0)}.js .shot .pin::after{clip-path:inset(0 0 100% 100%)}
+.js .shot.in .pin i{transform:none;transition:transform .5s var(--glide) calc(.35s + var(--i)*.12s)}
+.js .shot.in .pin::before{transform:none;transition:transform 1s var(--glide) calc(.45s + var(--i)*.12s)}
+.js .shot.in .pin::after{clip-path:inset(0);transition:clip-path .7s var(--glide) calc(.85s + var(--i)*.12s)}
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g3)}
+.member{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(20px,2.3vw,30px) var(--cp) clamp(22px,2.4vw,32px);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair)}
+@media (hover:hover){.member{transition:box-shadow .25s}.member:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
+.member .eyebrow{margin-bottom:12px}
+.bio{margin:16px 0 0;max-width:34ch;color:var(--g);font-size:14px;text-wrap:balance}
+/* A dot where a card's own line lands on it */
+.member::after{content:"";position:absolute;top:-2px;left:calc(var(--cp) - 2px);width:5px;height:5px;border-radius:50%;background:var(--wh);transition:opacity .35s}
 /* Names in heavy Oxanium with the Liquid Noir print through the letters and a white hairline round them. The print is
    screened over a dark grey, so its black swirls don't vanish into the card, then dimmed by a black veil on top. */
-.name{font:800 clamp(30px,3.1vw,48px)/1.02 var(--display);letter-spacing:.02em;color:transparent;
+.name{font:800 clamp(25px,3.8vw,48px)/1.02 var(--display);letter-spacing:.02em;color:transparent;
   background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url(../images/liquid-noir.jpg) var(--bp,50% 50%)/340% auto no-repeat,#2c2c2c;
   background-blend-mode:normal,screen;
   -webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px rgba(255,255,255,.3);
   transition:background-position 1.2s var(--glide)}
 @media (hover:hover){.member:hover .name{background-position:0 0,var(--bh,var(--bp,50% 50%)),0 0}}
-.out{display:inline-flex;align-items:center;gap:.6em;margin-top:18px;font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
+.out{display:inline-flex;align-items:center;gap:.6em;margin-top:auto;padding-top:22px;font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
 .out i{font:normal 12px/1 Inter,sans-serif;transition:transform .3s}
 @media (hover:hover){.out:hover{color:var(--wh)}.out:hover i{transform:translate(2px,-2px)}}
-@media (max-width:900px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:600px){.team{grid-template-columns:1fr}.photo{aspect-ratio:1}.name{font-size:clamp(34px,11vw,48px)}}
+@media (max-width:900px){.member .eyebrow{letter-spacing:.18em}}
+/* Phones: the photo runs edge to edge and the cards stack under it. The lines go straight down and pass behind the cards,
+   each ending at its own: the second and third cards draw what shows of them in the gap above, a line that is only
+   passing through is dimmer, and the dot marks the one that lands. */
+@media (max-width:680px){
+  .crew{--gap:44px;--ln:rgba(255,255,255,.85);--thru:rgba(255,255,255,.3)}
+  .shot{margin-left:calc(var(--pad)*-1);margin-right:calc(var(--pad)*-1)}
+  .pin{left:auto;right:calc(100% - var(--x)*1%)}.pin::before{bottom:0}.pin::after{display:none}
+  .pin:not(:nth-of-type(1))::before{background:linear-gradient(var(--ln) calc(100% - var(--gap)),var(--thru) 0)}
+  .pin i{right:-2px;top:-2px;width:5px;height:5px;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 0 3px rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.75)}
+  .team{grid-template-columns:1fr;gap:var(--gap)}
+  .member+.member::before{content:"";position:absolute;left:calc(var(--pad)*-1);right:calc(var(--pad)*-1);bottom:100%;height:var(--gap);pointer-events:none;
+    background:linear-gradient(var(--ln),var(--ln)) 44% 0/1px 100% no-repeat,linear-gradient(var(--thru),var(--thru)) 73.5% 0/1px 100% no-repeat}
+  .member:nth-child(3)::before{background:linear-gradient(var(--ln),var(--ln)) 73.5% 0/1px 100% no-repeat}
+  .member::after{left:calc((100% + var(--pad)*2)*var(--at) - var(--pad) - 2.5px)}
+  .member:nth-child(1){--at:.223}.member:nth-child(2){--at:.44}.member:nth-child(3){--at:.735}
+  .name{font-size:clamp(34px,11vw,48px)}
+}
 
 /* ---------- Reveals: the same distances, durations and curves as on the product sites ---------- */
 .js .rv{opacity:0;transform:translateY(12px)}
@@ -171,4 +217,4 @@ html:not(.js) .view{display:none}
 .rv-h{overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
 .rv-h>.rv-hi{display:block;transform:translateY(100%)}
 .rv-h.in>.rv-hi{transform:none;transition:transform 1.3s var(--glide) var(--d,0s)}
-@media (prefers-reduced-motion:reduce){.js .rv,.rv-h>.rv-hi{opacity:1;transform:none;transition:none}.js .rv.rv-lt{border-top-color:var(--hair);background:none}}
+@media (prefers-reduced-motion:reduce){.js .shot .pin i,.js .shot .pin::before,.js .shot .pin::after{transform:none;clip-path:none;transition:none}.js .rv,.rv-h>.rv-hi{opacity:1;transform:none;transition:none}.js .rv.rv-lt{border-top-color:var(--hair);background:none}}

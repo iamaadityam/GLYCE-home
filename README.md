@@ -18,7 +18,7 @@ robots.txt
 assets/
   css/home.css          All styles
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, section reveals
-  images/               The Liquid Noir print (from the product site) and icons
+  images/               The Liquid Noir print (from the product site), icons, and the team photo in team/
 vercel.json             Serves the product sites under this domain (see below)
 ```
 

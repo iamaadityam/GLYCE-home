@@ -43,32 +43,33 @@
     </div>
   </section>
 
+  <!-- The group photo, with a line from each person down to their card. The lines and cards run left to right as people
+       stand in the photo. Each .pin is placed by --x and --y, where its line starts, as shares of the photo's width; --i is
+       the card it leads to (0 to 2). To add a LinkedIn link to a card, copy the one on Aaditya's card. -->
   <section class="band team-band" aria-label="Team members">
-    <div class="wrap">
+    <div class="wrap crew">
+      <figure class="shot rv">
+        <img src="../assets/images/team/team.jpg" width="1280" height="839" alt="From left: Sarthak Sharma, Aaditya Malhotra and Manas Sharma, holding two Liquid Noir mousepads" decoding="async" fetchpriority="high">
+        <span class="pin" style="--i:0;--x:22.3;--y:31" aria-hidden="true"><i></i></span>
+        <span class="pin" style="--i:1;--x:44;--y:38.5" aria-hidden="true"><i></i></span>
+        <span class="pin" style="--i:2;--x:73.5;--y:32.6" aria-hidden="true"><i></i></span>
+      </figure>
       <ul class="team">
-        <!-- Each name shows the Liquid Noir print through its letters, like the GLYCE landing. The photo slots hold a
-             placeholder outline; to add a photo, replace the <svg> in .photo with <img src="../assets/images/team/NAME.jpg" alt="NAME">. -->
-        <li class="member rv" style="--bp:18% 30%;--bh:30% 22%">
-          <div class="photo"><svg class="ph" viewBox="0 0 120 140" aria-hidden="true"><circle cx="60" cy="50" r="24"/><path d="M18 136c0-26 19-44 42-44s42 18 42 44"/></svg></div>
-          <div class="who">
-            <p class="eyebrow">Founder</p>
-            <h2 class="name">Manas<br>Sharma</h2>
-          </div>
+        <li class="member rv" style="--bp:40% 82%;--bh:50% 72%">
+          <p class="eyebrow">Logistics manager</p>
+          <h2 class="name">Sarthak<br>Sharma</h2>
+          <p class="bio">Handles logistics, so your pad gets from us to your door.</p>
         </li>
         <li class="member rv" style="--bp:62% 55%;--bh:72% 46%">
-          <div class="photo"><svg class="ph" viewBox="0 0 120 140" aria-hidden="true"><circle cx="60" cy="50" r="24"/><path d="M18 136c0-26 19-44 42-44s42 18 42 44"/></svg></div>
-          <div class="who">
-            <p class="eyebrow">Lead web developer</p>
-            <h2 class="name">Aaditya<br>Malhotra</h2>
-            <a class="out" href="https://www.linkedin.com/in/malhotra-aaditya/" target="_blank" rel="noopener">LinkedIn <i aria-hidden="true">↗</i><span class="sr"> (opens in a new tab)</span></a>
-          </div>
+          <p class="eyebrow">Lead web developer</p>
+          <h2 class="name">Aaditya<br>Malhotra</h2>
+          <p class="bio">Designs and builds the GLYCE websites, including this one.</p>
+          <a class="out" href="https://www.linkedin.com/in/malhotra-aaditya/" target="_blank" rel="noopener">LinkedIn <i aria-hidden="true">↗</i><span class="sr"> (Aaditya Malhotra, opens in a new tab)</span></a>
         </li>
-        <li class="member rv" style="--bp:40% 82%;--bh:50% 72%">
-          <div class="photo"><svg class="ph" viewBox="0 0 120 140" aria-hidden="true"><circle cx="60" cy="50" r="24"/><path d="M18 136c0-26 19-44 42-44s42 18 42 44"/></svg></div>
-          <div class="who">
-            <p class="eyebrow">Logistics manager</p>
-            <h2 class="name">Sarthak<br>Sharma</h2>
-          </div>
+        <li class="member rv" style="--bp:18% 30%;--bh:30% 22%">
+          <p class="eyebrow">Founder</p>
+          <h2 class="name">Manas<br>Sharma</h2>
+          <p class="bio">Started GLYCE, glass mousepads made in India.</p>
         </li>
       </ul>
     </div>
