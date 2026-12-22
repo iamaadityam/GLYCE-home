@@ -213,6 +213,8 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
   linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60px) 0 0/100% 100% no-repeat,
   linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 22%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 74%,rgba(255,255,255,.07) 100%) var(--bx,0) var(--by,0)/var(--ws,100% 100%) no-repeat;
   box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 0 22px rgba(255,255,255,.02)}
+/* Opened from the homepage: its copy of the print, which is already loaded, so the tiles don't blink on the way */
+.glassfx.home i::before{background-image:linear-gradient(rgba(3,3,4,.72),rgba(3,3,4,.72)),url("../../../assets/images/liquid-noir.jpg")}
 .glassfx.on i{opacity:1;transform:none}.menu.instant,.menu.instant *{transition:none!important}
 
 /* Anatomy: icon row and exploded layers that open on scroll */

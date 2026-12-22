@@ -21,7 +21,7 @@ robots.txt
 .nojekyll               Tells GitHub Pages to serve files as-is
 assets/
   css/home.css          Styles for the homepage
-  js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, section reveals
+  js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, section reveals
   images/               The Liquid Noir print, icons, and the team photo in team/
   fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
 vercel.json             Adds the closing slash to /team and /liquid-noir, and says how long browsers may reuse files
@@ -37,6 +37,25 @@ there is no scroll track.
 
 The letters are drawn from their own outlines (Oxanium at weight 800, stored in `home.js`), so the landing doesn't wait
 for the font. Add `?debug` to the address for a readout of what it is drawing.
+
+## The glass tiles
+
+The pixel transition from Liquid Noir, with the same tiles and timings. `home.js` uses it in three places:
+
+- **Links to a section**: the tiles cover the screen, the page jumps to the section, and they clear.
+- **Links to `/liquid-noir/`**: the tiles cover the screen, then `home.js` leaves a note in the browser's session storage
+  and opens the page. `liquid-noir/index.html` reads the note, starts under the same tiles, and its `main.js` clears them.
+- **The product picture and the team photo**, which come in through the tiles when they scroll into view.
+
+If the look or timing of the tiles changes, change it in both places: `.px` in `home.css` with `tiles()` in `home.js`, and
+`.glassfx` in `liquid-noir/assets/css/styles.css` with `pixels()` in its `main.js`. With reduced motion turned on, there are
+no tiles and links work as usual.
+
+## The team photo
+
+Pointing at a person in the photo, or at their card, lights up both and dims everyone else. The outlines of the three people
+are the `.who` shapes in `index.html`, in shares of the photo's width and height. A new photo needs new outlines, new line
+positions (`.pin`), and new positions for the light (`.dim` in `home.css`).
 
 ## Product sites
 

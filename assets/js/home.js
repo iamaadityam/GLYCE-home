@@ -1,4 +1,4 @@
-// GLYCE homepage: smooth wheel scrolling, the GLYCE text-mask landing, and section reveals. No dependencies.
+// GLYCE homepage: smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, and section reveals. No dependencies.
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -51,6 +51,7 @@ if (SMOOTH) {
 // the font, measures text, reads the canvas back or needs see-through layers. (Earlier versions laid a black sheet with the
 // word cut out of it over the print. In one visitor's Brave the print or the sheet went missing: black letters, or the
 // print everywhere before any scrolling.)
+let settle = () => {};             // puts the landing straight to where the page is, without easing there
 const intro = $('.intro'), stage = $('.stage'), view = $('.view'), g = view && view.getContext && view.getContext('2d', { alpha: false });
 if (intro && g) {
   const reveal = $('.reveal'), img = $('.art img'), fades = [...stage.querySelectorAll('.hud,.cue')];
@@ -324,6 +325,7 @@ if (intro && g) {
   layout(); load(); ready = true; onScroll();
   if (img && !print) img.addEventListener('load', () => { load(); wake(); }, { once: true });
 
+  settle = () => { cur = null; onScroll(); };
   addEventListener('scroll', onScroll, { passive: true });
   // Redraw for a new screen size straight away (before the next paint), so the picture is never shown stretched or short
   let lw = W, lh = H;
@@ -358,6 +360,104 @@ if (run && !still) {
   if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { run.style.animationPlayState = en.isIntersecting ? '' : 'paused'; }, { rootMargin: '200px 0px' }).observe(run.parentElement);
 }
 
+// ---------- Glass tiles: the pixel transition from the Liquid Noir site, with the same tiles and timings ----------
+// Tiles of the print fade in until they cover something, then fade out off whatever is there by then.
+const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+if (lite) html.classList.add('lite');
+const TILE = 180;                    // how long one tile takes to fade, in ms
+// Over the whole screen, tiles fill column by column from the right, top to bottom, and leave from the left, in step with
+// the panes of the Liquid Noir menu: five bands, 500 ms each on cubic-bezier(.76,0,.24,1), 55 ms apart, and a little jitter
+const bandAt = f => {                // the time (0 to 1) at which that curve has come as far as f
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (3 * m * m * (1 - m) + m * m * m < f) lo = m; else hi = m; }
+  const t = (lo + hi) / 2; return 3 * .76 * t * (1 - t) * (1 - t) + 3 * .24 * t * t * (1 - t) + t * t * t;
+};
+const shuffled = n => {
+  const a = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+// Tiles in (cols across) or out of host; done when the last one has faded. Over a picture each column fills in random order.
+const tiles = (host, cols) => new Promise(done => {
+  const on = !!cols, wall = host.classList.contains('wall');
+  if (on) {
+    const w = host.clientWidth, h = host.clientHeight, s = w / cols, rows = Math.ceil(h / s), S = Math.max(w, h), step = Math.min(30, 420 / rows), all = document.createDocumentFragment();
+    host.textContent = ''; host.classList.remove('on'); host._t = [];
+    for (let x = 0; x < cols; x++) shuffled(rows).forEach((y, i) => {
+      const d = document.createElement('i');
+      d.style.cssText = `left:${x * s}px;top:${y * s}px;width:${s + .5}px;height:${s + .5}px;--ws:${w}px ${h}px;--bx:${-x * s}px;--by:${-y * s}px;--is:${S}px;--ix:${-x * s + (w - S) / 2}px;--iy:${-y * s + (h - S) / 2}px`;
+      all.append(d); host._t.push([d, i * step, Math.min(4, Math.floor(x * 5 / cols)), (y + .5) / rows]);
+    });
+    host.append(all);
+  }
+  let end = 0;
+  (host._t || []).forEach(([d, t, band, f]) => {
+    if (wall) t = Math.max(0, (on ? 4 - band : band) * 55 + bandAt(f) * 500 - TILE / 2 + (Math.random() - .5) * 40);
+    d.style.transitionDelay = t.toFixed(1) + 'ms'; end = Math.max(end, t);
+  });
+  host.offsetWidth;                  // the tiles have to be there before they can fade in
+  requestAnimationFrame(() => {
+    host.classList.toggle('on', on);
+    setTimeout(() => { if (!on) { host.textContent = ''; host._t = null; } done(); }, end + TILE);
+  });
+});
+
+// Links to a section or to Liquid Noir: the tiles cover the screen, the page changes under them, and they clear. Liquid
+// Noir opens under the same tiles and clears them itself (see the note at the top of its index.html).
+if (!still) {
+  const wall = document.createElement('div'); wall.className = 'px wall'; wall.setAttribute('aria-hidden', 'true');
+  document.body.append(wall);
+  let busy = false, late = 0;
+  const cols = () => innerWidth < 700 || lite ? 10 : 15;
+  const clear = async () => { clearTimeout(late); await tiles(wall, 0); wall.style.pointerEvents = ''; busy = false; };
+  document.addEventListener('click', async e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]:not(.skip),a[href="/liquid-noir/"]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const to = a.hash && $(a.hash);
+    if (a.hash && !to) return;
+    if (to === top && scrollY < 2) return;    // already there
+    e.preventDefault();
+    if (busy) return;
+    busy = true; wall.style.pointerEvents = 'auto';
+    if (!to) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l); }
+    const n = cols(); await tiles(wall, n);
+    if (to) {
+      // As following the link does (address, keyboard focus), but at once
+      html.style.scrollBehavior = 'auto';
+      if (location.hash !== a.hash) location.hash = a.hash;
+      to.scrollIntoView(); settle();
+      html.style.scrollBehavior = '';
+      requestAnimationFrame(() => requestAnimationFrame(clear));
+    } else {
+      try { sessionStorage.setItem('glyce.tiles', JSON.stringify([Date.now(), n])); } catch (err) { /* it opens without the tiles */ }
+      location.href = a.href;
+      late = setTimeout(clear, 10000);        // still here: the page never came, or loading was stopped
+    }
+  });
+  // Back from Liquid Noir to this page as it was left, under its tiles
+  addEventListener('pageshow', e => { if (e.persisted && busy) clear(); });
+}
+
+// The product picture and the team photo come in through the tiles: they fill the picture's place as it arrives, wait until
+// it is well in view (or a moment has passed) and has loaded, and clear off it. Called by the reveals below.
+const picture = (box, img) => {
+  const host = document.createElement('div'); host.className = 'px'; host.setAttribute('aria-hidden', 'true');
+  img.after(host); box.classList.add('tiled');
+  return async () => {
+    img.loading = 'eager';             // now, even if the page is scrolled past it at once
+    if (box.getBoundingClientRect().bottom > 0) {
+      await tiles(host, lite ? 8 : 12);
+      await new Promise(go => {
+        const io = new IntersectionObserver(es => { if (es.some(e => e.intersectionRatio >= .4)) go(); }, { threshold: [.4, .5] });
+        io.observe(box); setTimeout(() => { io.disconnect(); go(); }, 900);
+      });
+      try { await img.decode(); } catch (e) { /* no picture, or an old browser: carry on */ }
+    }
+    box.classList.remove('tiled');
+    await tiles(host, 0); host.remove();
+  };
+};
+
 // ---------- Section reveals: the same system and timings as on the product sites ----------
 // Headings rise out of a mask, with the lines around them; cards, columns and footer columns that arrive together come in
 // one after another, a step apart; anything else fades up on its own.
@@ -365,6 +465,7 @@ const rvs = [...document.querySelectorAll('.rv')];
 if (still || !('IntersectionObserver' in window)) rvs.forEach(el => el.classList.add('in'));
 else {
   const D = (i, step) => (i * step / 1000).toFixed(3) + 's';
+  const arrive = new Map([['.prod', '.pimg'], ['.shot', '.shot']].map(([el, box]) => [$(el), $(box)]).filter(p => p[0] && p[1]).map(([el, box]) => [el, picture(box, box.querySelector('img'))]));
   const left = new Set(), show = es => {
     const n = new Map();
     es.forEach(e => {
@@ -373,7 +474,7 @@ else {
       // Items of one group that arrive together come in one after another; one arriving alone, or one already passed
       // above the screen, comes in at once
       if (t._grp) { const on = r.bottom > 0 && r.top < innerHeight, i = n.get(t._grp) || 0; t.style.setProperty('--d', on ? D(i, t._step) : '0s'); if (on) n.set(t._grp, i + 1); }
-      t._rv.forEach(el => el.classList.add('in')); io.unobserve(t); left.delete(t);
+      t._rv.forEach(el => { el.classList.add('in'); if (arrive.has(el)) arrive.get(el)(); }); io.unobserve(t); left.delete(t);
     });
   };
   // Everything above the screen counts as seen, so jumping past a section (a link, a reload mid-page) still reveals it;

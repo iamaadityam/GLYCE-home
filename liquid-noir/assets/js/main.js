@@ -118,15 +118,9 @@ const stairDelay=(x,y,cols,rows,mode)=>{const band=Math.min(4,Math.floor(x*5/col
 function pixels(host,cols,mode,sync){return new Promise(res=>{
   let tiles=host._tiles;
   if(mode==='in'){
-    host.textContent='';
-    const w=host.clientWidth,h=host.clientHeight,S=Math.max(w,h),s=w/cols,rows=Math.ceil(h/s),step=Math.min(30,420/rows),frag=document.createDocumentFragment();
-    tiles=[];host._grid=[cols,rows];
-    for(let x=0;x<cols;x++)shuffle([...Array(rows).keys()]).forEach((y,i)=>{
-      const d=document.createElement('i');
-      d.style.cssText='left:'+(x*s)+'px;top:'+(y*s)+'px;width:'+(s+.5)+'px;height:'+(s+.5)+'px;--ws:'+w+'px '+h+'px;--bx:'+(-x*s)+'px;--by:'+(-y*s)+'px;--is:'+S+'px;--ix:'+(-x*s+(w-S)/2)+'px;--iy:'+(-y*s+(h-S)/2)+'px';
-      frag.append(d);tiles.push([d,i*step,x,y]);
-    });
-    host.append(frag);host._tiles=tiles;
+    tiles=glassTiles(host,cols);   // in index.html
+    const rows=host._grid[1],step=Math.min(30,420/rows);
+    for(let x=0;x<cols;x++)shuffle([...Array(rows).keys()]).forEach((y,i)=>{tiles[x*rows+y][1]=i*step});
   }
   if(!tiles)return res();
   if(sync){const [c,r]=host._grid;tiles.forEach(t=>t[1]=Math.max(0,stairDelay(t[2],t[3],c,r,mode)))}
@@ -141,19 +135,24 @@ function pixels(host,cols,mode,sync){return new Promise(res=>{
   requestAnimationFrame(()=>{host.classList.toggle('on',on);setTimeout(done,(tiles.length?tiles[tiles.length-1][1]:0)+FADE)});
 })}
 let going=false;
+// The screen's tiles leave, once what is under them has been drawn
+async function uncover(){const pxc=$('pxc');
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));menu.classList.remove('instant');
+  await pixels(pxc,0,'out',true);pxc.classList.remove('home');pxc.style.pointerEvents='none';going=false}
 async function go(hash){
   const t=document.querySelector(hash);if(!t||going)return;going=true;
   const pxc=$('pxc'),fromMenu=menu.classList.contains('open');pxc.style.pointerEvents='auto';
   await pixels(pxc,tileCols(),'in',true);
   if(fromMenu){menu.classList.add('instant');setMenu(false)}
   'scrollBehavior' in document.documentElement.style?t.scrollIntoView({behavior:'instant'}):t.scrollIntoView();
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));menu.classList.remove('instant');
-  await pixels(pxc,tileCols(),'out',true);pxc.style.pointerEvents='none';going=false;
+  await uncover();
 }
 const links=[['Buy now','#buy','Edge 2.0 in Liquid Noir, ₹2,099','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Frosted glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, warranty, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
 const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" alt="">').join('');
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
 const menu=$('menu'),mBtn=$('menuBtn');
+// Opened from the homepage, under its tiles (index.html): clear them
+if($('pxc')._tiles){clearTimeout($('pxc')._late);going=true;$('pxc')._shown.then(uncover)}
 // The menu and the bag are modal. While one is open the page behind can't scroll (overflow on the root, plus a touchmove
 // guard for older iOS, which ignores that for touch), nothing behind can be reached by Tab or a screen reader (inert), and
 // the system Back gesture closes the overlay instead of leaving the site or the installed app. checkout.js uses it too.

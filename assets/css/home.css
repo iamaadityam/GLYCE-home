@@ -111,7 +111,7 @@ html:not(.js) .view{display:none}
 .grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(14px,1.6vw,22px)}
 .prod{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);text-decoration:none;overflow:hidden;transition:box-shadow .25s}
 @media (hover:hover){.prod:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
-.pimg{aspect-ratio:1;overflow:hidden}
+.pimg{position:relative;aspect-ratio:1;overflow:hidden}
 .pimg img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);transform:scale(1.06);transition:transform 1.2s var(--glide)}
 @media (hover:hover){.prod:hover .pimg img{transform:scale(1.12)}}
 .pinfo{padding:clamp(24px,3vw,44px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
@@ -160,13 +160,16 @@ html:not(.js) .view{display:none}
 .dim{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;opacity:0;transition:opacity .45s ease;pointer-events:none}
 .dim i{position:absolute;top:0;right:-60%;bottom:0;left:-60%;background:radial-gradient(ellipse 21cqw 40cqw at 50% 27cqw,transparent 55%,rgba(0,0,0,.68));transition:transform .6s var(--glide)}
 @media (hover:hover){
-  .crew:has(.member:hover) .dim{opacity:1}
-  .crew:has(.member:nth-child(1):hover) .dim i{transform:translateX(-29cqw)}
-  .crew:has(.member:nth-child(2):hover) .dim i{transform:translateX(-6cqw)}
-  .crew:has(.member:nth-child(3):hover) .dim i{transform:translateX(23.5cqw)}
-  .crew:has(.member:nth-child(1):hover) .pin:not(:nth-of-type(1)),.crew:has(.member:nth-child(2):hover) .pin:not(:nth-of-type(2)),.crew:has(.member:nth-child(3):hover) .pin:not(:nth-of-type(3)){opacity:.25}
-  .crew:has(.member:hover) .member:not(:hover)::after{opacity:.3}
+  .crew:has(.member:hover,.who i:hover) .dim{opacity:1}
+  .crew:has(.member:nth-child(1):hover,.who i:nth-child(1):hover) .dim i{transform:translateX(-29cqw)}
+  .crew:has(.member:nth-child(2):hover,.who i:nth-child(2):hover) .dim i{transform:translateX(-6cqw)}
+  .crew:has(.member:nth-child(3):hover,.who i:nth-child(3):hover) .dim i{transform:translateX(23.5cqw)}
+  .crew:has(.member:nth-child(1):hover,.who i:nth-child(1):hover) .pin:not(:nth-of-type(1)),.crew:has(.member:nth-child(2):hover,.who i:nth-child(2):hover) .pin:not(:nth-of-type(2)),.crew:has(.member:nth-child(3):hover,.who i:nth-child(3):hover) .pin:not(:nth-of-type(3)){opacity:.25}
+  .crew:has(.member:nth-child(1):hover,.who i:nth-child(1):hover) .member:not(:nth-child(1))::after,.crew:has(.member:nth-child(2):hover,.who i:nth-child(2):hover) .member:not(:nth-child(2))::after,.crew:has(.member:nth-child(3):hover,.who i:nth-child(3):hover) .member:not(:nth-child(3))::after{opacity:.3}
 }
+/* The people themselves, outlined in index.html: pointing at one does all of the above and lights up their card */
+.who{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden}
+.who i{position:absolute;top:0;left:0;width:100%;aspect-ratio:1280/839}
 /* A line: down from the person, across under the photo, and down to the card. A thin dark edge keeps it clear of the print. */
 .pin{--ln:rgba(255,255,255,.82);position:absolute;z-index:1;top:calc(var(--y)*1cqw);bottom:calc(var(--gap)*-1);
   left:calc(var(--i)*(100% + var(--g3))/3 + var(--cp));right:calc(100% - var(--x)*1%);pointer-events:none;transition:opacity .35s}
@@ -174,12 +177,13 @@ html:not(.js) .view{display:none}
 .pin::after{content:"";position:absolute;top:auto;right:0;bottom:0;left:0;height:calc(var(--gap)/2);border:solid var(--ln);border-width:1px 0 0 1px}
 .pin i{position:absolute;right:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--wh);box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 0 5px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.75)}
 .js .shot .pin i{transform:scale(0)}.js .shot .pin::before{transform:scaleY(0)}.js .shot .pin::after{clip-path:inset(0 0 100% 100%)}
-.js .shot.in .pin i{transform:none;transition:transform .5s var(--glide) calc(.35s + var(--i)*.12s)}
-.js .shot.in .pin::before{transform:none;transition:transform 1s var(--glide) calc(.45s + var(--i)*.12s)}
-.js .shot.in .pin::after{clip-path:inset(0);transition:clip-path .7s var(--glide) calc(.85s + var(--i)*.12s)}
+.js .shot.in:not(.tiled) .pin i{transform:none;transition:transform .5s var(--glide) calc(.35s + var(--i)*.12s)}
+.js .shot.in:not(.tiled) .pin::before{transform:none;transition:transform 1s var(--glide) calc(.45s + var(--i)*.12s)}
+.js .shot.in:not(.tiled) .pin::after{clip-path:inset(0);transition:clip-path .7s var(--glide) calc(.85s + var(--i)*.12s)}
 .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g3)}
 .member{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(20px,2.3vw,30px) var(--cp) clamp(22px,2.4vw,32px);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair)}
-@media (hover:hover){.member{transition:box-shadow .25s}.member:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
+@media (hover:hover){.member{transition:box-shadow .25s}.member:hover{box-shadow:inset 0 0 0 1px var(--hair2)}
+  .crew:has(.who i:nth-child(1):hover) .member:nth-child(1),.crew:has(.who i:nth-child(2):hover) .member:nth-child(2),.crew:has(.who i:nth-child(3):hover) .member:nth-child(3){box-shadow:inset 0 0 0 1px var(--hair2)}}
 .member .eyebrow{margin-bottom:12px}
 .bio{margin:16px 0 0;max-width:34ch;color:var(--g);font-size:14px;text-wrap:balance}
 /* A dot where a card's own line lands on it */
@@ -191,7 +195,8 @@ html:not(.js) .view{display:none}
   background-blend-mode:normal,screen;
   -webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px rgba(255,255,255,.3);
   transition:background-position 1.2s var(--glide)}
-@media (hover:hover){.member:hover .name{background-position:0 0,var(--bh,var(--bp,50% 50%)),0 0}}
+@media (hover:hover){.member:hover .name{background-position:0 0,var(--bh,var(--bp,50% 50%)),0 0}
+  .crew:has(.who i:nth-child(1):hover) .member:nth-child(1) .name,.crew:has(.who i:nth-child(2):hover) .member:nth-child(2) .name,.crew:has(.who i:nth-child(3):hover) .member:nth-child(3) .name{background-position:0 0,var(--bh,var(--bp,50% 50%)),0 0}}
 .out{display:inline-flex;align-items:center;gap:.6em;margin-top:auto;padding-top:22px;font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
 .out i{font:normal 12px/1 Inter,sans-serif;transition:transform .3s}
 @media (hover:hover){.out:hover{color:var(--wh)}.out:hover i{transform:translate(2px,-2px)}}
@@ -213,6 +218,26 @@ html:not(.js) .view{display:none}
   .member:nth-child(1){--at:.223}.member:nth-child(2){--at:.44}.member:nth-child(3){--at:.735}
   .name{font-size:clamp(34px,11vw,48px)}
 }
+
+/* ---------- Glass tiles ----------
+   The pixel transition from the Liquid Noir site, with the same art: each tile is a pane of dark glass over its slice of the
+   print, and together they rebuild the whole print under one soft sheen. home.js adds and removes them: over the screen
+   (.wall) for links, and over the two pictures as they come into view. --ix/--iy/--is place the print, --bx/--by/--ws the sheen. */
+.px{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none}
+/* As wide as the window with its scrollbar, so the tiles don't shift on the way to Liquid Noir, which has its own scrollbar */
+.px.wall{position:fixed;right:auto;width:100vw;z-index:50}
+.px i{position:absolute;overflow:hidden;background-color:#050505;opacity:0;transform:scale(.9);transition:opacity .18s ease,transform .26s var(--ease);will-change:opacity,transform}
+.px.on i{opacity:1;transform:none}
+.px i::before,.px i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0}
+.px i::before{background:linear-gradient(rgba(3,3,4,.72),rgba(3,3,4,.72)) 0 0/100% 100% no-repeat,url(../images/liquid-noir.jpg) var(--ix,0) var(--iy,0)/var(--is,100%) var(--is,100%) no-repeat;transform:scale(1.015)}
+.px i::after{background:
+  linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 34%,rgba(255,255,255,0) 48%) 0 0/100% 100% no-repeat,
+  linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60px) 0 0/100% 100% no-repeat,
+  linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 22%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 74%,rgba(255,255,255,.07) 100%) var(--bx,0) var(--by,0)/var(--ws,100% 100%) no-repeat;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 0 22px rgba(255,255,255,.02)}
+.lite .px i::after{box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5)}
+/* A picture stays hidden until its tiles cover it */
+.tiled img{visibility:hidden}
 
 /* ---------- Reveals: the same distances, durations and curves as on the product sites ---------- */
 .js .rv{opacity:0;transform:translateY(12px)}
