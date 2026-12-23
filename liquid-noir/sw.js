@@ -1,7 +1,7 @@
 /* GLYCE service worker: makes the store installable and lets it open offline.
    - The store page: network first, with a 3 s limit. Online, every visit gets the latest deploy; offline or on a
      stalled connection, the last copy opens instead. Other pages come from the network; offline, the not-found page.
-   - Scripts and stylesheets with a version in their address (index.html asks for main.js?v=18, say): the cached copy at
+   - Scripts and stylesheets with a version in their address (index.html asks for main.js?v=19, say): the cached copy at
      once, with no wait. A new deploy asks for a new address, so a fresh page never runs with an old main.js.
    - Other scripts (the modules under store/): network first too. A page that was opened from the cache gets them from the
      cache, so the two always match.
@@ -11,7 +11,7 @@
    Paths are relative to this file, so it only ever looks after the liquid-noir folder, wherever the site is served from.
    Bump VERSION on every deploy, and the ?v= numbers in index.html with it: the new worker precaches fresh copies, takes
    over at once and deletes the old cache. */
-const VERSION = '18';
+const VERSION = '19';
 const CACHE = 'glyce-v' + VERSION;
 const ROOT = new URL('./', self.location).href;           // https://<site>/liquid-noir/
 const at = path => new URL(path, ROOT).href;
@@ -29,6 +29,7 @@ const PRECACHE = [
   'manifest.webmanifest',
   'favicon.svg',
   'assets/css/styles.css?v=' + VERSION,
+  'assets/js/glass.js?v=' + VERSION,
   'assets/js/main.js?v=' + VERSION,
   'assets/js/checkout.js?v=' + VERSION,
   'assets/js/store/config.js',

@@ -61,7 +61,7 @@ header{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-fil
    that gives the same black for a fraction of the work */
 header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 
-/* Menu: the stair columns are the same glass panes as the tile transition (see .glassfx), so both show the same art. */
+/* Menu: the stair columns are the same glass panes as the tile transition (glass.js), so both show the same art. */
 .menu{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;pointer-events:none;color:var(--wh)}
 .menu.open{pointer-events:auto}
 .stairs{position:absolute;top:0;right:0;bottom:0;left:0;display:flex}
@@ -198,24 +198,21 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 
 
 .pxc{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:50;pointer-events:none;overflow:hidden}.gpx{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:hidden}
-/* One glass pane, shared by the transition tiles and the menu columns: the Liquid Noir print seen through dark glass,
+/* One glass pane, as in the menu's columns and the transition's tiles, which glass.js draws the same way: the Liquid Noir print seen through dark glass,
    a soft diagonal sheen that runs continuously across all panes, and a bevelled edge. Each pane places its slice with
    --ix/--iy/--is (print) and --bx/--by/--ws (sheen). */
-.glassfx i{position:absolute;overflow:hidden;opacity:0;transform:scale(.9);transition:opacity .18s ease,transform .26s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
-.glassfx i,.stairs i{background-color:#050505}
-.glassfx i::before,.glassfx i::after,.stairs i::before,.stairs i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
+.stairs i{background-color:#050505}
+.stairs i::before,.stairs i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
 /* Each pane reads as a light pane of glass over the print, kept subtle: the print sits very slightly magnified inside every
    pane (a faint shift at the seams, as glass refracts), a glossy top on each pane, light catching its top-left corner, a soft
    wash of light across the whole set, and bevelled edges with a faint glow just inside them. All static: no blurs. */
-.glassfx i::before,.stairs i::before{background:linear-gradient(rgba(3,3,4,.72),rgba(3,3,4,.72)) 0 0/100% 100% no-repeat,url("../images/top.jpg") var(--ix,0) var(--iy,0)/var(--is,100%) var(--is,100%) no-repeat;transform:scale(1.015)}
-.glassfx i::after,.stairs i::after{background:
+.stairs i::before{background:linear-gradient(rgba(3,3,4,.72),rgba(3,3,4,.72)) 0 0/100% 100% no-repeat,url("../images/top.jpg") var(--ix,0) var(--iy,0)/var(--is,100%) var(--is,100%) no-repeat;transform:scale(1.015)}
+.stairs i::after{background:
   linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 34%,rgba(255,255,255,0) 48%) 0 0/100% 100% no-repeat,
   linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60px) 0 0/100% 100% no-repeat,
   linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 22%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 74%,rgba(255,255,255,.07) 100%) var(--bx,0) var(--by,0)/var(--ws,100% 100%) no-repeat;
   box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 0 22px rgba(255,255,255,.02)}
-/* Opened from the homepage: its copy of the print, which is already loaded, so the tiles don't blink on the way */
-.glassfx.home i::before{background-image:linear-gradient(rgba(3,3,4,.72),rgba(3,3,4,.72)),url("../../../assets/images/liquid-noir.jpg")}
-.glassfx.on i{opacity:1;transform:none}.menu.instant,.menu.instant *{transition:none!important}
+.menu.instant,.menu.instant *{transition:none!important}
 
 /* Anatomy: icon row and exploded layers that open on scroll */
 .anatomy{--display:Oxanium,Inter,system-ui,sans-serif;--hair:rgba(255,255,255,.14);background:var(--bk);padding-bottom:clamp(110px,14vw,200px)}
@@ -331,7 +328,6 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
   .cart:active,.mbtn:active{color:var(--bk)}.cart:active::before,.mbtn:active::before{height:100%;transition-duration:.12s}
   .sl{display:none}
 }
-.lite .glassfx i::after{box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5)}
 
 /* Portrait tablets: the anatomy stacks above its callouts and opens big, still pinned */
 @media (min-width:761px) and (orientation:portrait){

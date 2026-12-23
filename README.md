@@ -22,7 +22,7 @@ robots.txt
 assets/
   css/home.css          Styles for the homepage
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, section reveals
-  images/               The Liquid Noir print, icons, and the team photo in team/
+  images/               The Liquid Noir print and mousepad, icons, and the team photo in team/
   fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
 vercel.json             Adds the closing slash to /team and /liquid-noir, and says how long browsers may reuse files
 ```
@@ -47,9 +47,19 @@ The pixel transition from Liquid Noir, with the same tiles and timings. `home.js
   and opens the page. `liquid-noir/index.html` reads the note, starts under the same tiles, and its `main.js` clears them.
 - **The product card and the team photo**, which come in through the tiles when they scroll into view.
 
-If the look or timing of the tiles changes, change it in both places: `.px` in `home.css` with `tiles()` in `home.js`, and
-`.glassfx` in `liquid-noir/assets/css/styles.css` with `pixels()` in its `main.js`. With reduced motion turned on, there are
-no tiles and links work as usual.
+Both pages load `liquid-noir/assets/js/glass.js`, which draws the tiles on one canvas, so their look and timing are changed
+there, once. If the file changes, raise its `?v=` number in both `index.html` files and `VERSION` in `liquid-noir/sw.js`
+together. With reduced motion turned on, there are no tiles and links work as usual.
+
+## The scrollbar
+
+The thin glass scrollbar from Liquid Noir, also in `glass.js`; its styles are `.sbar` in each page's stylesheet. Only devices
+with a mouse get it. Phones and tablets keep their own, and so does a browser without JavaScript.
+
+## The mousepad picture
+
+`assets/images/liquid-noir-pad.webp`, on the product card, is the print with the pad's rounded corners, glass edge and shadow
+already in it, on a see-through background. A new design needs a new picture, with the pad 310 of the picture's 422 across.
 
 ## The team photo
 

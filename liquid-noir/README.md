@@ -15,6 +15,7 @@ sw.js                 Service worker: offline support (see "Installable app" bel
 assets/
   css/styles.css      All styles
   js/main.js          Page effects: menu, transitions, gallery, scroll animations
+  js/glass.js         The glass tiles and the glass scrollbar, shared with the homepage
   js/checkout.js      Buy now checkout sheet (UI only)
   js/store/           Config, product, order, API client and payment providers
   images/             Product photos
@@ -27,7 +28,7 @@ docs/PAYMENTS.md      How to turn on Razorpay
 
 The site installs as an app ("Install" in Chrome and Edge, "Add to Home Screen" on iPhone and Android) and opens offline after the first visit. `sw.js` keeps the page, its styles and scripts, the product images and the fonts; the page itself is always fetched fresh when online, and it names the exact version of the styles and scripts it needs. Payments and any API calls are never cached.
 
-- **On every deploy, bump `VERSION` in `sw.js` and the three `?v=` numbers in `index.html` to the same value.** The new worker then stores fresh copies, takes over at once and clears the old ones. Without the bump, returning visitors can keep the old styles and scripts for a day or more (`vercel.json` lets browsers reuse them without asking).
+- **On every deploy, bump `VERSION` in `sw.js`, every `?v=` number in `index.html`, and the one on `glass.js` in the homepage's `index.html`, to the same value.** The new worker then stores fresh copies, takes over at once and clears the old ones. Without the bump, returning visitors can keep the old styles and scripts for a day or more (`vercel.json` lets browsers reuse them without asking).
 - If you add a file the page loads at start (a new script module, say), add it to `PRECACHE` in `sw.js` as well.
 - Every path is relative. Keep it that way: a path starting with `/` would point at the homepage.
 - While editing locally, tick "Update on reload" in DevTools → Application → Service workers, or changes to images can take a second reload to show.

@@ -99,50 +99,19 @@ const magnets=[];
     measure();for(const m of magnets){const t=m();if(t!=null&&Math.abs(t-scrollY)>2){glide(t);return}}
   }
 })();
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-// Glass tile transition: frosted tiles fade in (or out) column by column in random order.
-// Each tile is a pane of the Liquid Noir glass: together they rebuild the print and one continuous sheen.
-const FADE=180;
-// The page transition keeps time with the menu's stairs (styles.css: five columns, .5s each, cubic-bezier(.76,0,.24,1),
-// 55ms apart). Covering, tiles fill column by column from the right, each column top to bottom, like the stairs opening;
-// clearing, they leave from the left, top first, like the stairs closing. A little jitter keeps it reading as pixels.
-const STAIR={dur:500,gap:55,jit:40};
-const bez=(p1x,p1y,p2x,p2y)=>{const c=(a,b,t)=>3*a*t*(1-t)*(1-t)+3*b*t*t*(1-t)+t*t*t;
-  // time (0..1) at which the eased progress reaches f
-  return f=>{let lo=0,hi=1;for(let i=0;i<18;i++){const m=(lo+hi)/2;c(p1y,p2y,m)<f?lo=m:hi=m}return c(p1x,p2x,(lo+hi)/2)}};
-const stairAt=bez(.76,0,.24,1);
-const stairDelay=(x,y,cols,rows,mode)=>{const band=Math.min(4,Math.floor(x*5/cols)),order=mode==='in'?4-band:band;
-  // started half a fade early, so each tile is fully in as the stair edge would pass it
-  return order*STAIR.gap+stairAt((y+.5)/rows)*STAIR.dur-FADE/2+(Math.random()-.5)*STAIR.jit};
-// sync: time the tiles to the menu stairs (page transition); otherwise a quick random fill (gallery image swap)
-function pixels(host,cols,mode,sync){return new Promise(res=>{
-  let tiles=host._tiles;
-  if(mode==='in'){
-    tiles=glassTiles(host,cols);   // in index.html
-    const rows=host._grid[1],step=Math.min(30,420/rows);
-    for(let x=0;x<cols;x++)shuffle([...Array(rows).keys()]).forEach((y,i)=>{tiles[x*rows+y][1]=i*step});
-  }
-  if(!tiles)return res();
-  if(sync){const [c,r]=host._grid;tiles.forEach(t=>t[1]=Math.max(0,stairDelay(t[2],t[3],c,r,mode)))}
-  tiles.sort((a,b)=>a[1]-b[1]);
-  const on=mode==='in',done=()=>{if(!on){host.textContent='';host._tiles=null}res()};
-  if(on)host.classList.remove('on');
-  if(still){host.classList.toggle('on',on);return done()}
-  // Each tile gets its own delay and they all start together: the browser then runs the whole stagger by itself, off the
-  // main thread, instead of a script switching tiles on frame by frame
-  tiles.forEach(([d,t])=>{d.style.transitionDelay=t.toFixed(1)+'ms'});
-  host.offsetWidth;
-  requestAnimationFrame(()=>{host.classList.toggle('on',on);setTimeout(done,(tiles.length?tiles[tiles.length-1][1]:0)+FADE)});
-})}
+// Glass tile transition (glass.js): over the screen for links, in step with the menu's stairs; over the gallery's picture
+// when it changes, in random order.
+const glassTiles=window.glassTiles||{cover:async()=>{},clear:async()=>{}},print=new Image();print.src='assets/images/top.jpg';
+const cover=async(box,cols,sync)=>{try{await print.decode()}catch(e){}return glassTiles.cover(box,{cols,sync,print,lite,still})};
 let going=false;
 // The screen's tiles leave, once what is under them has been drawn
 async function uncover(){const pxc=$('pxc');
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));menu.classList.remove('instant');
-  await pixels(pxc,0,'out',true);pxc.classList.remove('home');pxc.style.pointerEvents='none';going=false}
+  await glassTiles.clear(pxc,{sync:true,still});pxc.style.pointerEvents='none';going=false}
 async function go(hash){
   const t=document.querySelector(hash);if(!t||going)return;going=true;
   const pxc=$('pxc'),fromMenu=menu.classList.contains('open');pxc.style.pointerEvents='auto';
-  await pixels(pxc,tileCols(),'in',true);
+  await cover(pxc,tileCols(),true);
   if(fromMenu){menu.classList.add('instant');setMenu(false)}
   'scrollBehavior' in document.documentElement.style?t.scrollIntoView({behavior:'instant'}):t.scrollIntoView();
   await uncover();
@@ -152,7 +121,7 @@ const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" a
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
 const menu=$('menu'),mBtn=$('menuBtn');
 // Opened from the homepage, under its tiles (index.html): clear them
-if($('pxc')._tiles){clearTimeout($('pxc')._late);going=true;$('pxc')._shown.then(uncover)}
+if($('pxc')._shown){clearTimeout($('pxc')._late);going=true;$('pxc')._shown.then(uncover)}
 // The menu and the bag are modal. While one is open the page behind can't scroll (overflow on the root, plus a touchmove
 // guard for older iOS, which ignores that for touch), nothing behind can be reached by Tab or a screen reader (inert), and
 // the system Back gesture closes the overlay instead of leaving the site or the installed app. checkout.js uses it too.
@@ -199,46 +168,13 @@ let swapping=false;
 document.querySelectorAll('.thumbs button').forEach(b=>b.addEventListener('click',async()=>{
   if(swapping||b.getAttribute('aria-pressed')==='true')return;swapping=true;
   document.querySelectorAll('.thumbs button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
-  const g=$('gpx');await pixels(g,lite?8:12,'in');
+  const g=$('gpx');await cover(g,lite?8:12);
   if(b.dataset.bg)document.documentElement.style.setProperty('--surface',b.dataset.bg);
   $('mainImg').src=b.dataset.src;$('mainImg').alt=b.dataset.alt;try{await $('mainImg').decode()}catch(e){}
-  await pixels(g,12,'out');swapping=false;
+  await glassTiles.clear(g,{still});swapping=false;
 }));
-// Custom scrollbar, for the page (box null) or a scrolling box such as the checkout's steps (checkout.js calls it as
-// glyceScrollbar). Sizes are measured only when something changes size; scrolling just moves two layers (the thumb, and
-// the print inside it the opposite way), so it costs no layout or repaint. Drags are applied once per frame.
-const fineMq=matchMedia('(hover:hover) and (pointer:fine)');
-function glassBar(bar,box){
- const init=()=>{if(!fineMq.matches||bar._on)return;bar._on=1;
-  const th=bar.querySelector('i'),pr=bar.querySelector('span'),html=document.documentElement;
-  const pos=()=>box?box.scrollTop:scrollY,view=()=>box?box.clientHeight:innerHeight,full=()=>box?box.scrollHeight:html.scrollHeight;
-  const jump=y=>{if(box)box.scrollTop=y;else jumpTo(y)};
-  let H=0,T=0,M=0,y=-1,raf=0,mraf=0;
-  const place=p=>{raf=0;const f=M>0?Math.min(1,Math.max(0,p/M)):0,ny=Math.round((H-T)*f*2)/2;if(ny===y)return;y=ny;
-    th.style.transform='translate3d(0,'+y+'px,0)';pr.style.transform='translate3d(0,'+(-y)+'px,0)'};
-  const size=()=>{mraf=0;const p=pos(),sh=full(),vh=view();H=bar.clientHeight;M=sh-vh;bar.classList.toggle('idle',M<=1);
-    const nt=Math.max(48,Math.round(H*vh/Math.max(sh,1)));if(nt!==T){T=nt;th.style.height=T+'px'}y=-1;place(p)};
-  if(box)box.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>place(pos()))},{passive:true});
-  else onScroll.push([null,()=>place(S.y)]);
-  const qm=()=>{if(!mraf)mraf=requestAnimationFrame(size)};
-  addEventListener('resize',qm);
-  if('ResizeObserver' in window){const ro=new ResizeObserver(qm);if(box){ro.observe(box);[...box.children].forEach(c=>ro.observe(c))}else ro.observe(document.body)}
-  size();
-  let want=null,draf=0;
-  const to=v=>{want=v;if(!draf)draf=requestAnimationFrame(()=>{draf=0;jump(want)})};
-  bar.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;e.preventDefault();
-    const r=bar.getBoundingClientRect();let s0=pos();
-    if(!th.contains(e.target)){s0=Math.min(M,Math.max(0,(e.clientY-r.top-T/2)/(H-T)*M));jump(s0)}
-    const y0=e.clientY;bar.classList.add('drag');bar.setPointerCapture(e.pointerId);
-    const mv=ev=>to(s0+(ev.clientY-y0)*M/(H-T));
-    const up=()=>{bar.classList.remove('drag');bar.removeEventListener('pointermove',mv);bar.removeEventListener('pointerup',up);bar.removeEventListener('pointercancel',up)};
-    bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
-  });
- };
- init();if(fineMq.addEventListener)fineMq.addEventListener('change',init);
-}
-glassBar($('sbar'),null);window.glyceScrollbar=glassBar;
+// Custom scrollbar (glass.js), for the page; checkout.js puts one on the checkout's steps as glyceScrollbar
+if(window.glassBar){glassBar($('sbar'),null,{jump:jumpTo,moved:f=>onScroll.push([null,()=>f(S.y)])});window.glyceScrollbar=glassBar}
 document.querySelectorAll('a[href^="#"]').forEach(a=>{if(a.closest('.ml'))return;a.addEventListener('click',e=>{const h=a.getAttribute('href');if(h.length<2)return;e.preventDefault();go(h)})});
 // Scroll reveals for the lower half: each group animates once as it comes into view, its items staggered.
 (()=>{

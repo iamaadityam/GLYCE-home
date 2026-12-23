@@ -43,6 +43,9 @@ if (SMOOTH) {
   }, { passive: false });
   addEventListener('scroll', () => { if (raf && Math.abs(scrollY - cur) > 3) { cancelAnimationFrame(raf); raf = 0; last = 0; cur = target = scrollY; } }, { passive: true });
 }
+// The glass scrollbar, as on Liquid Noir (glass.js; mouse devices only)
+if (window.glassBar) glassBar($('#sbar'), null, { jump });
+else html.classList.add('nobar');       // glass.js never came: the browser's own scrollbar
 
 // ---------- Landing: GLYCE as a window onto the Liquid Noir print ----------
 // One solid canvas paints the whole picture: the print, then black everywhere except inside the letters. The word is sized
@@ -360,47 +363,14 @@ if (run && !still) {
   if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { run.style.animationPlayState = en.isIntersecting ? '' : 'paused'; }, { rootMargin: '200px 0px' }).observe(run.parentElement);
 }
 
-// ---------- Glass tiles: the pixel transition from the Liquid Noir site, with the same tiles and timings ----------
-// Tiles of the print fade in until they cover something, then fade out off whatever is there by then.
+// ---------- Glass tiles: the pixel transition from the Liquid Noir site (liquid-noir/assets/js/glass.js) ----------
 const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-if (lite) html.classList.add('lite');
-const TILE = 180;                    // how long one tile takes to fade, in ms
-// Over the whole screen, tiles fill column by column from the right, top to bottom, and leave from the left, in step with
-// the panes of the Liquid Noir menu: five bands, 500 ms each on cubic-bezier(.76,0,.24,1), 55 ms apart, and a little jitter
-const bandAt = f => {                // the time (0 to 1) at which that curve has come as far as f
-  let lo = 0, hi = 1;
-  for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (3 * m * m * (1 - m) + m * m * m < f) lo = m; else hi = m; }
-  const t = (lo + hi) / 2; return 3 * .76 * t * (1 - t) * (1 - t) + 3 * .24 * t * t * (1 - t) + t * t * t;
+const glassTiles = window.glassTiles || { cover: async () => {}, clear: async () => {} };
+const print = $('.art img');         // the landing's copy of the print, loaded first thing
+const cover = async (box, cols, sync) => {
+  try { await print.decode(); } catch (e) { /* no picture, or an old browser: plain dark glass, then */ }
+  return glassTiles.cover(box, { cols, sync, print, lite });
 };
-const shuffled = n => {
-  const a = [...Array(n).keys()];
-  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-};
-// Tiles in (cols across) or out of host; done when the last one has faded. Over a picture each column fills in random order.
-const tiles = (host, cols) => new Promise(done => {
-  const on = !!cols, wall = host.classList.contains('wall');
-  if (on) {
-    const w = host.clientWidth, h = host.clientHeight, s = w / cols, rows = Math.ceil(h / s), S = Math.max(w, h), step = Math.min(30, 420 / rows), all = document.createDocumentFragment();
-    host.textContent = ''; host.classList.remove('on'); host._t = [];
-    for (let x = 0; x < cols; x++) shuffled(rows).forEach((y, i) => {
-      const d = document.createElement('i');
-      d.style.cssText = `left:${x * s}px;top:${y * s}px;width:${s + .5}px;height:${s + .5}px;--ws:${w}px ${h}px;--bx:${-x * s}px;--by:${-y * s}px;--is:${S}px;--ix:${-x * s + (w - S) / 2}px;--iy:${-y * s + (h - S) / 2}px`;
-      all.append(d); host._t.push([d, i * step, Math.min(4, Math.floor(x * 5 / cols)), (y + .5) / rows]);
-    });
-    host.append(all);
-  }
-  let end = 0;
-  (host._t || []).forEach(([d, t, band, f]) => {
-    if (wall) t = Math.max(0, (on ? 4 - band : band) * 55 + bandAt(f) * 500 - TILE / 2 + (Math.random() - .5) * 40);
-    d.style.transitionDelay = t.toFixed(1) + 'ms'; end = Math.max(end, t);
-  });
-  host.offsetWidth;                  // the tiles have to be there before they can fade in
-  requestAnimationFrame(() => {
-    host.classList.toggle('on', on);
-    setTimeout(() => { if (!on) { host.textContent = ''; host._t = null; } done(); }, end + TILE);
-  });
-});
 
 // Links to a section or to Liquid Noir: the tiles cover the screen, the page changes under them, and they clear. Liquid
 // Noir opens under the same tiles and clears them itself (see the note at the top of its index.html).
@@ -409,7 +379,7 @@ if (!still) {
   document.body.append(wall);
   let busy = false, late = 0;
   const cols = () => innerWidth < 700 || lite ? 10 : 15;
-  const clear = async () => { clearTimeout(late); await tiles(wall, 0); wall.style.pointerEvents = ''; busy = false; };
+  const clear = async () => { clearTimeout(late); await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
   document.addEventListener('click', async e => {
     const a = e.target.closest && e.target.closest('a[href^="#"]:not(.skip),a[href="/liquid-noir/"]');
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -420,7 +390,7 @@ if (!still) {
     if (busy) return;
     busy = true; wall.style.pointerEvents = 'auto';
     if (!to) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l); }
-    const n = cols(); await tiles(wall, n);
+    const n = cols(); await cover(wall, n, true);
     if (to) {
       // As following the link does (address, keyboard focus), but at once
       html.style.scrollBehavior = 'auto';
@@ -447,7 +417,7 @@ const picture = (box, img) => {
     img.loading = 'eager';             // now, even if the page is scrolled past it at once
     if (box.getBoundingClientRect().bottom > 0) {
       // 12 tiles across the picture (8 on slower devices), and as many more of that size as the card beside it takes
-      await tiles(host, Math.round((lite ? 8 : 12) * box.clientWidth / img.parentNode.clientWidth));
+      await cover(host, Math.round((lite ? 8 : 12) * box.clientWidth / img.closest('.pimg,.shot').clientWidth));
       await new Promise(go => {
         const io = new IntersectionObserver(es => { if (es.some(e => e.intersectionRatio >= .4)) go(); }, { threshold: [.4, .5] });
         io.observe(box); setTimeout(() => { io.disconnect(); go(); }, 900);
@@ -455,7 +425,7 @@ const picture = (box, img) => {
       try { await img.decode(); } catch (e) { /* no picture, or an old browser: carry on */ }
     }
     box.classList.remove('tiled');
-    await tiles(host, 0); host.remove();
+    await glassTiles.clear(host); host.remove();
   };
 };
 

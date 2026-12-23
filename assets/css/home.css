@@ -111,14 +111,14 @@ html:not(.js) .view{display:none}
 .grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(14px,1.6vw,22px)}
 .prod{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);text-decoration:none;overflow:hidden;transition:box-shadow .25s}
 @media (hover:hover){.prod:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
-/* The whole pad at its real shape, 450 by 400 mm, lying at the angle it has in Liquid Noir's Buy Now section. The first shadows
-   are the edge of the glass, the last one the shadow it throws. Its half of the card is at least square, and as tall as the card. */
+/* The whole pad at its real shape, 450 by 400 mm, lying at the angle it has in Liquid Noir's Buy Now section. Its rounded corners,
+   the edge of the glass and the shadow are in the picture, liquid-noir-pad.webp: drawn by the browser, they held slower computers
+   up as the card came in. The pad is 310 of the picture's 422 across. Its half of the card is at least square, and as tall as the card. */
 .pimg{position:relative;overflow:hidden}
 .pimg::before{content:"";display:block;padding-top:100%}
-.pimg img{position:absolute;top:50%;left:50%;width:81%;height:auto;aspect-ratio:9/8;object-fit:cover;box-sizing:border-box;border:1px solid rgba(255,255,255,.42);border-radius:3.4%/3.825%;filter:grayscale(1);
-  box-shadow:-.5px 1px 0 #8a8a8a,-1px 2px 0 #565656,-1px 3px 0 #3a3a3a,-1.5px 4px 0 #3a3a3a,-2px 5px 0 #7e7e7e,-6px 30px 44px rgba(0,0,0,.95);
-  transform:translate(-52.5%,-52.5%) perspective(1100px) rotateX(24deg) rotateZ(-9deg);transition:transform 1.2s var(--glide)}
-@media (hover:hover){.prod:hover .pimg img{transform:translate(-51.5%,-53%) perspective(1100px) rotateX(14deg) rotateZ(-5deg)}}
+.pimg img{position:absolute;top:50%;left:50%;width:110.26%;max-width:none;height:auto;aspect-ratio:422/435.56;
+  transform:translate(-51.84%,-51.58%) perspective(1100px) rotateX(24deg) rotateZ(-9deg);transition:transform 1.2s var(--glide)}
+@media (hover:hover){.prod:hover .pimg img{transform:translate(-51.1%,-51.9%) perspective(1100px) rotateX(14deg) rotateZ(-5deg)}}
 .pinfo{padding:clamp(24px,3vw,44px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
 .pinfo h3{font-size:clamp(30px,3.4vw,50px)}
 .spec{margin-top:14px;color:var(--g);font-size:14px;max-width:30ch}
@@ -243,22 +243,28 @@ html:not(.js) .view{display:none}
 }
 
 /* ---------- Glass tiles ----------
-   The pixel transition from the Liquid Noir site, with the same art: each tile is a pane of dark glass over its slice of the
-   print, and together they rebuild the whole print under one soft sheen. home.js adds and removes them: over the screen
-   (.wall) for links, and over the two pictures as they come into view. --ix/--iy/--is place the print, --bx/--by/--ws the sheen. */
+   The pixel transition from the Liquid Noir site: glass.js, there, draws it on a canvas in these boxes. home.js puts one over
+   the screen (.wall) for links, and one over the product card and the team photo as they come into view. */
 .px{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none}
-/* As wide as the window with its scrollbar, so the tiles don't shift on the way to Liquid Noir, which has its own scrollbar */
-.px.wall{position:fixed;right:auto;width:100vw;z-index:50}
-.px i{position:absolute;overflow:hidden;background-color:#050505;opacity:0;transform:scale(.9);transition:opacity .18s ease,transform .26s var(--ease);will-change:opacity,transform}
-.px.on i{opacity:1;transform:none}
-.px i::before,.px i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0}
-.px i::before{background:linear-gradient(rgba(3,3,4,.72),rgba(3,3,4,.72)) 0 0/100% 100% no-repeat,url(../images/liquid-noir.jpg) var(--ix,0) var(--iy,0)/var(--is,100%) var(--is,100%) no-repeat;transform:scale(1.015)}
-.px i::after{background:
-  linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 34%,rgba(255,255,255,0) 48%) 0 0/100% 100% no-repeat,
-  linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60px) 0 0/100% 100% no-repeat,
-  linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 22%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 74%,rgba(255,255,255,.07) 100%) var(--bx,0) var(--by,0)/var(--ws,100% 100%) no-repeat;
-  box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 0 22px rgba(255,255,255,.02)}
-.lite .px i::after{box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5)}
+.px.wall{position:fixed;z-index:50}
+
+/* ---------- Scrollbar: the thin glass sliver of the print from the Liquid Noir site ----------
+   The rail shows the print faintly; the thumb is a clear window onto it. It moves by transform, and the print inside it the
+   opposite way, so nothing is repainted while scrolling. Mouse devices only; touch keeps its own. glass.js moves it. */
+.sbar{display:none}
+@media (hover:hover) and (pointer:fine){
+  .js:not(.nobar){scrollbar-width:none}
+  .js:not(.nobar)::-webkit-scrollbar{display:none}
+  .js:not(.nobar) .sbar{display:block;position:fixed;top:0;right:0;bottom:0;width:16px;z-index:25;cursor:pointer;touch-action:none}
+  .sbar::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:8px;transform:translateX(-50%);background:url(../images/liquid-noir.jpg) center 0/320px auto repeat-y;opacity:.28;box-shadow:inset 1px 0 0 var(--hair),inset -1px 0 0 var(--hair);transition:width .25s,opacity .25s}
+  .sbar i{position:absolute;top:0;left:0;right:0;height:60px;will-change:transform}
+  .sbar b{position:absolute;top:0;bottom:0;left:50%;width:8px;transform:translateX(-50%);overflow:hidden;border-radius:1px;background:#050505;box-shadow:inset 1px 0 0 rgba(255,255,255,.8),inset -1px 0 0 rgba(255,255,255,.8),inset 0 1px 0 #fff,inset 0 -1px 0 #fff,0 0 14px rgba(255,255,255,.22);transition:width .25s,box-shadow .25s}
+  .sbar span{position:absolute;top:0;left:0;right:0;height:100vh;background:url(../images/liquid-noir.jpg) center 0/320px auto repeat-y;will-change:transform}
+  .sbar b::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.14) 60%,rgba(255,255,255,0) 80%)}
+  .sbar:hover::before,.sbar.drag::before{width:12px;opacity:.4}
+  .sbar:hover b,.sbar.drag b{width:12px;box-shadow:inset 0 0 0 1px #fff,0 0 18px rgba(255,255,255,.35)}
+  .sbar.drag{cursor:grabbing}
+}
 /* A picture stays hidden until its tiles cover it */
 .tiled img{visibility:hidden}
 /* The product card comes in through them whole: nothing of it shows until they cover it */

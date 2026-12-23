@@ -25,9 +25,9 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=18">
-<script src="assets/js/main.js?v=18" defer></script>
-<script type="module" src="assets/js/checkout.js?v=18"></script>
+<link rel="stylesheet" href="assets/css/styles.css?v=19">
+<script src="assets/js/main.js?v=19" defer></script>
+<script type="module" src="assets/js/checkout.js?v=19"></script>
 <link rel="modulepreload" href="assets/js/store/config.js">
 <link rel="modulepreload" href="assets/js/store/catalog.js">
 <link rel="modulepreload" href="assets/js/store/money.js">
@@ -40,28 +40,20 @@
 </head>
 <body>
 <!-- The tile transition. The homepage covers itself with these tiles before it opens this page, and leaves a note saying so:
-     then the page starts under the same tiles, and main.js clears them. glassTiles is what lays them out, there too. -->
-<div class="pxc glassfx" id="pxc" aria-hidden="true"></div>
+     then the page starts under the same tiles, and main.js clears them. glass.js draws them, there too. -->
+<div class="pxc" id="pxc" aria-hidden="true"></div>
+<script src="assets/js/glass.js?v=19"></script>
 <script>
-function glassTiles(host,cols){
-  const w=host.clientWidth,h=host.clientHeight,S=Math.max(w,h),s=w/cols,rows=Math.ceil(h/s),frag=document.createDocumentFragment();
-  host.textContent='';host._tiles=[];host._grid=[cols,rows];
-  for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){
-    const d=document.createElement('i');
-    d.style.cssText='left:'+(x*s)+'px;top:'+(y*s)+'px;width:'+(s+.5)+'px;height:'+(s+.5)+'px;--ws:'+w+'px '+h+'px;--bx:'+(-x*s)+'px;--by:'+(-y*s)+'px;--is:'+S+'px;--ix:'+(-x*s+(w-S)/2)+'px;--iy:'+(-y*s+(h-S)/2)+'px';
-    frag.append(d);host._tiles.push([d,0,x,y]);
-  }
-  host.append(frag);return host._tiles;
-}
 (()=>{let at,cols;const host=document.getElementById('pxc');
   try{[at,cols]=JSON.parse(sessionStorage.getItem('glyce.tiles'));sessionStorage.removeItem('glyce.tiles')}catch(e){return}
   if(!(Date.now()-at<2e4))return;
-  host.classList.add('on','home');host.style.pointerEvents='auto';glassTiles(host,cols);
+  host.style.pointerEvents='auto';
   // Browsers keep the last page on screen until this one has something to show, so show nothing until the tiles' print can
   // be drawn (a moment, as the homepage has loaded it already); otherwise they would go dark on the way over
   const print=new Image();print.src='/assets/images/liquid-noir.jpg';document.body.style.visibility='hidden';
-  host._shown=Promise.race([print.decode?print.decode().catch(()=>{}):0,new Promise(r=>setTimeout(r,400))]).then(()=>{document.body.style.visibility=''});
-  host._late=setTimeout(()=>{host.classList.remove('on');host.style.pointerEvents='none'},8000);   // in case main.js never comes
+  host._shown=Promise.race([print.decode?print.decode().catch(()=>{}):0,new Promise(r=>setTimeout(r,400))]).then(()=>{
+    if(window.glassTiles)glassTiles.lay(host,{cols,print:print.complete?print:null});document.body.style.visibility=''});
+  host._late=setTimeout(()=>{if(window.glassTiles)glassTiles.clear(host);host.style.pointerEvents='none'},8000);   // in case main.js never comes
 })();
 </script>
 
@@ -126,7 +118,7 @@ function glassTiles(host,cols){
 <section class="band light" id="buy" aria-labelledby="buyTitle">
   <div class="wrap prod">
     <div class="gallery">
-      <div class="main"><div class="gpx glassfx" id="gpx" aria-hidden="true"></div><img id="mainImg" loading="lazy" decoding="async" src="assets/images/top.jpg" alt="Glyce Edge 2.0 in Liquid Noir, top view"></div>
+      <div class="main"><div class="gpx" id="gpx" aria-hidden="true"></div><img id="mainImg" loading="lazy" decoding="async" src="assets/images/top.jpg" alt="Glyce Edge 2.0 in Liquid Noir, top view"></div>
       <div class="thumbs">
         <button aria-pressed="true" data-src="assets/images/top.jpg" data-alt="Glyce Edge 2.0 in Liquid Noir, top view" aria-label="Top view"><img src="assets/images/top.jpg" alt="" loading="lazy" decoding="async"></button>
         <button aria-pressed="false" data-src="assets/images/base.jpg" data-alt="Glyce Edge 2.0, black base with embossed GLYCE logo" aria-label="Underside"><img src="assets/images/base.jpg" alt="" loading="lazy" decoding="async"></button>
