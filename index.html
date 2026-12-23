@@ -18,9 +18,9 @@
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/images/liquid-noir.jpg" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/home.css?v=4">
+<link rel="stylesheet" href="assets/css/home.css?v=5">
 <script>document.documentElement.classList.add('js')</script>
-<script src="assets/js/home.js?v=3" defer></script>
+<script src="assets/js/home.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -112,13 +112,14 @@
   <!-- The group photo, with a line from each person down to their card. The lines and cards run left to right as people
        stand in the photo. Each .pin is placed by --x and --y, where its line starts, as shares of the photo's width; --i is
        the card it leads to (0 to 2). The .who outlines, in the same order, trace each person in the photo: pointing at one
-       does the same as pointing at their card. To add a LinkedIn link to a card, copy the one on Aaditya's card. -->
+       does the same as pointing at their card. Where the cards don't fit side by side, only the highlighted person's shows
+       (home.js picks who that is at first). To add a LinkedIn link to a card, copy the one on Aaditya's card. -->
   <section class="band" id="team" aria-labelledby="teamTitle">
     <div class="wrap crew">
       <div class="head"><p class="eyebrow rv">Team</p><h2 class="rv" id="teamTitle">The people behind GLYCE</h2></div>
       <figure class="shot rv">
         <img src="assets/images/team/team.jpg" width="1280" height="839" alt="From left: Sarthak Sharma, Aaditya Malhotra and Manas Sharma, holding two Liquid Noir mousepads" loading="lazy" decoding="async"><div class="dim" aria-hidden="true"><i></i></div>
-        <div class="who" aria-hidden="true">
+        <div class="who">
           <i style="clip-path:polygon(12.9% 25.6%,14.5% 17.9%,18.0% 11.3%,23.4% 11.0%,29.1% 15.5%,32.2% 23.8%,32.2% 35.2%,36.6% 37.9%,37.5% 44.3%,31.2% 46.7%,27.5% 56.0%,20.9% 57.0%,19.1% 71.5%,23.1% 76.3%,23.1% 84.9%,19.0% 85.6%,15.2% 78.7%,8.2% 66.7%,0.8% 52.4%,0.4% 47.7%,3.1% 41.7%,10.2% 37.9%,15.2% 31.2%)"></i>
           <i style="clip-path:polygon(36.4% 33.4%,37.5% 23.8%,39.5% 19.3%,43.8% 17.3%,50.0% 19.3%,52.7% 26.2%,52.2% 36.4%,57.4% 39.3%,57.2% 52.4%,55.6% 60.2%,54.1% 69.7%,60.2% 74.5%,58.6% 100.0%,20.9% 100.0%,19.0% 85.6%,23.1% 84.9%,23.1% 76.3%,19.1% 71.5%,20.9% 57.0%,27.5% 56.0%,31.2% 46.7%,37.5% 44.3%,36.6% 37.9%)"></i>
           <i style="clip-path:polygon(65.2% 34.6%,63.7% 21.5%,65.6% 13.1%,70.3% 9.3%,75.8% 9.8%,79.7% 15.5%,81.2% 23.8%,80.5% 39.6%,88.3% 44.1%,96.9% 48.9%,100.0% 52.4%,100.0% 100.0%,58.6% 100.0%,60.2% 74.5%,54.1% 69.7%,55.6% 60.2%,62.5% 52.4%,68.1% 45.3%,67.8% 39.3%)"></i>

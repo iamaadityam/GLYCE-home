@@ -159,7 +159,7 @@ html:not(.js) .view{display:none}
 /* Pointing at a card dims everyone else in the photo. The dark sheet with the clear spot is wider than the photo and slides. */
 .dim{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;opacity:0;transition:opacity .45s ease;pointer-events:none}
 .dim i{position:absolute;top:0;right:-60%;bottom:0;left:-60%;background:radial-gradient(ellipse 21cqw 40cqw at 50% 27cqw,transparent 55%,rgba(0,0,0,.68));transition:transform .6s var(--glide)}
-@media (hover:hover){
+@media (hover:hover) and (min-width:680.02px){
   .crew:has(.member:hover,.who i:hover) .dim{opacity:1}
   .crew:has(.member:nth-child(1):hover,.who i:nth-child(1):hover) .dim i{transform:translateX(-29cqw)}
   .crew:has(.member:nth-child(2):hover,.who i:nth-child(2):hover) .dim i{transform:translateX(-6cqw)}
@@ -217,6 +217,24 @@ html:not(.js) .view{display:none}
   .member::after{left:calc((100% + var(--pad)*2)*var(--at) - var(--pad) - 2.5px)}
   .member:nth-child(1){--at:.223}.member:nth-child(2){--at:.44}.member:nth-child(3){--at:.735}
   .name{font-size:clamp(34px,11vw,48px)}
+  /* With scripts, one card at a time: they share one place under the photo, and only the highlighted person's shows, with
+     their line. The others keep their dot, which pulses, as something to tap. home.js sets data-on (1 to 3), and .swap from
+     the first change on, so the cards first arrive like everything else. The hidden cards can still be read out and tabbed to. */
+  .crew[data-on] .member{grid-area:1/1}
+  .crew[data-on] .member::before{display:none}
+  .crew[data-on] .who i{cursor:pointer;outline:0}
+  .crew[data-on] .shot.in:not(.tiled) .dim{opacity:1}
+  .crew[data-on="1"] .dim i{transform:translateX(-29cqw)}.crew[data-on="2"] .dim i{transform:translateX(-6cqw)}.crew[data-on="3"] .dim i{transform:translateX(23.5cqw)}
+  .crew[data-on] .pin:nth-of-type(n)::before{background:var(--ln)}
+  .crew[data-on="1"] .shot .pin:not(:nth-of-type(1))::before,.crew[data-on="2"] .shot .pin:not(:nth-of-type(2))::before,.crew[data-on="3"] .shot .pin:not(:nth-of-type(3))::before{transform:scaleY(0)}
+  .crew[data-on="1"] .member:not(:nth-child(1)),.crew[data-on="2"] .member:not(:nth-child(2)),.crew[data-on="3"] .member:not(:nth-child(3)){opacity:0;transform:translateY(12px);pointer-events:none}
+  .crew.swap .shot.in .pin:nth-of-type(n)::before{transition:transform .6s var(--glide)}
+  /* The card that was showing is gone at once; the new one comes in */
+  .crew.swap .member.rv.in{transition:opacity .25s ease-out,transform .6s var(--glide),box-shadow .25s}
+  .crew.swap[data-on="1"] .member.rv.in:not(:nth-child(1)),.crew.swap[data-on="2"] .member.rv.in:not(:nth-child(2)),.crew.swap[data-on="3"] .member.rv.in:not(:nth-child(3)){transition:none}
+  .crew[data-on] .pin i::after{content:"";position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px;border:1px solid var(--wh);border-radius:50%;opacity:0}
+  @media (prefers-reduced-motion:no-preference){.crew[data-on="1"] .shot.in .pin:not(:nth-of-type(1)) i::after,.crew[data-on="2"] .shot.in .pin:not(:nth-of-type(2)) i::after,.crew[data-on="3"] .shot.in .pin:not(:nth-of-type(3)) i::after{animation:ping 2.2s var(--ease) infinite}}
+  @keyframes ping{0%{transform:scale(.6);opacity:.9}70%,100%{transform:scale(1.7);opacity:0}}
 }
 
 /* ---------- Glass tiles ----------
@@ -252,7 +270,7 @@ html:not(.js) .view{display:none}
 .rv-h{overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
 .rv-h>.rv-hi{display:block;transform:translateY(100%)}
 .rv-h.in>.rv-hi{transform:none;transition:transform 1.3s var(--glide) var(--d,0s)}
-@media (prefers-reduced-motion:reduce){.js .shot .pin i,.js .shot .pin::before,.js .shot .pin::after{transform:none;clip-path:none;transition:none}.js .rv,.rv-h>.rv-hi{opacity:1;transform:none;transition:none}.js .rv.rv-lt{border-top-color:var(--hair)}.js .rv.rv-lt::before{display:none}}
+@media (prefers-reduced-motion:reduce){.crew.swap .member.rv.in,.crew.swap .shot.in .pin:nth-of-type(n)::before{transition:none}.js .shot .pin i,.js .shot .pin::before,.js .shot .pin::after{transform:none;clip-path:none;transition:none}.js .rv,.rv-h>.rv-hi{opacity:1;transform:none;transition:none}.js .rv.rv-lt{border-top-color:var(--hair)}.js .rv.rv-lt::before{display:none}}
 
 /* ---------- Older browsers ----------
    Every block here is skipped by current browsers. */

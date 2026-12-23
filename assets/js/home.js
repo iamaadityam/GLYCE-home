@@ -458,6 +458,33 @@ const picture = (box, img) => {
   };
 };
 
+// ---------- Team: where the three cards don't fit side by side, only the highlighted person's shows ----------
+// Point at someone in the photo, tap them, or reach them with Tab. They stay highlighted until someone else is picked.
+const crew = $('.crew');
+if (crew) {
+  const people = [...crew.querySelectorAll('.who i')], cards = [...crew.querySelectorAll('.member')], narrow = matchMedia('(max-width:680px)');
+  const pick = n => {
+    if (+crew.dataset.on === n) return;
+    if (crew.dataset.on) crew.classList.add('swap');
+    crew.dataset.on = n;
+    people.forEach((el, i) => { if (el.hasAttribute('role')) el.setAttribute('aria-pressed', i + 1 === n); });
+  };
+  people.forEach((el, i) => {
+    // A finger that lands on the photo to scroll the page isn't picking anyone; a tap is
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') pick(i + 1); });
+    el.addEventListener('click', () => pick(i + 1)); el.addEventListener('focus', () => pick(i + 1));
+  });
+  cards.forEach((el, i) => el.addEventListener('focusin', () => pick(i + 1)));
+  // Buttons only where they do something
+  const fit = () => people.forEach((el, i) => {
+    if (!narrow.matches) return ['role', 'tabindex', 'aria-label', 'aria-pressed'].forEach(k => el.removeAttribute(k));
+    el.setAttribute('role', 'button'); el.tabIndex = 0;
+    el.setAttribute('aria-label', [...cards[i].querySelector('.name').childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' ')); el.setAttribute('aria-pressed', +crew.dataset.on === i + 1);
+  });
+  pick(3);                           // the founder, to start with
+  fit(); if (narrow.addEventListener) narrow.addEventListener('change', fit); else narrow.addListener(fit);
+}
+
 // ---------- Section reveals: the same system and timings as on the product sites ----------
 // Headings rise out of a mask, with the lines around them; cards, columns and footer columns that arrive together come in
 // one after another, a step apart; anything else fades up on its own.

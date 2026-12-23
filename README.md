@@ -57,6 +57,9 @@ Pointing at a person in the photo, or at their card, lights up both and dims eve
 are the `.who` shapes in `index.html`, in shares of the photo's width and height. A new photo needs new outlines, new line
 positions (`.pin`), and new positions for the light (`.dim` in `home.css`).
 
+Where the three cards don't fit side by side (680 px and under), only the highlighted person's card shows. Pointing at,
+tapping or tabbing to someone picks them, and they stay picked. It starts with the founder: `pick(3)` in `home.js`.
+
 ## Product sites
 
 Each product has its own folder, served under its name. Its paths are all relative, so nothing in it depends on where it
