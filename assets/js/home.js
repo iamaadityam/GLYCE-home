@@ -438,15 +438,16 @@ if (!still) {
   addEventListener('pageshow', e => { if (e.persisted && busy) clear(); });
 }
 
-// The product picture and the team photo come in through the tiles: they fill the picture's place as it arrives, wait until
-// it is well in view (or a moment has passed) and has loaded, and clear off it. Called by the reveals below.
+// The product card and the team photo come in through the tiles: they fill its place as it arrives, wait until it is well
+// in view (or a moment has passed) and its picture has loaded, and clear off it. Called by the reveals below.
 const picture = (box, img) => {
   const host = document.createElement('div'); host.className = 'px'; host.setAttribute('aria-hidden', 'true');
-  img.after(host); box.classList.add('tiled');
+  (img.parentNode === box ? img : box.lastElementChild).after(host); box.classList.add('tiled');
   return async () => {
     img.loading = 'eager';             // now, even if the page is scrolled past it at once
     if (box.getBoundingClientRect().bottom > 0) {
-      await tiles(host, lite ? 8 : 12);
+      // 12 tiles across the picture (8 on slower devices), and as many more of that size as the card beside it takes
+      await tiles(host, Math.round((lite ? 8 : 12) * box.clientWidth / img.parentNode.clientWidth));
       await new Promise(go => {
         const io = new IntersectionObserver(es => { if (es.some(e => e.intersectionRatio >= .4)) go(); }, { threshold: [.4, .5] });
         io.observe(box); setTimeout(() => { io.disconnect(); go(); }, 900);
@@ -492,7 +493,7 @@ const rvs = [...document.querySelectorAll('.rv')];
 if (still || !('IntersectionObserver' in window)) rvs.forEach(el => el.classList.add('in'));
 else {
   const D = (i, step) => (i * step / 1000).toFixed(3) + 's';
-  const arrive = new Map([['.prod', '.pimg'], ['.shot', '.shot']].map(([el, box]) => [$(el), $(box)]).filter(p => p[0] && p[1]).map(([el, box]) => [el, picture(box, box.querySelector('img'))]));
+  const arrive = new Map(['.prod', '.shot'].map($).filter(Boolean).map(el => [el, picture(el, el.querySelector('img'))]));
   const left = new Set(), show = es => {
     const n = new Map();
     es.forEach(e => {

@@ -109,11 +109,16 @@ html:not(.js) .view{display:none}
 .note{max-width:34ch;color:var(--g);font-size:15px}
 
 .grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(14px,1.6vw,22px)}
-.prod{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);text-decoration:none;overflow:hidden;transition:box-shadow .25s}
+.prod{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);text-decoration:none;overflow:hidden;transition:box-shadow .25s}
 @media (hover:hover){.prod:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
-.pimg{position:relative;aspect-ratio:1;overflow:hidden}
-.pimg img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);transform:scale(1.06);transition:transform 1.2s var(--glide)}
-@media (hover:hover){.prod:hover .pimg img{transform:scale(1.12)}}
+/* The whole pad at its real shape, 450 by 400 mm, lying at the angle it has in Liquid Noir's Buy Now section. The first shadows
+   are the edge of the glass, the last one the shadow it throws. Its half of the card is at least square, and as tall as the card. */
+.pimg{position:relative;overflow:hidden}
+.pimg::before{content:"";display:block;padding-top:100%}
+.pimg img{position:absolute;top:50%;left:50%;width:81%;height:auto;aspect-ratio:9/8;object-fit:cover;box-sizing:border-box;border:1px solid rgba(255,255,255,.42);border-radius:3.4%/3.825%;filter:grayscale(1);
+  box-shadow:-.5px 1px 0 #8a8a8a,-1px 2px 0 #565656,-1px 3px 0 #3a3a3a,-1.5px 4px 0 #3a3a3a,-2px 5px 0 #7e7e7e,-6px 30px 44px rgba(0,0,0,.95);
+  transform:translate(-52.5%,-52.5%) perspective(1100px) rotateX(24deg) rotateZ(-9deg);transition:transform 1.2s var(--glide)}
+@media (hover:hover){.prod:hover .pimg img{transform:translate(-51.5%,-53%) perspective(1100px) rotateX(14deg) rotateZ(-5deg)}}
 .pinfo{padding:clamp(24px,3vw,44px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
 .pinfo h3{font-size:clamp(30px,3.4vw,50px)}
 .spec{margin-top:14px;color:var(--g);font-size:14px;max-width:30ch}
@@ -256,6 +261,10 @@ html:not(.js) .view{display:none}
 .lite .px i::after{box-shadow:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(0,0,0,.5)}
 /* A picture stays hidden until its tiles cover it */
 .tiled img{visibility:hidden}
+/* The product card comes in through them whole: nothing of it shows until they cover it */
+.js .prod.tiled{opacity:1;transform:none;background:none;box-shadow:none;transition:none}
+.prod.tiled>:not(.px){opacity:0}
+.prod>.px{z-index:2}
 
 /* ---------- Reveals: the same distances, durations and curves as on the product sites ---------- */
 .js .rv{opacity:0;transform:translateY(12px)}
@@ -274,7 +283,6 @@ html:not(.js) .view{display:none}
 
 /* ---------- Older browsers ----------
    Every block here is skipped by current browsers. */
-@supports not (aspect-ratio:1){.pimg{height:0;padding-bottom:100%;position:relative}.pimg img{position:absolute;top:0;left:0}}
 /* No container queries: the photo's own units, from the window's width instead */
 @supports not (container-type:inline-size){
   .shot img{max-height:none}

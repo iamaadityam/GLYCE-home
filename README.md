@@ -45,7 +45,7 @@ The pixel transition from Liquid Noir, with the same tiles and timings. `home.js
 - **Links to a section**: the tiles cover the screen, the page jumps to the section, and they clear.
 - **Links to `/liquid-noir/`**: the tiles cover the screen, then `home.js` leaves a note in the browser's session storage
   and opens the page. `liquid-noir/index.html` reads the note, starts under the same tiles, and its `main.js` clears them.
-- **The product picture and the team photo**, which come in through the tiles when they scroll into view.
+- **The product card and the team photo**, which come in through the tiles when they scroll into view.
 
 If the look or timing of the tiles changes, change it in both places: `.px` in `home.css` with `tiles()` in `home.js`, and
 `.glassfx` in `liquid-noir/assets/css/styles.css` with `pixels()` in its `main.js`. With reduced motion turned on, there are
