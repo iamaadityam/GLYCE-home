@@ -130,7 +130,9 @@ const overlay=(()=>{const html=document.documentElement;let on=false,back=null,s
   const guard=e=>{if(e.touches.length>1)return;const y=e.touches[0].clientY,dy=y-sy;sy=y;
     const s=e.target.closest&&e.target.closest('.mwrap,.bmain');
     if(!s||s.scrollHeight<=s.clientHeight+1||(dy>0&&s.scrollTop<=0)||(dy<0&&s.scrollTop+s.clientHeight>=s.scrollHeight-1)){if(e.cancelable)e.preventDefault()}};
-  addEventListener('popstate',()=>{if(skip){skip--;return}if(back){const f=back;back=null;f()}});
+  addEventListener('popstate',()=>{if(skip){skip--;return}
+    // (or stays open if it can't close now, while a payment is under way: then put our history entry back)
+    if(back){const f=back;back=null;if(f()===false){back=f;history.pushState({glyceOverlay:1},'')}}});
   return {
     open(keep,onBack){if(on)return;on=true;
       html.style.overflow='hidden';html.style.overscrollBehavior='none';

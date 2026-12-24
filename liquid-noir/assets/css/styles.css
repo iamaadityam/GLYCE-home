@@ -704,3 +704,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
   .swatch i{margin-right:12px}.steps li+li{margin-left:14px}.steps b{margin-right:8px}.perks li{margin:0 8px 8px 0}
   .hero .buy>*:not(:last-child),.info .row>*:not(:last-child){margin-right:20px}.bside>*+*{margin-top:18px}
 }
+
+/* Razorpay's payment window is a light page in a frame. Inside a dark page browsers put solid white behind such a frame;
+   told that the frame is light, they let the page show through, dimmed, as Razorpay means it to. */
+.razorpay-container,.razorpay-container iframe{color-scheme:light}

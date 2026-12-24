@@ -7,7 +7,7 @@ The whole GLYCE website, at https://www.glyceperipherals.in/, in one repository:
 | Homepage, with the team section | `/` | `index.html`, `assets/` |
 | Edge 2.0 in Liquid Noir | `/liquid-noir/` | `liquid-noir/`, with [its own guide](liquid-noir/README.md) |
 
-A plain static site: no build step, no dependencies.
+A plain static site with a small server side for payments: no build step, no dependencies.
 
 ## Structure
 
@@ -15,6 +15,9 @@ A plain static site: no build step, no dependencies.
 index.html              The homepage
 team/index.html         Sends old links to /team/ on to the homepage's team section, /#team
 liquid-noir/            The Liquid Noir product site: page, checkout, offline support, payments guide
+api/                    The shop's server side: orders and payments through Razorpay (liquid-noir/docs/PAYMENTS.md)
+tools/dev.mjs           Runs the whole site on this computer: node tools/dev.mjs, then http://localhost:8766
+package.json            Only tells Node that the .js files are ES modules
 404.html                Not-found page for the whole site
 favicon.svg
 robots.txt
@@ -24,7 +27,7 @@ assets/
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, section reveals
   images/               The Liquid Noir print and mousepad, icons, and the team photo in team/
   fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
-vercel.json             Adds the closing slash to /team and /liquid-noir, and says how long browsers may reuse files
+vercel.json             Adds the closing slash to /team and /liquid-noir, connects the shop to api/, and says how long browsers may reuse files
 ```
 
 ## The landing
@@ -84,10 +87,11 @@ the root of the domain; the one Liquid Noir registers now lives under `/liquid-n
 ## Run locally
 
 ```
-python -m http.server 8000
+node tools/dev.mjs
 ```
 
-Then open http://localhost:8000. The links to the other pages work there too.
+Then open http://localhost:8766. It runs the shop's server side too. Don't use a plain file server such as Python's in this
+folder: it would hand `.env.local`, with your Razorpay test keys, to anyone on the same network.
 
 ## Deploy
 

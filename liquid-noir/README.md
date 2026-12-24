@@ -21,7 +21,7 @@ assets/
   images/             Product photos
   fonts/              Oxanium and Inter (SIL Open Font License), so nothing loads from Google
   icons/              App and home-screen icons, made from images/top.jpg
-docs/PAYMENTS.md      How to turn on Razorpay
+docs/PAYMENTS.md      Payments: turning on Razorpay, where orders arrive, how it works
 ```
 
 ## Installable app (PWA)
@@ -35,6 +35,6 @@ The site installs as an app ("Install" in Chrome and Edge, "Add to Home Screen" 
 
 ## Notes
 
-Checkout runs in preview mode: it validates the form and shows a confirmation, but sends nothing and takes no payment. The payment code is split out so Razorpay can be switched on with a small backend and a config change; see [docs/PAYMENTS.md](docs/PAYMENTS.md).
+The checkout takes UPI and cards through Razorpay, and cash on delivery. Its server side is the `api/` folder at the top of the repository, and the keys are set on the host. How to turn it on, and where orders arrive: [docs/PAYMENTS.md](docs/PAYMENTS.md).
 
 The scripts are ES modules, so open the site through a local server (see the [main guide](../README.md)), not by double-clicking `index.html`.

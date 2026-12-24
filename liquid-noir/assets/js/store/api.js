@@ -1,23 +1,30 @@
-// Calls to your backend. The request and response shapes are described in docs/PAYMENTS.md.
+// Calls to the shop's server (the api/ folder at the top of the repository). docs/PAYMENTS.md describes each one.
 import { STORE } from './config.js';
 
+// No answer, or not from the shop: the connection dropped, or the host is having trouble. The order may have gone through.
+export class Unreachable extends Error {}
+
 async function post(path, body) {
-  const res = await fetch(STORE.api.base + path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  let data = null;
-  try { data = await res.json(); } catch { /* empty or non-JSON reply */ }
-  if (!res.ok) throw new Error((data && data.error) || 'The server could not process the order. Please try again.');
-  return data;
+  let res, data = null;
+  try {
+    res = await fetch(STORE.api.base + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    data = await res.json();
+  } catch { /* offline, or an empty or non-JSON reply */ }
+  if (res && res.ok && data) return data;
+  if (data && data.error && res.status < 500) throw new Error(data.error);
+  throw new Unreachable((data && data.error) || 'Could not reach the shop. Check your connection and try again.');
 }
 
 export const api = {
-  // → { orderId, razorpayOrderId, amount, currency }
-  createOrder: ({ items, customer, method }) => post(STORE.api.createOrder, { items, customer, method }),
-  // → { orderId, status: 'paid' }
+  // total is what the shopper was shown, in paise: the server turns the order down if that is no longer the price
+  // → { orderId, razorpayOrderId, amount, currency, keyId, test }
+  createOrder: ({ items, customer, method, total }) => post(STORE.api.createOrder, { items, customer, method, total }),
+  // → { orderId, status: 'paid', paidBy, test }
   verifyPayment: payload => post(STORE.api.verifyPayment, payload),
-  // → { orderId, status: 'placed' }
-  placeCodOrder: ({ items, customer }) => post(STORE.api.placeCodOrder, { items, customer }),
+  // → { orderId, status: 'placed', test }
+  placeCodOrder: ({ items, customer, total }) => post(STORE.api.placeCodOrder, { items, customer, total }),
 };
