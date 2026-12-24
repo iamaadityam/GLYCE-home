@@ -12,6 +12,15 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    {
+      "source": "/liquid-noir/api/:path*",
+      "destination": "/api/:path*"
+    }
+  ],
+  "regions": [
+    "bom1"
+  ],
   "headers": [
     {
       "source": "/assets/fonts/(.*)",

@@ -1,9 +1,11 @@
 // One entry point for every way to pay. The checkout UI only calls pay(); which provider runs is set in config.js.
 //
-// pay({ items, customer, method }) resolves to one of:
-//   { status: 'paid',      orderId, paymentId }   online payment captured and verified by the server
-//   { status: 'placed',    orderId }              cash on delivery order recorded
-//   { status: 'cancelled' }                       the shopper closed the payment window
+// pay({ items, customer, method, total }) resolves to one of:
+//   { status: 'paid', orderId, paymentId, paidBy }  paid online, and checked by the server. With unconfirmed: true, paid,
+//                                                   but the server couldn't be reached to check it
+//   { status: 'placed', orderId }                   cash on delivery order recorded
+//   { status: 'cancelled' }                         the shopper closed the payment window
+// (test: true is added while the server has Razorpay's test keys, so nobody takes a test for a real order)
 // and throws an Error with a message fit to show the shopper if anything fails.
 import { STORE } from '../config.js';
 import * as preview from './preview.js';
@@ -17,6 +19,9 @@ export const METHODS = {
   card: { label: 'Debit or credit card', note: 'Visa, Mastercard, RuPay', paidBy: 'card', online: true },
   cod: { label: 'Cash on delivery', note: 'Pay at your door', online: false },
 };
+
+// How a payment was made, as Razorpay names it: in its window the shopper can switch to another way than they first chose
+export const PAID_BY = { upi: 'UPI', card: 'card', netbanking: 'net banking', wallet: 'wallet', emi: 'EMI', paylater: 'pay later' };
 
 export const isPreview = () => STORE.payments.provider === 'preview';
 

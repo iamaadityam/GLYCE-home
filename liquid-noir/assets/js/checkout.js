@@ -1,12 +1,12 @@
 // Buy now: a full-screen glass sheet in four steps (order, delivery, payment, done). The site sells one product, so
 // every Buy now button opens straight onto it; the shopper picks how many and checks out.
-// UI only. The order lives in store/cart.js, prices in store/catalog.js, and paying is handed to store/payments, which
-// runs the preview now and Razorpay once config.js and the backend in docs/PAYMENTS.md are set up. Nothing here
-// changes when payments go live.
+// UI only. The order lives in store/cart.js, prices in store/catalog.js, the rules for the delivery details in
+// store/customer.js, and paying is handed to store/payments (Razorpay, or a preview that charges nothing: see config.js).
 import { cart } from './store/cart.js';
 import { product } from './store/catalog.js';
 import { formatMoney } from './store/money.js';
-import { pay, METHODS, isPreview } from './store/payments/index.js';
+import { cleanCustomer, RULES } from './store/customer.js';
+import { pay, METHODS, PAID_BY, isPreview } from './store/payments/index.js';
 import { STORE } from './store/config.js';
 
 const $ = id => document.getElementById(id);
@@ -153,7 +153,8 @@ function open(at = 'order') {
 }
 
 function close() {
-  if (busy || !isOpen) return;
+  if (busy) return false;                    // paying: stay, whatever was pressed
+  if (!isOpen) return;
   isOpen = false;
   bag.classList.remove('open');
   bag.setAttribute('aria-hidden', 'true');
@@ -168,17 +169,6 @@ function close() {
 
 // ---------- Delivery details ----------
 const FIELDS = { name: 'fName', phone: 'fPhone', email: 'fEmail', address: 'fAddr', city: 'fCity', pin: 'fPin', state: 'fState' };
-const digits = v => v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
-const RULES = {
-  name: v => v.trim().length >= 2 || 'Enter your full name.',
-  phone: v => /^[6-9]\d{9}$/.test(digits(v)) || 'Enter a 10-digit mobile number.',
-  email: v => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || 'Check your email address.',
-  address: v => v.trim().length >= 6 || 'Enter your house, street and area.',
-  city: v => v.trim().length >= 2 || 'Enter your city.',
-  pin: v => /^[1-9]\d{5}$/.test(v.trim()) || 'Enter a 6-digit PIN code.',
-  state: v => !!v || 'Choose your state.',
-};
-
 // Remembered for this browser session only, so a reload or a second order doesn't mean typing it all again
 const DETAILS = 'glyce.details.v1';
 try {
@@ -208,10 +198,7 @@ for (const [key, id] of Object.entries(FIELDS)) {
   el.addEventListener('change', () => { check(key, false); remember(); });
 }
 
-function readCustomer() {
-  const v = k => $(FIELDS[k]).value.trim();
-  return { name: v('name'), phone: digits(v('phone')), email: v('email'), address: v('address'), city: v('city'), state: v('state'), pin: v('pin') };
-}
+const readCustomer = () => cleanCustomer(Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, $(id).value])));
 
 function detailsOk() {
   let first = null;
@@ -236,18 +223,19 @@ async function placeOrder() {
   showError('');
   setBusy(true);
   try {
-    // The server prices the order itself: only ids, quantities and the delivery details go out
-    const res = await pay({ items: cart.items(), customer, method: m });
+    // The server prices the order itself. The total goes along so that it can tell if this page is showing an old price.
+    const res = await pay({ items: cart.items(), customer, method: m, total: grandTotal() });
     if (res.status === 'cancelled') { showError('Payment cancelled. You have not been charged.'); return; }
     const paid = res.status === 'paid';
     $('doneTitle').textContent = paid ? 'Payment received' : 'Order placed';
     $('doneMsg').textContent = `Thank you, ${customer.name.split(' ')[0]}. ` +
-      (paid ? 'Your order is paid and on its way to being packed.' : 'You pay ' + total + ' in cash when it arrives.') +
-      (isPreview() ? ' This is a preview, so no order was sent.' : '');
+      (res.unconfirmed ? 'Your payment went through, but the connection dropped before we could confirm it here. Your order is saved, so please don’t pay again. Keep the order number below.'
+        : paid ? 'Your order is paid and on its way to being packed.' : 'You pay ' + total + ' in cash when it arrives.') +
+      (isPreview() ? ' This is a preview, so no order was sent.' : res.test ? ' This was a test: no money has moved and nothing will be sent.' : '');
     const rows = [
       ['Order', res.orderId],
       ['Items', lines.map(l => l.qty + ' × ' + l.product.name + ', ' + l.product.variant).join('\n')],
-      ['Total', total + (paid ? ', paid by ' + METHODS[m].paidBy : ', cash on delivery')],
+      ['Total', total + (paid ? ', paid by ' + (PAID_BY[res.paidBy] || METHODS[m].paidBy) : ', cash on delivery')],
       ['Deliver to', `${customer.name}\n${customer.address}, ${customer.city}, ${customer.state} ${customer.pin}\n+91 ${customer.phone}`],
     ];
     $('receipt').innerHTML = rows.map(() => '<div><dt></dt><dd></dd></div>').join('');

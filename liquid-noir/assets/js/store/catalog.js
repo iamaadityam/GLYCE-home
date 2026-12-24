@@ -1,7 +1,7 @@
 // Products the storefront can sell. Prices are in paise (₹2,099 = 209900), the unit Razorpay uses.
 // compareAt is the original price, shown struck through next to the price the customer pays.
-// These prices are for display only: the server must price every order from its own copy of the catalog,
-// so nobody can change the amount from the browser.
+// The page shows these prices, and the server (api/_lib/shop.mjs) charges them from its own copy of this file, so there is
+// one place to change a price and nobody can change the amount from the browser.
 
 export const PRODUCTS = {
   'edge-2-liquid-noir': {
