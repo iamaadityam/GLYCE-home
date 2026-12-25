@@ -59,6 +59,13 @@ together. With reduced motion turned on, there are no tiles and links work as us
 The thin glass scrollbar from Liquid Noir, also in `glass.js`; its styles are `.sbar` in each page's stylesheet. Only devices
 with a mouse get it. Phones and tablets keep their own, and so does a browser without JavaScript.
 
+## Keeping it smooth
+
+The first time a browser draws a kind of effect (a blur, a gradient, a rounded cut), everything on screen can stop for up to a
+third of a second while the graphics card prepares. So shortly after each page opens, while nothing is moving, `glassReady` in
+`glass.js` shows it small samples of every effect to come, too faint to see. When you add a new kind of effect to a page, add
+a sample of it there.
+
 ## The mousepad picture
 
 `assets/images/liquid-noir-pad.webp`, on the product card, is the print with the pad's rounded corners, glass edge and shadow
@@ -101,4 +108,4 @@ Raise the version numbers with every change, or returning visitors can keep the 
 (`vercel.json` lets browsers reuse it without asking):
 
 - **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`.
-- **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and the three `?v=` numbers in `liquid-noir/index.html`, all the same.
+- **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and every `?v=` number in `liquid-noir/index.html`, all the same.

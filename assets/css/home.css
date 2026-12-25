@@ -49,15 +49,15 @@ ul{list-style:none;margin:0;padding:0}
   padding:max(18px,env(safe-area-inset-top)) var(--pad) 18px;pointer-events:none}
 .hdr>*{pointer-events:auto}
 /* Past the landing the header gets a dark glass backing, so the sections read cleanly under it */
-.hdr::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--hair);opacity:0;transition:opacity .4s ease}
-.hdr.solid::before{opacity:1}
+.hdr::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--hair);opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s}
+.hdr.solid::before{opacity:1;visibility:visible;transition:opacity .4s ease}
 .logo{font:500 15px/1 var(--display);letter-spacing:.5em;margin-right:-.5em;text-decoration:none}
 .hdr nav{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
 .hdr nav a:not(.btn){font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;color:var(--g);transition:color .3s}
 @media (hover:hover){.hdr nav a:not(.btn):hover{color:var(--wh)}}
 .hdr .btn{padding:11px 16px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-/* Over the landing's solid black there is nothing to blur; home.js says when */
-.hdr.bare .btn{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Over the landing's solid black there is nothing to blur; home.js says when. This filter gives the same black for a fraction of the work. */
+.hdr.bare .btn{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 @media (max-width:700px){.hdr nav a:not(.btn){display:none}}
 
 /* ---------- Landing: the text mask ----------
@@ -77,6 +77,7 @@ ul{list-style:none;margin:0;padding:0}
 .cue{position:absolute;left:50%;bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);display:grid;justify-items:center;gap:10px;
   font:500 10px/1 var(--display);letter-spacing:.4em;margin-right:-.4em;text-transform:uppercase;color:var(--g);will-change:opacity}
 .cue i{display:block;width:1px;height:34px;background:linear-gradient(var(--wh),transparent);transform-origin:top;animation:cue 2.2s var(--ease) infinite}
+.js .cue i{animation-delay:-1.32s}   /* it starts full length, and home.js holds it there at first */
 @keyframes cue{0%{transform:scaleY(0);opacity:1}60%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
 .reveal{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(48px,12vh,130px);opacity:0;will-change:transform,opacity;pointer-events:none}
 .reveal .eyebrow{color:rgba(244,244,242,.75)}
@@ -98,7 +99,7 @@ html:not(.js) .view{display:none}
 .lede{max-width:54ch;margin-top:30px;color:var(--g);font-size:clamp(15px,1.3vw,18px)}
 
 .tape{overflow:hidden;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:clamp(18px,2.6vw,30px) 0}
-.tape .run{display:flex;width:max-content;animation:tape 30s linear infinite}   /* home.js sets the speed */
+.tape .run{display:flex;width:max-content;animation:tape 60s linear infinite}   /* home.js sets the speed */
 .tape span{font:300 clamp(26px,4.6vw,66px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;padding-right:.9em}
 .tape span:nth-child(even){color:transparent;-webkit-text-stroke:1px rgba(244,244,242,.45)}
 @keyframes tape{to{transform:translate3d(-50%,0,0)}}
@@ -239,6 +240,7 @@ html:not(.js) .view{display:none}
   .crew.swap[data-on="1"] .member.rv.in:not(:nth-child(1)),.crew.swap[data-on="2"] .member.rv.in:not(:nth-child(2)),.crew.swap[data-on="3"] .member.rv.in:not(:nth-child(3)){transition:none}
   .crew[data-on] .pin i::after{content:"";position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px;border:1px solid var(--wh);border-radius:50%;opacity:0}
   @media (prefers-reduced-motion:no-preference){.crew[data-on="1"] .shot.in .pin:not(:nth-of-type(1)) i::after,.crew[data-on="2"] .shot.in .pin:not(:nth-of-type(2)) i::after,.crew[data-on="3"] .shot.in .pin:not(:nth-of-type(3)) i::after{animation:ping 2.2s var(--ease) infinite}}
+  .crew.away .pin i::after{animation-play-state:paused!important}
   @keyframes ping{0%{transform:scale(.6);opacity:.9}70%,100%{transform:scale(1.7);opacity:0}}
 }
 
@@ -265,11 +267,12 @@ html:not(.js) .view{display:none}
   .sbar:hover b,.sbar.drag b{width:12px;box-shadow:inset 0 0 0 1px #fff,0 0 18px rgba(255,255,255,.35)}
   .sbar.drag{cursor:grabbing}
 }
-/* A picture stays hidden until its tiles cover it */
-.tiled img{visibility:hidden}
+/* A picture stays hidden until its tiles cover it (.under) */
+.tiled:not(.under) img{visibility:hidden}
 /* The product card comes in through them whole: nothing of it shows until they cover it */
-.js .prod.tiled{opacity:1;transform:none;background:none;box-shadow:none;transition:none}
-.prod.tiled>:not(.px){opacity:0}
+.js .prod.tiled{opacity:1;transform:none;transition:none}
+.js .prod.tiled:not(.under){background:none;box-shadow:none}
+.prod.tiled:not(.under)>:not(.px){opacity:0}
 .prod>.px{z-index:2}
 
 /* ---------- Reveals: the same distances, durations and curves as on the product sites ---------- */

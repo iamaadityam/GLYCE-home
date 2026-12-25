@@ -1,5 +1,5 @@
-// The glass the homepage and Liquid Noir share: the tile transition, and the scrollbar. Both pages load this one file,
-// and both still work, without tiles, if it never arrives.
+// The glass the homepage and Liquid Noir share: the tile transition, getting the graphics card ready, and the scrollbar.
+// Both pages load this one file, and both still work, without tiles, if it never arrives.
 
 // ---------- Glass tiles ----------
 // Panes of dark glass over the print fade in, each a moment after another, until they cover something, and later fade out.
@@ -91,24 +91,25 @@ window.glassTiles = (() => {
 
   const run = (box, on, still) => new Promise(done => {
     const b = box._glass, { g, sheet, tiles } = b, last = tiles.reduce((m, t) => Math.max(m, t.at), 0);
-    let t0 = 0, told = false;
+    let ms = 0, prev = 0, told = false;
     const tell = () => { if (told) return; told = true; clearTimeout(b.late); if (!on) drop(box); done(); };
     const whole = () => { g.globalAlpha = 1; g.drawImage(sheet, 0, 0); };
-    cancelAnimationFrame(b.raf); tiles.forEach(t => { t.done = false; });
+    cancelAnimationFrame(b.raf); clearTimeout(b.late); tiles.forEach(t => { t.done = false; });
     if (!on) whole();                        // any still growing are at full size from here
     if (still) { if (on) whole(); return tell(); }
+    // The tiles' own clock: a frame that comes late holds them up for a moment, rather than having them skip ahead
     const frame = now => {
-      if (!t0) t0 = now;
+      ms += prev ? Math.min(64, now - prev) : 0; prev = now;
       for (const t of tiles) {
-        const e = now - t0 - t.at;
+        const e = ms - t.at;
         if (t.done || e <= 0) continue;
         const f = fade(e / FADE), z = .1 * grow(e / GROW), a = on ? f : 1 - f, d = on ? .1 - z : z;
         g.clearRect(t.X, t.Y, t.w, t.h);
         if (a > 0) { g.globalAlpha = a; g.drawImage(sheet, t.X, t.Y, t.w, t.h, t.X + t.w * d / 2, t.Y + t.h * d / 2, t.w * (1 - d), t.h * (1 - d)); }
         t.done = e >= (on ? GROW : FADE);
       }
-      if (now - t0 >= last + FADE) tell();
-      if (now - t0 < last + (on ? GROW : FADE)) b.raf = requestAnimationFrame(frame);
+      if (ms >= last + FADE) tell();
+      if (ms < last + (on ? GROW : FADE)) b.raf = requestAnimationFrame(frame);
     };
     b.raf = requestAnimationFrame(frame);
     // A page in the background gets no frames: finish anyway
@@ -132,6 +133,114 @@ window.glassTiles = (() => {
     return run(box, false, o.still);
   };
   return { cover, lay, clear };
+})();
+
+// ---------- Getting ready ----------
+// The first time a page shows a kind of effect (a gradient, a blur, a tilted picture, a rounded cut, and most mixes of them),
+// the graphics card has to prepare for it, and everything on screen stops meanwhile: from 20 ms to a third of a second each
+// time. It happens on a first visit, and again after a browser or driver update. Left alone, those stops land in the middle of
+// the menu opening or the next section arriving. So each page shows itself samples of what is coming, a few pixels across and
+// too faint to see, while nothing on it is moving; prepared together, they also take far less time than one by one.
+//   await glassReady(['reveal', 'menu'], { print, busy })   resolves once all of these sets have been shown
+// print: a loaded image of the print. busy(): true while something on the page is moving. With it, the samples come one at a time,
+// each short, and only while nothing is moving and the visitor has let the page be for a moment. Without it, a whole set comes
+// together: the quickest way, but one longer stop, for when a page has just opened. The sets are below. When a page gains a new
+// kind of effect, add a sample of it to one of them.
+window.glassReady = (() => {
+  const w = a => `rgba(255,255,255,${a})`, OWN = 'will-change:transform;', TILT = 'transform:rotate(3deg) translate(.3px,.4px);', R = 'border-radius:3px;', E = 'border-radius:4px/2px;', CUT = 'overflow:hidden;' + R, BIG = 'object-fit:none;transform:scale(2.4);';
+  // Gradients of a few colours and of many are prepared separately, as are flat boxes, evenly rounded ones and unevenly rounded ones
+  // (E: any radius in per cent, on anything that isn't square), and whatever is inside a rounded cut
+  const few = `linear-gradient(120deg,${w(.5)},${w(.1)} 40%,transparent)`, many = `linear-gradient(120deg,${w(.5)},${w(.3)} 20%,${w(.1)} 40%,${w(.2)} 60%,${w(.1)} 80%,transparent)`;
+  const round = `radial-gradient(circle,${w(.3)},transparent)`;
+  // A small picture that isn't a photograph: those are kept, and drawn, another way
+  const dot = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 9; g.fillStyle = w(.1); g.fillRect(2, 2, 4, 4); return c.toDataURL(); };
+  const sets = pic => {
+    const box = (css, inner = '') => `<i style="display:block;position:relative;float:left;margin:1px;width:22px;height:20px;${css}">${inner}</i>`, cut = inner => box(CUT, inner);
+    const img = (css = '') => `<img src="${pic}" alt="" decoding="sync" style="display:block;width:20px;height:20px;max-width:none;object-fit:cover;${css}">`;
+    const bg = (g, css = '') => box(`background:${g};${css}`), shadow = (s, css = R) => box(`${css}box-shadow:${s}`);
+    // A drawing with curves in it has the whole layer it is on drawn the smoother, slower way, which is prepared for separately
+    const curves = '<svg width="20" height="20" viewBox="0 0 68 68" style="float:left"><path d="M1.5 1.5l65 65M66.5 1.5l-65 65" stroke="#fff" stroke-width="3"/></svg><svg width="20" height="20" style="float:left"><path d="M2 2C9 1 9 18 18 18S4 9 2 2" fill="#fff"/></svg>';
+    const line = `<b style="position:absolute;left:0;top:9px;width:20px;height:2px;background:#fff;box-shadow:0 0 16px 3px ${w(.7)},0 0 60px 12px ${w(.2)}"></b>`;
+    const grey = 'filter:grayscale(1) contrast(1.15) brightness(.9);';
+    // Things painted: one layer each
+    const sheet = inner => `<div style="float:left;width:300px;min-height:48px;overflow:hidden;${OWN}">${inner}</div>`;
+    // Layers put together on the screen: --u is a size that fills a layer's tile exactly, which is handled apart from one that doesn't
+    const lay = (css, inner = '', u = 0) => `<div style="position:absolute;left:0;top:0;width:${u ? 'var(--u)' : '30px'};height:${u ? 'var(--u)' : '20px'};${css}">${inner}</div>`;
+    const at = (css, inner) => `<div style="position:relative;float:left;width:32px;height:44px;${css}">${inner}</div>`;
+    const own = (css, inner = 'Ab', u) => lay(OWN + css, inner, u);
+    const turned = at('', own(TILT)) + at('', own(TILT, 'Ab', 1)) + at('', own(TILT + 'opacity:.5;')) + at('', own(TILT + 'opacity:.5;', 'Ab', 1)) + at('', own('opacity:.5;')) + at('', own('opacity:.5;', 'Ab', 1));
+    const tiles = '<div class="tiles" style="float:left;width:90px;height:44px;position:relative"></div>', over = f => `-webkit-backdrop-filter:${f};backdrop-filter:${f};`;
+    const blur = at('', own('') + lay(over('blur(14px)') + 'background:rgba(0,0,0,.6);')) + at('', img() + lay(over('blur(14px)') + 'background:rgba(0,0,0,.6);'));
+    const full = css => img('width:22px;' + css), oval = inner => box('overflow:hidden;' + E, inner);
+    // The glow and shadow round something large, which are worked out another way than round something small
+    const big = (css, inner = '') => `<div style="position:absolute;left:20px;top:20px;width:260px;height:200px;border-radius:3%;${OWN}${css}">${inner}</div>`;
+    const grain = `<i style="position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:url(${dot()}) 0 0/9px 9px,${few}"></i>`;
+    // The scrollbar's print as it widens under the pointer, where one copy of it ends and the next begins. (Backgrounds, unlike
+    // these pictures, are decoded in their own time: they belong at the start of a set that stays a while.)
+    const bar = bg(`url(${pic}) center -310px/320px auto repeat-y`, 'border-radius:1px;') + box('overflow:hidden;border-radius:1px;', `<i style="position:absolute;top:0;right:0;bottom:0;left:0;background:url(${pic}) center -310px/320px auto repeat-y"></i>`);
+    const outline = 'color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.4);';
+    return {
+      // The homepage's sections: the header's blur, the outlined words, and the product card with its tiles and its tilted pad
+      sections: sheet(bar + box(outline, 'Ab') + box('transform:translate(.3px,.4px);', img()) + bg(few) + bg(few, R) + cut(bg(few)) + shadow(`inset 0 0 0 1px ${w(.14)}`, '')) + blur + turned + at(CUT, own(TILT)) + at('', own(TILT + 'background:#fff;', '')) + at(CUT, own(TILT + 'background:#fff;', '')) + tiles,
+      // Its team: the photo and its lines, the sheet that dims it, and the names cut from the print
+      team: sheet(box('', img()) + box('transform:translate(.3px,.4px);', img()) + bg(round) + bg(round, R) + shadow('0 0 0 1px rgba(0,0,0,.7),0 0 0 5px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.75)', 'border-radius:50%;background:#fff;') + cut(bg('#fff', R)) + bg('#fff', '-webkit-clip-path:inset(0 0 40% 40%);clip-path:inset(0 0 40% 40%);')
+          + box(`font-weight:800;${outline}background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url(${pic}) 50% 50%/340% auto no-repeat,#2c2c2c;background-blend-mode:normal,screen;-webkit-background-clip:text;background-clip:text;`, 'Ab'))
+        + sheet(curves + cut(bg('#fff')))
+        + at('', lay(TILT, img(OWN))) + at('', lay('', img(OWN + 'opacity:.5;'))) + at(CUT, own(TILT + `background:${round};`, '')) + at('overflow:hidden;opacity:.5;', own('', `<i style="display:block;height:20px;background:${round}"></i>`)),
+      // Liquid Noir's reveal, the header's blur over it, and the layers after it
+      reveal: sheet(bg(many) + bg(round) + bg(few, R) + bg(many, R) + cut(bg(many, R)) + cut(bg(many)) + box('', img(grey)) + cut(img(grey)) + box('', img(R)) + cut(line + 'Gg') + box('text-shadow:0 2px 30px rgba(0,0,0,.6)', 'Gg') + cut(full()) + cut(full(grey))
+          + shadow(`0 0 14px 2px ${w(.5)},0 0 60px 8px ${w(.2)}`) + shadow('0 60px 120px rgba(0,0,0,.8)') + shadow(`inset 0 0 0 1px ${w(.3)}`) + shadow(`0 0 40px ${w(.05)}`) + cut(img()) + cut(bg(few, R)) + cut(bg(few))
+          // (the print larger than it is, as when a jump lands among the layers)
+          + box('', img(R + BIG)) + cut(img(BIG))
+          // (the line of light, at some of the widths it grows through)
+          + [.03, .08, .2, .5].map(x => box('margin:0 6px;transform:scaleX(' + x + ')', line)).join(''))
+        + sheet(oval(full(grey)) + oval(full()) + oval(bg(many)) + oval(bg('#fff')) + bg(many, E) + shadow('0 60px 120px rgba(0,0,0,.8)', E) + shadow(`0 0 40px ${w(.25)}`, E) + shadow(`inset 0 0 0 1px ${w(.3)}`, E) + [.5, 1, 2, 6].map(n => shadow(`0 0 ${n}px ${w(.5)}`, E)).join(''))
+        + turned + at(CUT, own(TILT)) + at(CUT, own(TILT, 'Ab', 1)) + blur + at('', own('') + lay(over('brightness(0)'))) + at('', lay(TILT + 'opacity:.5;', own('') + own('left:4px;')))
+        + big(`background:${many};box-shadow:0 60px 120px rgba(0,0,0,.8)`) + big(`box-shadow:0 0 40px ${w(.25)}`)
+        + [.05, .3, 1].map(x => big(`height:2px;border-radius:2px;transform:scaleX(${x});background:${many};box-shadow:0 0 14px 2px ${w(.55)},0 0 60px 8px ${w(.18)}`)).join('')
+        + big(`overflow:hidden;box-shadow:0 0 40px ${w(.05)}`, grain) + big(`overflow:hidden;box-shadow:inset 0 0 0 1px ${w(.2)},0 40px 60px rgba(0,0,0,.6)`, img('width:100%;height:100%')),
+      // The product and its pictures, and the tiles that change them
+      product: sheet(bar + bg(few) + box('', img('-webkit-clip-path:inset(0 round 3px);clip-path:inset(0 round 3px)')) + shadow('0 30px 70px rgba(0,0,0,.7)'))
+        + sheet(curves + bg(few))
+        + at(CUT + OWN + 'transform:perspective(300px) rotateX(20deg);', own(TILT) + own(TILT + 'left:12px;background:#fff;', '')) + at(CUT, own(TILT + 'background:#fff;', '')) + at('', own(TILT + 'background:#fff;', ''))
+        + at('', lay(TILT + 'opacity:.5;', at(CUT, own(TILT) + own(TILT + 'left:5px;')))) + tiles,
+      // The menu: its panes, its links folding in, and the pictures that run past in them
+      menu: sheet(curves + bg(few) + bg(many) + shadow(`inset 0 0 22px ${w(.1)},inset 1px 1px 0 ${w(.3)}`) + cut('Gg') + 'Ab' + cut(bg(few, R)) + box('transform:translate(.3px,.4px);', img(R)))
+        + at('', lay(TILT, img(OWN))) + at(CUT, lay(TILT, img(OWN))) + at('', lay(TILT, img(OWN + 'opacity:.5;'))),
+      // The checkout: the same panes, the pads on their lit stage (the ones behind are dimmed), and its rows
+      order: sheet(curves + bg(round, R) + cut(bg(round)) + cut(line) + box('', img(R + `box-shadow:inset 0 0 0 1px ${w(.35)},0 40px 60px rgba(0,0,0,.75)`)) + bg(`url(${pic}) center/60px`))
+        + sheet(bg(round, R) + cut(bg(round)) + cut(img()) + box('', img('width:14px;height:14px')) + bg(`url(${pic}) center 0/9px auto repeat-y`))
+        + at('', own(TILT + 'filter:brightness(.7);', img())) + at('', own(TILT + 'filter:brightness(.7);', img(), 1)) + at(CUT, own(TILT + 'filter:brightness(.7);', img())) + at(CUT, own(TILT + 'opacity:.5;', img())) + at('', own(TILT, img(R)))
+    };
+  };
+  // Whatever the visitor sets going has settled this long after they last did something, or moved the mouse over something
+  const REST = 1500, STILL = 1000;
+  let last = -REST, stirred = -REST;
+  ['scroll', 'wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { last = performance.now(); }, { passive: true, capture: true }));
+  addEventListener('pointermove', () => { stirred = performance.now(); }, { passive: true, capture: true });
+  const pause = ms => new Promise(r => setTimeout(r, ms)), frames = n => new Promise(r => { const f = () => { if (n-- > 0) requestAnimationFrame(f); else r(); }; f(); });
+  return async (names, { print, busy }) => {
+    try { await print.decode(); } catch (e) { /* no picture, or an old browser: the rest is still worth having */ }
+    await frames(2);                       // the page itself comes first
+    if (!busy && performance.now() - last < REST) busy = () => false;   // the visitor was quicker: one at a time after all
+    const all = sets(print.src);
+    for (const name of names) {
+      const b = document.createElement('div'); b.setAttribute('aria-hidden', 'true'); b.inert = true;
+      b.style.cssText = `--u:${64 / (window.devicePixelRatio || 1)}px;position:fixed;left:0;top:0;width:300px;height:300px;overflow:hidden;opacity:.001;will-change:opacity;pointer-events:none;z-index:99;contain:strict;font:300 9px/1 Oxanium,sans-serif;color:#fff`;
+      b.innerHTML = all[name];
+      const show = el => { el.style.visibility = ''; if (el.className === 'tiles') glassTiles.cover(el, { cols: 3, print }).then(() => glassTiles.clear(el)); };
+      const parts = [...b.children];
+      if (busy) for (const el of parts) el.style.visibility = 'hidden';
+      else { document.body.append(b); parts.forEach(show); await frames(10); }
+      if (busy) for (const el of parts) {
+        for (let now; now = performance.now(), document.hidden || busy() || now - last < REST || now - stirred < STILL;) { b.remove(); await pause(100); }
+        if (!b.isConnected) document.body.append(b);
+        show(el); await frames(el.className === 'tiles' ? 18 : 3);
+      }
+      await frames(3);
+      b.remove();
+    }
+  };
 })();
 
 // ---------- Glass scrollbar ----------

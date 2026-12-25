@@ -49,11 +49,16 @@ function renderOrder() {
   }
 }
 
-// The stage shows one pad per unit ordered, stacked, up to three; past that a count says how many
+// The stage shows one pad per unit ordered, stacked, up to three; past that a count says how many. The pads already there stay.
+// The front one drops in when the quantity changes: by itself when it is a different pad, otherwise by being put back in its place.
+let staged = 0;
 function renderStage() {
-  const l = cart.lines()[0], n = l ? l.qty : 0, shown = Math.min(n, 3);
-  $('oPads').innerHTML = l ? Array.from({ length: shown }, (_, k) =>
-    `<img src="${l.product.image}" alt="" style="--k:${shown - 1 - k}">`).join('') : '';
+  const l = cart.lines()[0], n = l ? l.qty : 0, shown = Math.min(n, 3), pads = $('oPads'), front = pads.lastElementChild;
+  while (pads.children.length > shown) pads.lastElementChild.remove();
+  while (pads.children.length < shown) { const pad = document.createElement('img'); pad.src = l.product.image; pad.alt = ''; pads.append(pad); }
+  [...pads.children].forEach((pad, i) => pad.style.setProperty('--k', shown - 1 - i));
+  if (front && front === pads.lastElementChild && n !== staged) pads.append(front);
+  staged = n;
   $('oQty').textContent = n > 1 ? '× ' + n : '';
   $('sItem').innerHTML = l ? `<img src="${l.product.image}" alt=""><span><strong></strong><small></small></span><b></b>` : '';
   if (l) {
@@ -81,13 +86,17 @@ function renderCta() {
   next.innerHTML = step === 'order' || step === 'details' ? 'Continue'
     : METHODS[method()] && !METHODS[method()].online ? 'Place order<span class="ctap">&nbsp;· ' + formatMoney(grandTotal()) + '</span>'
     : 'Pay ' + formatMoney(grandTotal());
-  // Back slides in beside Continue on the delivery and payment steps (styles key off data-step); inert keeps it out of
-  // reach while it is folded away
-  // (the attribute, not the property, so the styles see it in browsers without inert too)
+  bag.querySelectorAll('.ptile').forEach(t => t.classList.toggle('sel', t.querySelector('input').checked));
+}
+
+// Beside the steps: Back slides in next to Continue on the delivery and payment steps, and the summary opens to show what is being
+// bought on every step but the first (.shut).
+function renderSide() {
+  // inert keeps Back out of reach while it is folded away (the attribute, so the styles see it in browsers without inert too)
   const away = step !== 'details' && step !== 'pay';
   back.toggleAttribute('inert', away);
   back.tabIndex = away ? -1 : 0;
-  bag.querySelectorAll('.ptile').forEach(t => t.classList.toggle('sel', t.querySelector('input').checked));
+  bag.classList.toggle('shut', step === 'order');
 }
 
 function renderShipTo() {
@@ -126,6 +135,9 @@ async function show(s) {
   el.classList.add('on');
   bag.classList.remove('swap');
   renderCta();
+  // These change size as they move, so they start once the new step, the heavier work, has been drawn
+  if (!isOpen) renderSide();
+  else requestAnimationFrame(() => requestAnimationFrame(() => { if (my === swap) renderSide(); }));
 }
 
 function showError(msg) { err.textContent = msg; err.hidden = !msg; }
@@ -138,6 +150,7 @@ function sizeSheet() { const w = bag.clientWidth, h = bag.clientHeight; bag.styl
 addEventListener('resize', () => { if (isOpen) sizeSheet(); });
 
 function open(at = 'order') {
+  init();
   if (isOpen) { show(at); return; }
   isOpen = true;
   bag.classList.remove('rest');
@@ -160,7 +173,7 @@ function close() {
   bag.setAttribute('aria-hidden', 'true');
   // Once it has folded away, nothing in it moves until it is opened again
   setTimeout(() => { if (!isOpen) bag.classList.add('rest'); }, 1000);
-  bag.style.removeProperty('--kb');
+  lift(0);
   if (window.glyceOverlay) window.glyceOverlay.close();
   // After an order, the next Buy now starts a fresh one
   if (step === 'done') setTimeout(() => { if (!isOpen) show('order'); }, 700);
@@ -243,8 +256,8 @@ async function placeOrder() {
       d.querySelector('dt').textContent = rows[i][0];
       const dd = d.querySelector('dd'); dd.textContent = rows[i][1]; dd.style.whiteSpace = 'pre-line';
     });
-    cart.clear();
-    show('done');
+    try { await show('done'); } catch { /* the order is placed, whatever happens to the page */ }
+    cart.clear();                            // only now, or the summary would show an empty order on its way out
     $('doneClose').focus({ preventScroll: true });
   } catch (x) {
     showError(x.message || 'Something went wrong. You have not been charged.');
@@ -290,14 +303,17 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen) cl
 
 // On-screen keyboard: the sheet is fixed to the layout viewport, which the keyboard doesn't shrink (iOS Safari, Chrome
 // on Android). Lift the sheet's bottom edge above the keyboard so the field being typed in and the summary bar stay visible.
-const vv = window.visualViewport;
+const vv = window.visualViewport, sheet = bag.querySelector('.bwrap');
+let lifted = 0, measuring = false;
+function lift(by) { if (by !== lifted) { lifted = by; sheet.style.bottom = by ? by + 'px' : ''; } }
 if (vv) {
   const kb = () => {
+    measuring = false;
     if (!isOpen || vv.scale > 1.05) return;
-    const covered = bag.getBoundingClientRect().bottom - (vv.offsetTop + vv.height);
-    bag.style.setProperty('--kb', Math.max(0, Math.round(covered)) + 'px');
+    lift(Math.max(0, Math.round(bag.getBoundingClientRect().bottom - (vv.offsetTop + vv.height))));
   };
-  vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
+  const soon = () => { if (!measuring) { measuring = true; requestAnimationFrame(kb); } };
+  vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon);
 }
 bag.addEventListener('focusin', e => {
   if (!e.target.matches('input:not([type=radio]),textarea,select') || !matchMedia('(pointer:coarse)').matches) return;
@@ -305,6 +321,7 @@ bag.addEventListener('focusin', e => {
 });
 
 cart.subscribe(() => { renderOrder(); renderSummary(); });
-renderOrder();
-renderSummary();
-show('order');
+// Filled in ready for the first Buy now, but not while the tiles this page opened under are still clearing
+let filled = false;
+function init() { if (filled) return; filled = true; renderOrder(); renderSummary(); show('order'); }
+(window.glyceArrived || Promise.resolve()).then(init);

@@ -19,6 +19,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().the
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 if (!location.hash) scrollTo(0, 0);
 
+let busy = false;                    // while a link's tiles are over the screen
+let taping = false;                  // while the tape of words runs past
+let calm = still || !window.glassReady;   // once the graphics card is ready for the page (at the end); the line under Scroll holds still until then
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
 // Smooth scrolling for mouse wheels and trackpads, as on the product sites: each wheel step moves a target and the page
 // eases toward it every frame. Touch keeps its native momentum; reduced motion keeps plain scrolling. Anything else that
 // moves the page (scrollbar drag, keys, links) takes over at once.
@@ -55,7 +60,10 @@ else html.classList.add('nobar');       // glass.js never came: the browser's ow
 // word cut out of it over the print. In one visitor's Brave the print or the sheet went missing: black letters, or the
 // print everywhere before any scrolling.)
 let settle = () => {};             // puts the landing straight to where the page is, without easing there
-const intro = $('.intro'), stage = $('.stage'), view = $('.view'), g = view && view.getContext && view.getContext('2d', { alpha: false });
+let landed = () => true;           // whether the landing has faded in and, unless it was scrolled past, finished its rehearsal
+const intro = $('.intro'), stage = $('.stage'), view = $('.view'), own = view && view.getContext && view.getContext('2d', { alpha: false });
+let g = own;                       // what the landing is being painted on: the canvas on show, or the rehearsal's
+
 if (intro && g) {
   const reveal = $('.reveal'), img = $('.art img'), fades = [...stage.querySelectorAll('.hud,.cue')];
   const ZOOM = .72;                   // share of the track spent zooming; the rest holds on the print with its line
@@ -275,25 +283,56 @@ if (intro && g) {
   const was = {}, put = (k, v, f) => { if (was[k] !== v) { was[k] = v; f(v); } };
   const cueLine = $('.cue i');
   const bare = on => { if (hdrEl) put('bare', on, v => hdrEl.classList.toggle('bare', v)); };
-  const render = () => {
-    const p = cur || 0, z = clamp(p / ZOOM);
+  // What the landing looks like at a point p of the scroll
+  const pose = p => {
+    const z = clamp(p / ZOOM);
     // A gentle ease in and out: it eases off at both ends but never stops, so the first bit of scrolling already moves the word
     const e = z + (z * z * (3 - 2 * z) - z) * .5;
     // Exponential zoom, paced so the print appears at an even rate; the black fades away at the very end
     const s = Math.pow(S, zoomAt(e)), black = 1 - clamp((z - .86) / .14);
     const rv = clamp((p - ZOOM - .03) / .14), re = 1 - Math.pow(1 - rv, 3);
+    return { z, s, black, re, draw: () => paint(s, 1 + .1 * e, black, 1 - clamp(z * 2.5), .45 * re) };
+  };
+  const render = () => {
+    const p = cur || 0, { z, s, black, re, draw } = pose(p);
     const t0 = performance.now();
-    paint(s, 1 + .1 * e, black, 1 - clamp(z * 2.5), .45 * re);
+    draw();
     took = took * .9 + (performance.now() - t0) * .1;
     const f = 1 - clamp(z * 6);
     put('f', f, v => fades.forEach(el => { el.style.opacity = v; }));
-    if (cueLine) put('cue', f > 0, v => { cueLine.style.animationPlayState = v ? '' : 'paused'; });
-    put('re', re.toFixed(3), v => { reveal.style.opacity = v; });
-    put('ry', ((1 - re) * 30).toFixed(1), v => { reveal.style.transform = `translate3d(0,${v}px,0)`; });
+    if (cueLine) put('cue', f > 0 && calm, v => { cueLine.style.animationPlayState = v ? '' : 'paused'; });
+    put('re', rehearsing ? .001 : re.toFixed(3), v => { reveal.style.opacity = v; });
+    put('ry', (rehearsing ? nudge : (1 - re) * 30).toFixed(1), v => { reveal.style.transform = `translate3d(0,${v}px,0)`; });
     // Blurring solid black shows nothing, so the header button's blur rests until the word reaches it. With reduced motion
     // the landing scrolls away with the page instead of staying put, so the blur stays on.
-    bare(!still && black >= 1 && wordBox(s)[1] > (headH + 4) * dpr);
+    bare(!rehearsing && !still && black >= 1 && wordBox(s)[1] > (headH + 4) * dpr);
     if (dbg) dbg.textContent = `landing 3, solid canvas \u00b7 ${navigator.brave ? 'Brave' : 'browser'}\nscreen ${W}\u00d7${H} @${dpr} \u00b7 full zoom ${S.toFixed(2)} \u00b7 print ${print ? img.naturalWidth + 'px' : 'not loaded'}\nscroll ${p.toFixed(3)} \u00b7 zoom ${s.toFixed(3)} \u00b7 black ${black.toFixed(2)} \u00b7 ${took.toFixed(1)} ms`;
+  };
+
+  // The first time a page draws a kind of effect, the graphics card has to prepare for it, and everything waits, for a tenth of
+  // a second or more. So once the print has faded in, the zoom plays through once on a second canvas, a frame a step, with the
+  // closing line and the header button's blur, all too faint to see. The first scroll ends it.
+  // It starts from the end, where most of what is new to the card comes in, and picks up where it left off when the page is next at
+  // rest before that point.
+  const STEPS = 50;
+  let rehearsing = false, left = still ? -1 : STEPS, nudge = 0, spare = null, moved = -1e4;
+  const rehearse = () => {
+    rehearsing = true;
+    if (!spare) { spare = view.cloneNode(false); spare.style.opacity = .001; }
+    const c = spare, x = c.getContext('2d', { alpha: false }), from = target;
+    if (c.width !== view.width || c.height !== view.height) { c.width = view.width; c.height = view.height; }
+    view.after(c);
+    let n = 0;
+    const next = () => {
+      if (busy || target !== from || left < 0 || c.width !== view.width || c.height !== view.height) {
+        rehearsing = false; nudge = 0; c.remove(); if (left < 0) spare = null; whole = true; render(); return;
+      }
+      g = x; whole = true; pose(left-- / STEPS).draw(); g = own; whole = true;
+      // The closing line is drawn where it will come to rest, so it is sharp there, then moved a little, as when it slides in
+      if (++n === 8) { nudge = .4; render(); }
+      requestAnimationFrame(next);
+    };
+    next(); render();
   };
 
   // One loop while the landing is on screen: every frame while the zoom is catching up with the scroll or the print is
@@ -308,11 +347,12 @@ if (intro && g) {
     if (moving) {
       cur += (target - cur) * (1 - Math.pow(1 - RATE, (zoomed ? Math.min(64, now - zoomed) : 16.7) / 16.7));
       if (Math.abs(target - cur) < .0003) cur = target;
-      zoomed = now;
+      zoomed = moved = now;
     } else zoomed = 0;
     if (print && fade < FADE) { fade = still ? FADE : Math.min(FADE, fade + dt / 1000); moving = true; }
     if (!still) drift += dt / 1000;
     if (moving || (!still && now - painted > 30)) { painted = now; render(); }
+    if (left >= 0 && !rehearsing && !moving && !busy && print && target < ZOOM * .86 && now - moved > 1000) rehearse();
     if (moving) raf = requestAnimationFrame(tick);
     else if (!still) timer = setTimeout(wake, Math.max(0, painted + 26 - performance.now()));
     else last = 0;
@@ -329,6 +369,7 @@ if (intro && g) {
   if (img && !print) img.addEventListener('load', () => { load(); wake(); }, { once: true });
 
   settle = () => { cur = null; onScroll(); };
+  landed = () => !shown || (fade >= FADE && !rehearsing && (left < 0 || target > 0));
   addEventListener('scroll', onScroll, { passive: true });
   // Redraw for a new screen size straight away (before the next paint), so the picture is never shown stretched or short
   let lw = W, lh = H;
@@ -360,7 +401,7 @@ if (run && !still) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(speed);
   let st = 0; addEventListener('resize', () => { clearTimeout(st); st = setTimeout(speed, 150); });
   // It only runs while it can be seen
-  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { run.style.animationPlayState = en.isIntersecting ? '' : 'paused'; }, { rootMargin: '200px 0px' }).observe(run.parentElement);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { taping = en.isIntersecting; run.style.animationPlayState = taping ? '' : 'paused'; }, { rootMargin: '200px 0px' }).observe(run.parentElement);
 }
 
 // ---------- Glass tiles: the pixel transition from the Liquid Noir site (liquid-noir/assets/js/glass.js) ----------
@@ -368,7 +409,8 @@ const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcur
 const glassTiles = window.glassTiles || { cover: async () => {}, clear: async () => {} };
 const print = $('.art img');         // the landing's copy of the print, loaded first thing
 const cover = async (box, cols, sync) => {
-  try { await print.decode(); } catch (e) { /* no picture, or an old browser: plain dark glass, then */ }
+  // (still downloading, on a slow connection? A moment, then plain dark glass)
+  if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]);
   return glassTiles.cover(box, { cols, sync, print, lite });
 };
 
@@ -377,9 +419,16 @@ const cover = async (box, cols, sync) => {
 if (!still) {
   const wall = document.createElement('div'); wall.className = 'px wall'; wall.setAttribute('aria-hidden', 'true');
   document.body.append(wall);
-  let busy = false, late = 0;
+  let late = 0;
   const cols = () => innerWidth < 700 || lite ? 10 : 15;
   const clear = async () => { clearTimeout(late); await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
+  const frames = n => new Promise(r => { const f = () => { if (n-- > 0) requestAnimationFrame(f); else r(); }; f(); });
+  // Liquid Noir's page and what it needs to open start loading as the tiles come in, so that they needn't stay long
+  const ahead = async url => {
+    const get = u => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); };
+    get(url + 'assets/images/top.jpg');
+    try { for (const m of (await (await fetch(url)).text()).matchAll(/(?:href|src)="(assets\/(?:css|js)\/[^"]+)"/g)) get(url + m[1]); } catch (e) { /* they load when it opens, then */ }
+  };
   document.addEventListener('click', async e => {
     const a = e.target.closest && e.target.closest('a[href^="#"]:not(.skip),a[href="/liquid-noir/"]');
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -389,7 +438,7 @@ if (!still) {
     e.preventDefault();
     if (busy) return;
     busy = true; wall.style.pointerEvents = 'auto';
-    if (!to) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l); }
+    if (!to) ahead(a.href);
     const n = cols(); await cover(wall, n, true);
     if (to) {
       // As following the link does (address, keyboard focus), but at once
@@ -397,7 +446,7 @@ if (!still) {
       if (location.hash !== a.hash) location.hash = a.hash;
       to.scrollIntoView(); settle();
       html.style.scrollBehavior = '';
-      requestAnimationFrame(() => requestAnimationFrame(clear));
+      frames(4).then(clear);           // once what is under them has been drawn, and a picture there has put its own tiles up
     } else {
       try { sessionStorage.setItem('glyce.tiles', JSON.stringify([Date.now(), n])); } catch (err) { /* it opens without the tiles */ }
       location.href = a.href;
@@ -405,7 +454,7 @@ if (!still) {
     }
   });
   // Back from Liquid Noir to this page as it was left, under its tiles
-  addEventListener('pageshow', e => { if (e.persisted && busy) clear(); });
+  addEventListener('pageshow', e => { if (e.persisted && busy) { clearTimeout(late); frames(2).then(clear); } });
 }
 
 // The product card and the team photo come in through the tiles: they fill its place as it arrives, wait until it is well
@@ -418,13 +467,17 @@ const picture = (box, img) => {
     if (box.getBoundingClientRect().bottom > 0) {
       // 12 tiles across the picture (8 on slower devices), and as many more of that size as the card beside it takes
       await cover(host, Math.round((lite ? 8 : 12) * box.clientWidth / img.closest('.pimg,.shot').clientWidth));
-      await new Promise(go => {
+      await Promise.all([new Promise(go => {
         const io = new IntersectionObserver(es => { if (es.some(e => e.intersectionRatio >= .4)) go(); }, { threshold: [.4, .5] });
         io.observe(box); setTimeout(() => { io.disconnect(); go(); }, 900);
-      });
-      try { await img.decode(); } catch (e) { /* no picture, or an old browser: carry on */ }
+      }), (async () => {
+        // The last tiles have grown to full size by then. What is under them is drawn now, so it is ready when they leave.
+        await pause(80);
+        try { await img.decode(); } catch (e) { /* no picture, or an old browser: carry on */ }
+        box.classList.add('under');
+      })()]);
     }
-    box.classList.remove('tiled');
+    box.classList.remove('tiled', 'under');
     await glassTiles.clear(host); host.remove();
   };
 };
@@ -453,6 +506,8 @@ if (crew) {
     el.setAttribute('aria-label', [...cards[i].querySelector('.name').childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' ')); el.setAttribute('aria-pressed', +crew.dataset.on === i + 1);
   });
   pick(3);                           // the founder, to start with
+  // The rings round the others' dots only pulse while they can be seen
+  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => crew.classList.toggle('away', !en.isIntersecting)).observe($('.shot'));
   fit(); if (narrow.addEventListener) narrow.addEventListener('change', fit); else narrow.addListener(fit);
 }
 
@@ -504,4 +559,10 @@ else {
   if (legal && fc && fc._rv) { legal._seen = true; legal.style.setProperty('--d', '.28s'); fc._rv.push(legal); }
   rvs.filter(el => !el._seen).forEach(el => watch(el, [el]));
 }
+
+// Get the graphics card ready for what is further down (glass.js): the page's own sections straight away, while the landing fades in,
+// and after the landing's rehearsal Liquid Noir's opening, menu and checkout, which it shares
+if (window.glassReady && !still) glassReady(['sections', 'team'], { print, busy: () => busy || taping })
+  .then(() => glassReady(['reveal', 'menu', 'order', 'product'], { print, busy: () => busy || taping || !landed() })).then(() => { calm = true; });
+setTimeout(() => { calm = true; }, 6000);
 })();

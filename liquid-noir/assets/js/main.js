@@ -1,14 +1,16 @@
 {
 const $=id=>document.getElementById(id);
 // Install and offline support (sw.js sits next to index.html, so this works at a domain root or under a sub-path).
-// Registered once the page has loaded and gone quiet, so it never competes with the first paint or the first scroll;
-// skipped on file:// pages.
+// Registered a few seconds after the page has loaded, once it has gone quiet: it fetches some twenty files, and must never compete
+// with the first paint or the first scroll. Skipped on file:// pages.
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
   const reg=()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})};
-  'requestIdleCallback' in window?requestIdleCallback(reg,{timeout:8000}):setTimeout(reg,4000)},{once:true});
+  setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(reg,{timeout:8000}):reg(),4000)},{once:true});
 const msgs=['GLYCE EDGE 2.0 IS HERE','LIQUID NOIR','CASH ON DELIVERY ACROSS INDIA'];
 // Repeated so each of the two copies is wider than any screen, which keeps the loop seamless
 const t=[...msgs,...msgs,...msgs].map(m=>'<span>'+m+'</span><span>↓</span>').join('');$('tick').innerHTML=t;$('tick2').innerHTML=t;
+// It holds still until the graphics card is ready for the page (below), which would have it move in jerks
+const ticker=document.querySelector('.ticker'),tickerGo=()=>ticker.classList.remove('wait');if(window.glassReady){ticker.classList.add('wait');setTimeout(tickerGo,8000)}
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // The screen height with the browser's bars shown (100svh). Unlike innerHeight it doesn't change as a phone's URL bar
 // slides in and out mid-scroll, so scroll-driven scenes don't lurch when it does.
@@ -102,12 +104,14 @@ const magnets=[];
 // Glass tile transition (glass.js): over the screen for links, in step with the menu's stairs; over the gallery's picture
 // when it changes, in random order.
 const glassTiles=window.glassTiles||{cover:async()=>{},clear:async()=>{}},print=new Image();print.src='assets/images/top.jpg';
-const cover=async(box,cols,sync)=>{try{await print.decode()}catch(e){}return glassTiles.cover(box,{cols,sync,print,lite,still})};
+// (still downloading, on a slow connection? A moment, then plain dark glass)
+const cover=async(box,cols,sync)=>{if(print.decode)await Promise.race([print.decode().catch(()=>{}),new Promise(r=>setTimeout(r,400))]);return glassTiles.cover(box,{cols,sync,print,lite,still})};
 let going=false;
 // The screen's tiles leave, once what is under them has been drawn
+let arrived;window.glyceArrived=new Promise(r=>arrived=r);   // the homepage's tiles, if it opened under them, have gone (checkout.js waits for that)
 async function uncover(){const pxc=$('pxc');
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));menu.classList.remove('instant');
-  await glassTiles.clear(pxc,{sync:true,still});pxc.style.pointerEvents='none';going=false}
+  await glassTiles.clear(pxc,{sync:true,still});pxc.style.pointerEvents='none';going=false;arrived()}
 async function go(hash){
   const t=document.querySelector(hash);if(!t||going)return;going=true;
   const pxc=$('pxc'),fromMenu=menu.classList.contains('open');pxc.style.pointerEvents='auto';
@@ -116,16 +120,18 @@ async function go(hash){
   'scrollBehavior' in document.documentElement.style?t.scrollIntoView({behavior:'instant'}):t.scrollIntoView();
   await uncover();
 }
-const links=[['Buy now','#buy','Edge 2.0 in Liquid Noir, ₹2,099','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Frosted glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, warranty, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
+const links=[['Buy now','#buy','Edge 2.0 in Liquid Noir, ₹2,499','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, warranty, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
 const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" alt="">').join('');
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
 const menu=$('menu'),mBtn=$('menuBtn');
 // Opened from the homepage, under its tiles (index.html): clear them
-if($('pxc')._shown){clearTimeout($('pxc')._late);going=true;$('pxc')._shown.then(uncover)}
+if($('pxc')._shown){clearTimeout($('pxc')._late);going=true;$('pxc')._shown.then(uncover)}else arrived();
 // The menu and the bag are modal. While one is open the page behind can't scroll (overflow on the root, plus a touchmove
 // guard for older iOS, which ignores that for touch), nothing behind can be reached by Tab or a screen reader (inert), and
 // the system Back gesture closes the overlay instead of leaving the site or the installed app. checkout.js uses it too.
-const overlay=(()=>{const html=document.documentElement;let on=false,back=null,sy=0,skip=0;
+const overlay=(()=>{const html=document.documentElement;let on=false,back=null,sy=0,skip=0,sheet=null,ends=0,timer=0;
+  // While a sheet opens or closes its panes are layers of their own; going in and out of them one by one would have them redrawn mid-way
+  const moving=()=>{sheet.classList.add('moving');ends=performance.now()+1000;clearTimeout(timer);timer=setTimeout(()=>sheet.classList.remove('moving'),1600)};
   const start=e=>{sy=e.touches[0].clientY};
   const guard=e=>{if(e.touches.length>1)return;const y=e.touches[0].clientY,dy=y-sy;sy=y;
     const s=e.target.closest&&e.target.closest('.mwrap,.bmain');
@@ -134,12 +140,13 @@ const overlay=(()=>{const html=document.documentElement;let on=false,back=null,s
     // (or stays open if it can't close now, while a payment is under way: then put our history entry back)
     if(back){const f=back;back=null;if(f()===false){back=f;history.pushState({glyceOverlay:1},'')}}});
   return {
-    open(keep,onBack){if(on)return;on=true;
+    on:()=>on||performance.now()<ends,   // open, or still closing
+    open(keep,onBack){if(on)return;on=true;if(sheet)sheet.classList.remove('moving');sheet=keep[0];moving();
       html.style.overflow='hidden';html.style.overscrollBehavior='none';
       for(const el of document.body.children)el.inert=!keep.includes(el);
       addEventListener('touchstart',start,{passive:true});addEventListener('touchmove',guard,{passive:false});
       back=onBack;history.pushState({glyceOverlay:1},'')},
-    close(){if(!on)return;on=false;
+    close(){if(!on)return;on=false;moving();
       html.style.overflow='';html.style.overscrollBehavior='';
       for(const el of document.body.children)el.inert=false;
       removeEventListener('touchstart',start);removeEventListener('touchmove',guard);
@@ -172,7 +179,8 @@ document.querySelectorAll('.thumbs button').forEach(b=>b.addEventListener('click
   document.querySelectorAll('.thumbs button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
   const g=$('gpx');await cover(g,lite?8:12);
   if(b.dataset.bg)document.documentElement.style.setProperty('--surface',b.dataset.bg);
-  $('mainImg').src=b.dataset.src;$('mainImg').alt=b.dataset.alt;try{await $('mainImg').decode()}catch(e){}
+  // The care page takes the picture's place
+  const c=!!b.dataset.care;$('mainImg').hidden=c;$('care').hidden=!c;if(!c){$('mainImg').src=b.dataset.src;$('mainImg').alt=b.dataset.alt;try{await $('mainImg').decode()}catch(e){}}
   await glassTiles.clear(g,{still});swapping=false;
 }));
 // Custom scrollbar (glass.js), for the page; checkout.js puts one on the checkout's steps as glyceScrollbar
@@ -223,18 +231,22 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>{if(a.closest('.ml'))return
 // each scene says when it has nothing behind the header.
 const restBlur=(()=>{const head=document.querySelector('.top header'),on={};
   return(scene,v)=>{if(on[scene]===v)return;on[scene]=v;head.classList.toggle('flat',Object.keys(on).some(k=>on[k]))}})();
-// The grain on the frosted layer is an SVG noise filter, which the browser works out again on every frame the layer moves. Take a
+// The grain on the etched layer is an SVG noise filter, which the browser works out again on every frame the layer moves. Take a
 // picture of it once, at this screen's resolution, and show that. Browsers that scramble canvases for privacy keep the filter.
+// The layer goes without until the picture is ready, a moment after loading and long before it is seen, and the processor takes it:
+// the graphics card would stop for half a second to prepare for the noise.
 (()=>{
   const el=document.querySelector('.l1 i');if(!el)return;
   const url=/url\(["']?(data:.*?)["']?\)\s*$/.exec(getComputedStyle(document.documentElement).getPropertyValue('--frost'));if(!url)return;
-  let dpr=0,old='';const img=new Image(),draw=()=>{if(dpr===(devicePixelRatio||1))return;dpr=devicePixelRatio||1;try{
-    const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=8;g.fillStyle='rgb(12,200,40)';g.fillRect(0,0,8,8);
-    const d=g.getImageData(4,4,1,1).data;if(Math.abs(d[0]-12)+Math.abs(d[1]-200)+Math.abs(d[2]-40)>9)return;
+  let dpr=0,old='';const filter=()=>{if(!old)el.style.removeProperty('--grain')};el.style.setProperty('--grain','none');
+  const img=new Image(),draw=()=>{if(dpr===(devicePixelRatio||1))return;dpr=devicePixelRatio||1;try{
+    const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});c.width=c.height=8;g.fillStyle='rgb(12,200,40)';g.fillRect(0,0,8,8);
+    const d=g.getImageData(4,4,1,1).data;if(Math.abs(d[0]-12)+Math.abs(d[1]-200)+Math.abs(d[2]-40)>9)return filter();
     c.width=c.height=Math.round(180*dpr);g.drawImage(img,0,0,c.width,c.height);
-    c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),pic=new Image();pic.onload=()=>{el.style.setProperty('--grain','url("'+u+'")');if(old)URL.revokeObjectURL(old);old=u};pic.src=u});
-  }catch(e){}};
-  img.onload=()=>{draw();addEventListener('resize',draw)};img.src=url[1];   // again when zooming or moving to another screen
+    c.toBlob(b=>{if(!b)return filter();const u=URL.createObjectURL(b),pic=new Image();pic.onload=()=>{el.style.setProperty('--grain','url("'+u+'")');if(old)URL.revokeObjectURL(old);old=u};pic.src=u});
+  }catch(e){filter()}};
+  img.onerror=filter;img.onload=()=>{draw();addEventListener('resize',draw)};   // again when zooming or moving to another screen
+  const start=()=>{if(going)setTimeout(start,50);else img.src=url[1]};start();   // not while the homepage's tiles are clearing
 })();
 // Anatomy: the layers open with scroll. On desktop they pin mid-screen through a tall track, finishing a little early so the
 // open stack holds briefly before the page moves on; on phones they open as the stack crosses the screen.
@@ -326,6 +338,7 @@ const HERO_HOLD=.6;
   // Each value goes straight to the element that shows it, and only when it has changed, so a frame of the reveal
   // restyles a handful of elements rather than the whole scene
   const was={},put=(k,v,f)=>{if(was[k]!==v){was[k]=v;f(v)}};
+  let warm=null;const cool=()=>{const w=warm;warm=null;w.remove();exit()};   // the rehearsal, below, and its end
   const render=p=>{if(p===lastP)return;lastP=p;
     const a=ease(cl(p/.14)),b=ease(cl((p-.1)/.3)),s=cl((p-.2)/.46),c=ease(cl((p-.52)/.3)),d=ease(cl((p-.84)/.14));
     const cyMid=H*.5;
@@ -348,22 +361,46 @@ const HERO_HOLD=.6;
     put('gx',(gx.toFixed(1)*-.6667).toFixed(3),v=>glint.style.transform='translateX('+v+'%)');
     put('mo',(1-d).toFixed(3),v=>meter.style.opacity=v);
     if(metered){put('mp',p.toFixed(4),v=>bar.style.setProperty('--mp',v));
-      if(num)put('n',String(Math.round(p*100)).padStart(3,'0'),v=>num.textContent=v)}
+      if(num&&!warm)put('n',String(Math.round(p*100)).padStart(3,'0'),v=>num.textContent=v)}
     put('cp',d.toFixed(3),v=>{fade.style.opacity=v;copy.style.opacity=v;copy.style.transform='translateY('+((1-v)*28).toFixed(2)+'px)'});
     put('cue',(1-cl(p*10)).toFixed(3),v=>cue.style.opacity=v);
     put('ready',d>.5,v=>hero.toggleAttribute('data-ready',v));
   };
   // Exit: once the pin releases, the scene trails the page (moves up at 60% speed), eases back a touch and dims.
   const exit=()=>{if(still)return;
-    restBlur('hero',S.y<hTop+hH-H-hdr-160);
+    restBlur('hero',!warm&&S.y<hTop+hH-H-hdr-160);
     const x=cl((S.y+hdr-(hTop+hH-H))/H);if(x===lastX)return;lastX=x;
     scene.style.transform=x>0?'translate3d(0,'+(x*H*.4).toFixed(1)+'px,0) scale('+(1-.06*x).toFixed(4)+')':'';
     scene.style.opacity=x>0?(1-.75*x).toFixed(3):''};
   toward=follow(render);
-  onScroll.push([look,()=>{toward(target());exit()}]);
-  addEventListener('resize',size);size();
+  onScroll.push([look,()=>{if(warm&&target()>0)cool();toward(target());exit()}]);
+  addEventListener('resize',()=>{if(warm)cool();size()});size();
   // The title block's height, and so the room above it, settles once the web fonts arrive
   if(document.fonts)document.fonts.ready.then(()=>{sig='';size()});
+  // The first time a page draws a kind of effect (a soft glow, a gradient, a rounded cut), the graphics card has to prepare for it, and
+  // everything waits: up to a third of a second each time. glass.js shows it samples of nearly all of them, the reveal's first. The
+  // reveal then plays through once, quickly, while the page is still at rest, for what only the real thing brings up: a copy of the
+  // scene, too faint to see, and with it a copy of the layers further down the page. The first scroll ends it, or the menu.
+  const rehearse=()=>new Promise(done=>{const start=()=>{if(still||target()>0||scrollY>0)return done();
+    if(going||overlay.on()||toward.cur()>0)return setTimeout(start,100);   // once the homepage's tiles have cleared, and the pad is at rest
+    const twin=scene.cloneNode(true),parts=[pad,halo,edge,glow,veil,scan,strip,glint,meter,bar,cue,fade,copy],
+      all=[...scene.querySelectorAll('*')],theirs=[...twin.querySelectorAll('*')],twins=parts.map(e=>theirs[all.indexOf(e)]),stack=document.querySelector('.stack');
+    warm=document.createElement('div');warm.className='warm';warm.setAttribute('aria-hidden','true');warm.inert=true;warm.append(twin);
+    [twin,...twin.querySelectorAll('[id]')].forEach(e=>e.removeAttribute('id'));
+    let p=0,out=0,more=stack;const next=()=>{if(!warm)return done();
+      // Then a few frames of the scene leaving, as in exit()
+      if(p>=1||overlay.on()){if(++out>8||overlay.on()){cool();return done()}twin.style.transform='translate3d(0,'+out+'px,0) scale(.99)';twin.style.opacity=.9;return requestAnimationFrame(next)}
+      // Smaller steps to begin with, where the line of light is drawn afresh at each width it grows through
+      p=Math.min(1,p+(p<.14?.01:.03));
+      if(more&&p>.6){warm.append(more.cloneNode(true));more=null}
+      // Pose the scene itself, copy the pose over, and put it back, all before anything is drawn
+      render(p);const css=parts.map(e=>e.style.cssText);render(0);
+      twins.forEach((e,n)=>{if(e.style.cssText!==css[n])e.style.cssText=css[n]});requestAnimationFrame(next)};
+    scene.append(warm);exit();requestAnimationFrame(next)};start()});
+  const busy=()=>going||swapping||overlay.on();
+  // (the reveal's at once, unless the homepage's tiles are still clearing)
+  if(window.glassReady)Promise.all([glyceArrived.then(()=>glassReady(['reveal'],{print})),document.fonts?document.fonts.ready:0,pad.querySelector('img').decode?pad.querySelector('img').decode().catch(()=>{}):0])
+    .then(rehearse).then(()=>glassReady(['menu','order','product'],{print,busy})).then(tickerGo);
   // Coming to rest with the pad nearly revealed: glide on to the fully revealed state
   magnets.push(()=>{const p=target();return p>=.86&&p<1?hTop-hdr+total():null});
 })();

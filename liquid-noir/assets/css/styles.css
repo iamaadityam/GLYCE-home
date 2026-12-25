@@ -48,14 +48,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bk);z-index:21}
 .ticker{background:var(--wh);color:var(--bk);overflow:hidden;white-space:nowrap;font:400 11px var(--display);letter-spacing:.2em;padding-top:8px;padding-bottom:8px}
 .ticker div{display:inline-flex;gap:40px;padding-right:40px;animation:tick 40s linear infinite}
+.ticker.wait div{animation-play-state:paused}
 @keyframes tick{to{transform:translateX(-100%)}}
 header{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--hair);padding-top:14px;padding-bottom:14px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .hd{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:10px}
 .logo{font:400 16px var(--display);letter-spacing:.42em;text-decoration:none;margin-right:auto}
 .cart,.mbtn{white-space:nowrap;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:10px;background:var(--tile);border:0;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2);color:var(--wh);font:400 12px var(--display);letter-spacing:.16em;text-transform:uppercase;padding:8px 14px;min-height:44px;cursor:pointer;transition:color .3s}
-.cart::before,.mbtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:0;background:var(--wh);z-index:-1;transition:height .3s cubic-bezier(.76,0,.24,1)}
-@media (hover:hover){.cart:hover,.mbtn:hover{color:var(--bk)}.cart:hover::before,.mbtn:hover::before{height:100%}}
-.progress{height:1px;background:var(--wh);transform-origin:left;transform:scaleX(0)}
+.cart::before,.mbtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--wh);z-index:-1;transform:scaleY(0);transform-origin:bottom;transition:transform .3s cubic-bezier(.76,0,.24,1)}
+@media (hover:hover){.cart:hover,.mbtn:hover{color:var(--bk)}.cart:hover::before,.mbtn:hover::before{transform:none}}
+.progress{height:1px;background:var(--wh);transform-origin:left;transform:scaleX(0);will-change:transform}
 
 /* While the hero is pinned there is only black behind the header, so blurring it shows nothing: main.js swaps the blur for a filter
    that gives the same black for a fraction of the work */
@@ -67,6 +68,7 @@ header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 .stairs{position:absolute;top:0;right:0;bottom:0;left:0;display:flex}
 .stairs i{position:relative;flex:1;overflow:hidden;transform:scaleY(0);transform-origin:bottom;transition:transform .5s cubic-bezier(.76,0,.24,1);transition-delay:calc(.2s + var(--c)*55ms)}
 .menu.open .stairs i,.bag.open .stairs i{transform:scaleY(1);transform-origin:top;transition-delay:calc(var(--o)*55ms)}
+.menu.moving .stairs i,.bag.moving .stairs i{will-change:transform}   /* main.js: while they are on the move */
 /* Folded away, the panes are not drawn at all */
 .stairs{visibility:hidden;transition:visibility 0s 1s}
 .menu.open .stairs,.bag.open .stairs{visibility:visible;transition:none}
@@ -96,7 +98,7 @@ header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 .edge{position:absolute;z-index:2;left:50%;top:50%;height:2px;width:calc(var(--pw,600px) * 1.12);transform:translate(-50%,-50%) scaleX(0);opacity:0;will-change:transform,opacity;border-radius:2px;pointer-events:none;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.9) 12%,#fff 50%,rgba(255,255,255,.9) 88%,transparent);box-shadow:0 0 14px 2px rgba(255,255,255,.55),0 0 60px 8px rgba(255,255,255,.18)}
 .pad{position:absolute;left:0;top:0;z-index:1;width:var(--padw,var(--pw,600px));aspect-ratio:9/8;border-radius:2.4%;padding:calc(2px * var(--k,1));transform-origin:50% 50%;will-change:transform;
-  background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.22) 30%,rgba(255,255,255,.12) 60%,rgba(255,255,255,.4));box-shadow:0 60px 120px rgba(0,0,0,.8)}
+  background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.22) 30%,rgba(255,255,255,.17) 45%,rgba(255,255,255,.12) 60%,rgba(255,255,255,.4));box-shadow:0 60px 120px rgba(0,0,0,.8)}
 /* The light round the pad. It only draws outside the glass, and coming last keeps the pad and its print in one layer. */
 .pad .glow{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;border-radius:inherit;box-shadow:0 0 40px rgba(255,255,255,.25);opacity:0;will-change:opacity;pointer-events:none}
 .pad .glass{position:relative;width:100%;height:100%;border-radius:2.2%;overflow:hidden;background:#030303}
@@ -108,8 +110,10 @@ header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 /* The scrubbed images are not for pressing: a resting finger mid-scroll must not open the image menu */
 .pad img,.layer img{-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;pointer-events:none}
 .pad i{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
-/* The unprinted glass below the scan line; its upper edge is soft */
-.pad i.veil{bottom:-8%;background:linear-gradient(to bottom,rgba(4,4,4,0),#040404 7%);transform:translateY(-7%)}
+/* The unprinted glass below the scan line; its upper edge is soft. Browsers keep one drawing program for gradients of up to four
+   colours and another for longer ones, and each takes the graphics card up to a third of a second to prepare. The scene's others are
+   long, so this one, the pad's edge, the fade behind the title and the anatomy's top layer name extra colours along the way, which change nothing. */
+.pad i.veil{bottom:-8%;background:linear-gradient(to bottom,rgba(4,4,4,0),#040404 7%,#040404 40%,#040404 70%,#040404);transform:translateY(-7%)}
 /* The scan line and its glow: a strip that only slides, so the wide glow is drawn once. While it is near the top or bottom of the
    glass, main.js cuts it to the rounded corners there */
 .pad i.scan{top:calc(2px * var(--k,1) - var(--far,105px));right:calc(2px * var(--k,1));bottom:auto;left:calc(2px * var(--k,1));height:calc(2 * var(--far,105px));overflow:hidden;visibility:hidden;will-change:transform,opacity}
@@ -117,6 +121,9 @@ header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 .pad i.scan b::before{content:"";position:absolute;left:0;right:0;top:calc(var(--far,105px) - 1px * var(--k,1));height:calc(2px * var(--k,1));background:#fff;box-shadow:0 0 calc(16px * var(--k,1)) calc(3px * var(--k,1)) rgba(255,255,255,.7),0 0 calc(60px * var(--k,1)) calc(12px * var(--k,1)) rgba(255,255,255,.22)}
 .pad i.glint{top:0;right:auto;bottom:0;left:0;width:300%;background:linear-gradient(108deg,transparent 38%,rgba(255,255,255,.07) 45%,rgba(255,255,255,.26) 49%,rgba(255,255,255,.06) 53%,transparent 60%);transform:translateX(-80%);visibility:hidden}
 .pad .cut::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;box-shadow:inset 0 0 0 calc(1px * var(--k,1)) rgba(255,255,255,.3);pointer-events:none}
+/* The reveal's rehearsal (main.js): a copy of the scene, there for a moment before the first scroll and too faint to see */
+.warm{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9;overflow:hidden;opacity:.001;will-change:opacity;pointer-events:none}
+.warm .scene,.warm .stack{position:absolute;top:0;right:0;left:0}
 .meter{position:absolute;z-index:3;right:max(5vw,16px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:grid;justify-items:end;gap:12px;font:400 10px var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--g)}
 .meter i{position:relative;width:1px;height:clamp(90px,16vh,160px);background:var(--hair2)}
 .meter i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:var(--wh);transform:scaleY(var(--mp,0));transform-origin:top}
@@ -124,14 +131,14 @@ header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 @media(max-width:760px){.meter{display:none}}
 .cue{position:absolute;z-index:3;left:50%;bottom:clamp(24px,4vw,40px);margin:0;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;font:400 11px var(--display);letter-spacing:.34em;text-transform:uppercase;color:var(--g)}
 .cue::after{content:"";width:1px;height:36px;background:linear-gradient(var(--g),transparent)}
-.fade{position:absolute;top:54%;right:0;bottom:0;left:0;z-index:2;pointer-events:none;opacity:0;will-change:opacity;background:linear-gradient(to top,#000 0%,rgba(0,0,0,.86) 43.478%,rgba(0,0,0,.4) 73.913%,transparent 100%);box-shadow:0 2px 0 #000}
+.fade{position:absolute;top:54%;right:0;bottom:0;left:0;z-index:2;pointer-events:none;opacity:0;will-change:opacity;background:linear-gradient(to top,#000 0%,rgba(0,0,0,.93) 21.739%,rgba(0,0,0,.86) 43.478%,rgba(0,0,0,.4) 73.913%,transparent 100%);box-shadow:0 2px 0 #000}
 .hud{position:absolute;z-index:2;font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);display:grid;gap:4px}
 .hud b{color:var(--wh);font-weight:400}
 .hud.tl{top:clamp(20px,4vw,40px);left:max(5vw,16px,env(safe-area-inset-left,0px))}
 .hud.tr{top:clamp(20px,4vw,40px);right:max(5vw,16px,env(safe-area-inset-right,0px));text-align:right}
 .scene.nohud .hud{display:none}
 @media(max-width:760px){.hud.tr{display:none}}
-.hero .copy{position:absolute;z-index:3;left:max(5vw,16px,env(safe-area-inset-left,0px));right:max(5vw,16px,env(safe-area-inset-right,0px));bottom:clamp(28px,5vw,56px);margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px;opacity:0;transform:translateY(28px);pointer-events:none}
+.hero .copy{position:absolute;z-index:3;left:max(5vw,16px,env(safe-area-inset-left,0px));right:max(5vw,16px,env(safe-area-inset-right,0px));bottom:clamp(28px,5vw,56px);margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px;opacity:0;transform:translateY(28px);will-change:transform,opacity;pointer-events:none}
 .hero[data-ready] .copy{pointer-events:auto}
 .hero h1{font-size:clamp(32px,6vw,84px);font-weight:200;letter-spacing:.05em}
 .hero p{color:var(--g);margin:12px 0 0;max-width:40ch}
@@ -154,11 +161,18 @@ input:focus,textarea:focus,select:focus{outline:0;box-shadow:inset 0 0 0 1px var
 .thumbs button{width:80px;aspect-ratio:1;padding:8px;border:0;border-radius:3px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);cursor:pointer}
 .thumbs button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--wh)}
 .thumbs img{display:block;width:100%;height:100%;object-fit:contain}
+/* The gallery's third page: how to look after the pad */
+.thumbs .ct{display:grid;place-items:center;width:100%;height:100%;color:var(--wh);font:400 10px var(--display);letter-spacing:.2em}
+.care{width:100%;height:100%;background:var(--tile);color:var(--wh);padding:clamp(22px,5vw,56px);display:flex;flex-direction:column;justify-content:center}
+.care h3{font-size:clamp(17px,2.2vw,24px);margin-bottom:clamp(14px,2.4vw,28px)}
+.care ol{margin:0;padding-left:1.6em;display:grid;gap:clamp(10px,1.6vw,18px);font-size:clamp(15px,1.5vw,18px);line-height:1.45;color:#cfcfcf}
+.care li::marker{font-family:var(--display);color:var(--g)}
+.care strong{font-weight:600;color:var(--wh)}
 .info h2{font-size:clamp(28px,3.8vw,48px);font-weight:200}
 .info .sub{color:var(--g);margin:10px 0 24px;font:400 12px var(--display);letter-spacing:.18em;text-transform:uppercase}
 .swatch{display:flex;align-items:center;gap:12px;margin-bottom:24px;font-size:14px;color:var(--g)}
 .swatch strong{color:var(--wh);font-weight:500}
-.swatch i{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 1px var(--edge),0 0 0 4px #000 inset;background:radial-gradient(circle at 35% 35%,#fff 0 14%,#111 15% 34%,#eee 35% 42%,#111 43%)}
+.swatch i{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 1px var(--edge),0 0 0 4px #000 inset;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cg fill='%23111'%3E%3Cpath d='M0 0h34v34H0z'/%3E%3Ccircle cx='11.9' cy='11.9' r='13.28' fill='%23eee'/%3E%3Ccircle cx='11.9' cy='11.9' r='10.78'/%3E%3Ccircle cx='11.9' cy='11.9' r='4.53' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E")}
 .info .row{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:22px}
 .perks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px;padding:0;list-style:none}
 .perks li{font:400 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#cfcfcf;padding:6px 10px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2)}
@@ -325,7 +339,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 /* Touch: the same flat fills while the finger is down, gone when it lifts; no hover marquee in the menu */
 @media (hover:none){
   .btn:active{color:var(--wh)}.btn:active::before{transform:none;transition-duration:.12s}
-  .cart:active,.mbtn:active{color:var(--bk)}.cart:active::before,.mbtn:active::before{height:100%;transition-duration:.12s}
+  .cart:active,.mbtn:active{color:var(--bk)}.cart:active::before,.mbtn:active::before{transform:none;transition-duration:.12s}
   .sl{display:none}
 }
 
@@ -375,7 +389,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
    steps. On wide screens the order summary sits beside the step; on phones it is a bar along the bottom. */
 .bag{position:fixed;top:0;right:0;bottom:0;left:0;z-index:31;pointer-events:none;color:var(--wh)}
 .bag.open{pointer-events:auto}
-.bwrap{visibility:hidden;transition:visibility 0s .45s;position:absolute;top:0;right:0;bottom:0;left:0;bottom:var(--kb,0px);display:grid;
+.bwrap{visibility:hidden;transition:visibility 0s .45s;position:absolute;top:0;right:0;bottom:0;left:0;display:grid;
   grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto minmax(0,1fr);column-gap:clamp(32px,6vw,96px);
   padding:max(20px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px),calc((100% - 1320px) / 2)) max(24px,env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px),calc((100% - 1320px) / 2))}
 .bag.open .bwrap{visibility:visible;transition:visibility 0s .3s}
@@ -471,7 +485,8 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .sum dd{margin:0}
 .s-tot dd{font:300 26px var(--display);letter-spacing:.06em;color:var(--wh)}
 .s-save[hidden]{display:none}
-.bctas{display:flex;gap:10px}
+/* (its size is fixed, so that Back sliding in moves nothing else) */
+.bctas{display:flex;gap:10px;height:48px;contain:layout size style}
 .bctas .btn{flex:1}
 .bback{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:2px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2);color:var(--wh);font:400 12px var(--display);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
 .bback::before{content:"← "}
@@ -598,9 +613,9 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .sitem{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center}
 .sitem>*{transition:opacity .3s ease,transform .45s cubic-bezier(.22,1,.36,1)}
 .sitem>span{transition-delay:50ms}.sitem>b{transition-delay:100ms}
-.bag[data-step=order] .sitemw{grid-template-rows:0fr;margin-bottom:-18px}
-.bag[data-step=order] .sitem>*{opacity:0;transform:translateY(-14px);transition-delay:0s}
-.bag[data-step=order] .sitem>img{transform:translateY(-14px) scale(.8) rotate(-8deg)}
+.bag.shut .sitemw{grid-template-rows:0fr;margin-bottom:-18px}
+.bag.shut .sitem>*{opacity:0;transform:translateY(-14px);transition-delay:0s}
+.bag.shut .sitem>img{transform:translateY(-14px) scale(.8) rotate(-8deg)}
 .sitem img{width:56px;height:56px;object-fit:contain;border-radius:3px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2);padding:8px}
 .sitem span{display:grid;gap:4px;min-width:0}
 .sitem strong{font:400 14px var(--display);letter-spacing:.12em;text-transform:uppercase}
@@ -656,18 +671,18 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .bctas .bback[inert]{max-width:0;margin-right:0;padding-left:0;padding-right:0;opacity:0;box-shadow:none;transition-delay:0s}
 
 
-/* ---------- Frosted finish ----------
-   The pad's glass is frosted, not glossy: light spreads across it instead of streaking. --frost is a fine
-   white grain, tiled, for drawing the frosted surface. Applies to the product only; the menu's glass tiles are art. */
+/* ---------- Etched finish ----------
+   The pad's nano-etched glass is matte, not glossy: light spreads across it instead of streaking. --frost is a fine
+   white grain, tiled, for drawing that surface. Applies to the product only; the menu's glass tiles are art. */
 :root{--frost:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .32 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E")}
 /* Hero pad: a broad soft sheen in place of a sharp specular streak */
 .pad i.glint{background:linear-gradient(108deg,transparent 28%,rgba(255,255,255,.03) 40%,rgba(255,255,255,.075) 50%,rgba(255,255,255,.03) 60%,transparent 72%)}
 /* Product gallery: the light that crosses it on reveal is diffuse too */
 .gallery .main::before{background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.045) 42%,rgba(255,255,255,.06) 50%,rgba(255,255,255,.045) 58%,transparent 75%)}
-/* Anatomy: the top layer is a frosted pane, see-through with a fine grain and no reflection line */
+/* Anatomy: the top layer is a matte pane, see-through with a fine grain and no reflection line */
 /* --grain is a picture of --frost that main.js takes once: the browser would work the noise out again on every frame it moves */
 .l1{background:none;box-shadow:0 0 40px rgba(255,255,255,.05)}
-.l1 i{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:var(--grain,var(--frost)) 0 0/180px 180px,linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.05) 50%,rgba(255,255,255,.08));background-color:rgba(255,255,255,.03);
+.l1 i{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:var(--grain,var(--frost)) 0 0/180px 180px,linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.085) 25%,rgba(255,255,255,.05) 50%,rgba(255,255,255,.065) 75%,rgba(255,255,255,.08));background-color:rgba(255,255,255,.03);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
 
 /* ---------- Older browsers ----------
@@ -681,6 +696,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 @supports not (aspect-ratio:1){
   .pad{height:calc(var(--padw,var(--pw,600px)) * 8 / 9)}
   .layer{height:var(--lw)}
+  .gallery .main{height:min(45.5vw,625px)}
   @media(max-width:760px){.gallery .main{height:min(88vw,560px)}}
   .thumbs button{height:80px}
   .ostage{height:40vw;max-height:46vh}

@@ -1,6 +1,6 @@
 # Liquid Noir
 
-The product site for the Glyce Edge 2.0 frosted glass mousepad in Liquid Noir, at
+The product site for the Glyce Edge 2.0 nano-etched glass mousepad in Liquid Noir, at
 https://www.glyceperipherals.in/liquid-noir/. The GLYCE logo links back to the homepage. How to run and publish the whole
 site is in the [main guide](../README.md).
 
