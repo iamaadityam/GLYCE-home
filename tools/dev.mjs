@@ -14,7 +14,7 @@ const ENV = join(ROOT, '.env.local');
 const readKeys = () => { if (existsSync(ENV)) for (const [k, v] of Object.entries(parseEnv(readFileSync(ENV, 'utf8')))) if (v) process.env[k] = v; };
 readKeys();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
+  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
 const isFile = async p => { try { return (await stat(p)).isFile(); } catch { return false; } };
 
 createServer(async (req, res) => {
@@ -40,7 +40,13 @@ createServer(async (req, res) => {
     if (!path.endsWith('/') && await isFile(join(file, 'index.html'))) return send(308, { Location: path + '/' + url.search }, '');
     if (path.endsWith('/')) file = join(file, 'index.html');
     const found = await isFile(file) && !path.startsWith('/tools/') && !path.startsWith('/api/');
-    send(found ? 200 : 404, { 'Content-Type': found ? TYPES[extname(file)] || 'application/octet-stream' : TYPES['.html'] }, await readFile(found ? file : join(ROOT, '404.html')));
+    const type = { 'Content-Type': found ? TYPES[extname(file)] || 'application/octet-stream' : TYPES['.html'], 'Accept-Ranges': 'bytes' }, body = await readFile(found ? file : join(ROOT, '404.html'));
+    // Browsers ask for films in parts, and can only start them over if they get them
+    const part = found && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+    if (!part) return send(found ? 200 : 404, type, body);
+    const from = +part[1], to = Math.min(part[2] ? +part[2] : Infinity, body.length - 1);
+    if (from > to) return send(416, { 'Content-Range': `bytes */${body.length}` }, '');
+    send(206, { ...type, 'Content-Range': `bytes ${from}-${to}/${body.length}` }, body.subarray(from, to + 1));
   } catch (e) {
     console.error(e);
     send(500, {}, 'Something broke; see the terminal.');

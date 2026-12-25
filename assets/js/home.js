@@ -21,7 +21,8 @@ if (!location.hash) scrollTo(0, 0);
 
 let busy = false;                    // while a link's tiles are over the screen
 let taping = false;                  // while the tape of words runs past
-let calm = still || !window.glassReady;   // once the graphics card is ready for the page (at the end); the line under Scroll holds still until then
+let prepared = still || !window.glassReady;   // once the graphics card is ready for this page (at the end)
+let calm = prepared, overdue = false;   // and the landing's rehearsal is over too, or taking too long: until then, the line under Scroll holds still
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 // Smooth scrolling for mouse wheels and trackpads, as on the product sites: each wheel step moves a target and the page
@@ -52,21 +53,23 @@ if (SMOOTH) {
 if (window.glassBar) glassBar($('#sbar'), null, { jump });
 else html.classList.add('nobar');       // glass.js never came: the browser's own scrollbar
 
-// ---------- Landing: GLYCE as a window onto the Liquid Noir print ----------
-// One solid canvas paints the whole picture: the print, then black everywhere except inside the letters. The word is sized
+// ---------- Landing: GLYCE as a window onto a film of the pad ----------
+// One solid canvas paints the whole picture: the film, then black everywhere except inside the letters. The word is sized
 // to the screen, and as the track scrolls it scales about the thickest point inside the Y, so the letters grow past the
-// edges of the screen and the print fills it. The letters are drawn from their own outlines, so nothing here waits for
+// edges of the screen and the film fills it. The letters are drawn from their own outlines, so nothing here waits for
 // the font, measures text, reads the canvas back or needs see-through layers. (Earlier versions laid a black sheet with the
-// word cut out of it over the print. In one visitor's Brave the print or the sheet went missing: black letters, or the
-// print everywhere before any scrolling.)
+// word cut out of it over the picture. In one visitor's Brave the picture or the sheet went missing: black letters, or the
+// picture everywhere before any scrolling. That is also why the film isn't shown by the page itself, under a mask.)
 let settle = () => {};             // puts the landing straight to where the page is, without easing there
 let landed = () => true;           // whether the landing has faded in and, unless it was scrolled past, finished its rehearsal
+let filming = () => false;         // whether the film is playing on screen
+let printed = false, afterPrint = () => {};   // the print for the tiles is here (or late), so the film's download may begin
 const intro = $('.intro'), stage = $('.stage'), view = $('.view'), own = view && view.getContext && view.getContext('2d', { alpha: false });
 let g = own;                       // what the landing is being painted on: the canvas on show, or the rehearsal's
 
 if (intro && g) {
   const reveal = $('.reveal'), img = $('.art img'), fades = [...stage.querySelectorAll('.hud,.cue')];
-  const ZOOM = .72;                   // share of the track spent zooming; the rest holds on the print with its line
+  const ZOOM = .72;                   // share of the track spent zooming; the rest holds on the film with its line
   const RATE = SMOOTH ? .2 : .12;     // how fast the zoom catches up with the scroll (the page already glides on wheels)
 
   // G, L, Y, C and E in Oxanium 800, set as the font sets them (kerning included), in thousandths of the font size from the
@@ -128,7 +131,7 @@ if (intro && g) {
   };
 
   // How much the picture changes at each step of the zoom, worked out on a coarse grid: the share of the screen that turns
-  // from black to print or back. A zoom that is even in log terms keeps the letters moving at a steady speed, but nearly
+  // from black to film or back. A zoom that is even in log terms keeps the letters moving at a steady speed, but nearly
   // all the change comes in a burst, when the letters grow past the edges of the screen, and then little happens while the
   // zoom finishes. So the zoom is paced by a mix of the two, smoothed and kept within a band: the burst is spread out, the
   // quiet end is cut short, and the zoom never stops or lurches.
@@ -184,26 +187,51 @@ if (intro && g) {
 
   const progress = () => { const r = intro.getBoundingClientRect(), len = r.height - innerHeight; return len > 0 ? clamp(-r.top / len) : 0; };
 
-  // The print: grey and slightly stronger in contrast, prepared once. It fades in when it has loaded, and drifts slowly for
-  // as long as the landing is on screen, like the light moving across it.
-  const TONE = 'grayscale(1) contrast(1.08)';
-  let print = null, fade = 0, drift = 0;
+  // The film: a silent loop of the pad, assets/video/landing.mp4, shown as it is. What the landing paints is a copy of its
+  // latest frame, made once for each, so painting never has to wait for the film, not even as it starts over. The copy
+  // begins as the film's first frame, a picture that loads first and fades in. The film takes over from that same picture,
+  // once the graphics card has been prepared for the rest of the page: until then, that work would make it stutter. It waits
+  // 4 seconds at most, though. Where a film can't play by itself (a phone saving power or data, say), the picture stays, and
+  // drifts slowly instead.
+  let print = null, px = null, fade = 0, drift = 0;
+  let film = null, rolling = false, fresh = false, asked = false, at = -1, since = 0;
+  const connection = navigator.connection || {}, thrifty = connection.saveData || /2g/.test(connection.effectiveType || '');
   const load = () => {
     if (print || !img || !img.complete || !img.naturalWidth) return;   // half loaded, it would be copied blank
-    const c = document.createElement('canvas'), x = c.getContext('2d', { alpha: false });
-    c.width = img.naturalWidth; c.height = img.naturalHeight;
-    const tone = () => {
-      if ('filter' in x) { x.filter = TONE; x.drawImage(img, 0, 0); return; }
-      // Safari's canvas has no filters: do the same sum by hand, once, rather than filter the whole screen on every frame
-      x.drawImage(img, 0, 0);
-      const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
-      for (let i = 0; i < a.length; i += 4) a[i] = a[i + 1] = a[i + 2] = (.2126 * a[i] + .7152 * a[i + 1] + .0722 * a[i + 2]) * 1.08 - 10.2;
-      x.putImageData(d, 0, 0);
-    };
-    try {
-      tone(); print = c;
-      c.addEventListener('contextrestored', () => { tone(); whole = true; });   // the graphics card dropped it: prepare it again
-    } catch (e) { print = img; view.style.filter = TONE; }
+    print = document.createElement('canvas'); px = print.getContext('2d', { alpha: false });
+    print.width = img.naturalWidth; print.height = img.naturalHeight; px.drawImage(img, 0, 0);
+    print.addEventListener('contextrestored', () => { px.drawImage(img, 0, 0); copy(); whole = fresh = true; wake(); });   // the graphics card dropped it
+    if (still || thrifty) return;
+    film = document.createElement('video');
+    film.muted = film.defaultMuted = film.loop = film.playsInline = true; film.preload = 'auto';
+    ['muted', 'playsinline', 'disableremoteplayback', 'disablepictureinpicture'].forEach(k => film.setAttribute(k, ''));
+    // Its first frame is the picture, so drawing it changes nothing; it only gets the first draw of a film over with early
+    film.addEventListener('loadeddata', () => { if (film && !rolling) px.drawImage(film, 0, 0, print.width, print.height); }, { once: true });
+    film.addEventListener('error', () => { film = null; rolling = false; wake(); }, { once: true });
+    img.after(film);                 // in the page, if only just: Safari doesn't play a film that isn't
+    fetchFilm();
+  };
+  // Not downloaded until the landing is on screen to stay: with a link to a section, the page starts at the top and moves on
+  // to the section once it has loaded, and may never come back. The print goes first: the tiles and the preparation need it.
+  let sighted = !('IntersectionObserver' in window), settled = !location.hash;
+  const fetchFilm = () => { if (film && sighted && printed && !film.getAttribute('src')) { film.src = 'assets/video/landing.mp4'; wake(); } };
+  const sight = () => { if (shown) { sighted = true; fetchFilm(); } };
+  afterPrint = fetchFilm;
+  // (Between frames, as the film starts over, there may be nothing to draw: then the copy stays as it is)
+  const copy = () => { if (!film || !rolling) return false; at = film.currentTime; px.drawImage(film, 0, 0, print.width, print.height); return fresh = true; };
+  // Told of each new frame where the browser can say so; elsewhere tick() works out from the time when there is one
+  const told = 'requestVideoFrameCallback' in HTMLVideoElement.prototype, FPS = 24, frame = t => Math.floor(t * FPS);
+  const next = () => { if (film && rolling && !asked) { asked = true; film.requestVideoFrameCallback(() => { asked = false; if (copy()) wake(); next(); }); } };
+  const roll = () => {
+    const f = film, p = f.play();
+    if (!rolling) { rolling = true; if (told) next(); }
+    if (p && p.catch) p.catch(e => {
+      // Refused (and not just interrupted by a pause): carry on with the picture, and ask again at the first tap
+      if (e.name !== 'NotAllowedError' || film !== f) return;
+      film = null; rolling = false; wake();
+      const again = () => { ['touchend', 'click'].forEach(k => removeEventListener(k, again)); if (!f.error) { film = f; if (shown) roll(); } };
+      ['touchend', 'click'].forEach(k => addEventListener(k, again));
+    });
   };
   // Easing curves as in CSS
   const curve = (x1, y1, x2, y2) => t => {
@@ -225,28 +253,28 @@ if (intro && g) {
     return [X, Y, clamp(Math.ceil((W / 2 + r + 3) * dpr), 0, view.width) - X, clamp(Math.ceil((H / 2 + b + 3) * dpr), 0, view.height) - Y];
   };
 
-  // The whole picture at zoom s: the print grown by grow, black outside the letters at opacity black, a white hairline round
-  // them at opacity edge (it shows their shape where the print behind is dark), and the print dimmed by dim.
+  // The whole picture at zoom s: the film grown by grow, black outside the letters at opacity black, a white hairline round
+  // them at opacity edge (it shows their shape where the film behind is dark), and the film dimmed by dim.
   // While the black is solid, everything outside the word's box is black too, so only the box is painted; and when just the
-  // print has drifted, the rest of the canvas is left as it is.
+  // film has moved on, the rest of the canvas is left as it is.
   const paint = (s, grow, black, edge, dim) => {
     const full = print && fade >= FADE, solid = black >= 1, box = solid ? wordBox(s) : [0, 0, view.width, view.height];
     const same = !whole && solid && full && s === holeS;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#000';
-    // Once it has faded in, the print covers all of the box, so the black goes underneath only where it will show
+    // Once it has faded in, the film covers all of the box, so the black goes underneath only where it will show
     if (!same && (solid || !full)) g.fillRect(0, 0, view.width, view.height);
     whole = false;
     g.save();
     if (solid) { g.beginPath(); g.rect(...box); g.clip(); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (print && fade > 0) {
-      const d = drift / DRIFT % 2, t = still ? 0 : INOUT(d < 1 ? d : 2 - d), k = still ? 0 : 2 * t - 1;
-      const iw = img.naturalWidth, ih = img.naturalHeight, fit = Math.max(W / iw, H / ih);
-      // Dimming the print over black is the same as drawing it that much fainter
+      const d = drift / DRIFT % 2, t = INOUT(d < 1 ? d : 2 - d);
+      const iw = print.width, ih = print.height, fit = Math.max(W / iw, H / ih);
+      // Dimming the film over black is the same as drawing it that much fainter
       if (full && dim > 0) g.fillRect(0, 0, W, H);
       g.globalAlpha = EASE(fade / FADE) * (1 - dim);
       g.translate(W / 2, H / 2); g.scale(grow, grow);
-      g.scale(1.12 + .08 * t, 1.12 + .08 * t); g.translate(.016 * k * W, .012 * k * H); g.rotate(.8 * k * Math.PI / 180);
+      if (t) { g.scale(1 + .08 * t, 1 + .08 * t); g.translate(.016 * t * W, .012 * t * H); g.rotate(.8 * t * Math.PI / 180); }
       g.imageSmoothingQuality = 'medium';
       g.drawImage(print, -iw * fit / 2, -ih * fit / 2, iw * fit, ih * fit);
     }
@@ -269,7 +297,7 @@ if (intro && g) {
     holeS = s;
     g.restore();
   };
-  view.addEventListener('contextrestored', () => { whole = true; wake(); });
+  view.addEventListener('contextrestored', () => { whole = fresh = true; wake(); });
 
   // Add ?debug to the address for a readout of what the landing is drawing
   let dbg = null, took = 0;
@@ -288,7 +316,7 @@ if (intro && g) {
     const z = clamp(p / ZOOM);
     // A gentle ease in and out: it eases off at both ends but never stops, so the first bit of scrolling already moves the word
     const e = z + (z * z * (3 - 2 * z) - z) * .5;
-    // Exponential zoom, paced so the print appears at an even rate; the black fades away at the very end
+    // Exponential zoom, paced so the film appears at an even rate; the black fades away at the very end
     const s = Math.pow(S, zoomAt(e)), black = 1 - clamp((z - .86) / .14);
     const rv = clamp((p - ZOOM - .03) / .14), re = 1 - Math.pow(1 - rv, 3);
     return { z, s, black, re, draw: () => paint(s, 1 + .1 * e, black, 1 - clamp(z * 2.5), .45 * re) };
@@ -296,7 +324,7 @@ if (intro && g) {
   const render = () => {
     const p = cur || 0, { z, s, black, re, draw } = pose(p);
     const t0 = performance.now();
-    draw();
+    draw(); fresh = false;
     took = took * .9 + (performance.now() - t0) * .1;
     const f = 1 - clamp(z * 6);
     put('f', f, v => fades.forEach(el => { el.style.opacity = v; }));
@@ -306,11 +334,11 @@ if (intro && g) {
     // Blurring solid black shows nothing, so the header button's blur rests until the word reaches it. With reduced motion
     // the landing scrolls away with the page instead of staying put, so the blur stays on.
     bare(!rehearsing && !still && black >= 1 && wordBox(s)[1] > (headH + 4) * dpr);
-    if (dbg) dbg.textContent = `landing 3, solid canvas \u00b7 ${navigator.brave ? 'Brave' : 'browser'}\nscreen ${W}\u00d7${H} @${dpr} \u00b7 full zoom ${S.toFixed(2)} \u00b7 print ${print ? img.naturalWidth + 'px' : 'not loaded'}\nscroll ${p.toFixed(3)} \u00b7 zoom ${s.toFixed(3)} \u00b7 black ${black.toFixed(2)} \u00b7 ${took.toFixed(1)} ms`;
+    if (dbg) dbg.textContent = `landing 3, solid canvas \u00b7 ${navigator.brave ? 'Brave' : 'browser'}\nscreen ${W}\u00d7${H} @${dpr} \u00b7 full zoom ${S.toFixed(2)} \u00b7 film ${rolling ? at.toFixed(2) + ' s' : film ? 'waiting' : print ? 'still picture' : 'not loaded'}\nscroll ${p.toFixed(3)} \u00b7 zoom ${s.toFixed(3)} \u00b7 black ${black.toFixed(2)} \u00b7 ${took.toFixed(1)} ms`;
   };
 
   // The first time a page draws a kind of effect, the graphics card has to prepare for it, and everything waits, for a tenth of
-  // a second or more. So once the print has faded in, the zoom plays through once on a second canvas, a frame a step, with the
+  // a second or more. So once the picture has faded in, the zoom plays through once on a second canvas, a frame a step, with the
   // closing line and the header button's blur, all too faint to see. The first scroll ends it.
   // It starts from the end, where most of what is new to the card comes in, and picks up where it left off when the page is next at
   // rest before that point.
@@ -335,9 +363,9 @@ if (intro && g) {
     next(); render();
   };
 
-  // One loop while the landing is on screen: every frame while the zoom is catching up with the scroll or the print is
-  // fading in, and about 30 times a second for the drift alone, which moves a fraction of a pixel at a time. It sleeps
-  // between drift frames.
+  // One loop while the landing is on screen: every frame while the zoom is catching up with the scroll or the picture is
+  // fading in; otherwise once for each frame of the film, or, without a film, about 30 times a second for the drift, which
+  // moves a fraction of a pixel at a time. It sleeps in between.
   let timer = 0, zoomed = 0;
   const tick = now => {
     raf = 0;
@@ -350,11 +378,20 @@ if (intro && g) {
       zoomed = moved = now;
     } else zoomed = 0;
     if (print && fade < FADE) { fade = still ? FADE : Math.min(FADE, fade + dt / 1000); moving = true; }
-    if (!still) drift += dt / 1000;
-    if (moving || (!still && now - painted > 30)) { painted = now; render(); }
+    const drifts = print && !film && !still;
+    if (drifts) drift += dt / 1000;
+    if (rolling && !told && frame(film.currentTime) !== frame(at)) copy();
+    if (moving || fresh || (drifts && now - painted > 30)) { painted = now; render(); }
     if (left >= 0 && !rehearsing && !moving && !busy && print && target < ZOOM * .86 && now - moved > 1000) rehearse();
-    if (moving) raf = requestAnimationFrame(tick);
-    else if (!still) timer = setTimeout(wake, Math.max(0, painted + 26 - performance.now()));
+    if (!calm && (overdue || (prepared && landed()))) { calm = true; render(); }
+    // The film starts while nothing else moves, once the preparation and the rehearsal are over, and carries on if the browser has
+    // paused it (after a switch to another app, say)
+    if (fade >= FADE) since = since || now;
+    if (film && since && film.getAttribute('src')) {
+      if (rolling ? film.paused : !moving && now - moved > 250 && ((prepared && !rehearsing && (left < 0 || target >= ZOOM * .86)) || now - since > 4000)) roll();
+    }
+    if (moving || (rolling && !told)) raf = requestAnimationFrame(tick);
+    else if (!still && !(rolling && told && calm)) timer = setTimeout(wake, Math.max(0, (drifts ? painted : now) + 26 - performance.now()));
     else last = 0;
   };
   const wake = () => { clearTimeout(timer); if (!raf) raf = requestAnimationFrame(tick); };
@@ -370,6 +407,7 @@ if (intro && g) {
 
   settle = () => { cur = null; onScroll(); };
   landed = () => !shown || (fade >= FADE && !rehearsing && (left < 0 || target > 0));
+  filming = () => shown && rolling;
   addEventListener('scroll', onScroll, { passive: true });
   // Redraw for a new screen size straight away (before the next paint), so the picture is never shown stretched or short
   let lw = W, lh = H;
@@ -379,8 +417,13 @@ if (intro && g) {
     layout(); cur = null; onScroll();
   };
   if ('ResizeObserver' in window) new ResizeObserver(resized).observe(stage); else addEventListener('resize', resized);
-  // Nothing is drawn while the landing is off screen
-  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { shown = en.isIntersecting; if (shown) onScroll(); }).observe(intro);
+  // Nothing is drawn while the landing is off screen, and the film waits
+  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => {
+    shown = en.isIntersecting; if (shown) { if (settled) sight(); else setTimeout(sight, 3000); onScroll(); } else settled = true;
+    if (!shown && film) film.pause();
+  }).observe(intro);
+  // Back to this tab, or back to this page
+  addEventListener('pageshow', () => wake()); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 }
 
 // ---------- Header: solid once the landing has scrolled away ----------
@@ -407,7 +450,9 @@ if (run && !still) {
 // ---------- Glass tiles: the pixel transition from the Liquid Noir site (liquid-noir/assets/js/glass.js) ----------
 const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 const glassTiles = window.glassTiles || { cover: async () => {}, clear: async () => {} };
-const print = $('.art img');         // the landing's copy of the print, loaded first thing
+const print = new Image();           // the print, for the tiles; the scrollbar and the names use the same file
+print.src = 'assets/images/liquid-noir.jpg';
+Promise.race([print.decode ? print.decode().catch(() => {}) : 0, pause(3000)]).then(() => { printed = true; afterPrint(); });
 const cover = async (box, cols, sync) => {
   // (still downloading, on a slow connection? A moment, then plain dark glass)
   if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]);
@@ -560,9 +605,11 @@ else {
   rvs.filter(el => !el._seen).forEach(el => watch(el, [el]));
 }
 
-// Get the graphics card ready for what is further down (glass.js): the page's own sections straight away, while the landing fades in,
-// and after the landing's rehearsal Liquid Noir's opening, menu and checkout, which it shares
+// Get the graphics card ready for what is further down (glass.js), while the landing fades in; and, before the film starts (or once it
+// is out of sight), for Liquid Noir's opening, which the tiles uncover. Liquid Noir gets the rest ready itself. The page's own sections
+// don't wait for the film to be out of sight: for someone busy with the page from the start, a short stop in the film is better than one as
+// the sections arrive.
 if (window.glassReady && !still) glassReady(['sections', 'team'], { print, busy: () => busy || taping })
-  .then(() => glassReady(['reveal', 'menu', 'order', 'product'], { print, busy: () => busy || taping || !landed() })).then(() => { calm = true; });
-setTimeout(() => { calm = true; }, 6000);
+  .then(() => glassReady(['reveal'], { print, busy: () => busy || taping || !landed() || filming() })).then(() => { prepared = true; });
+setTimeout(() => { overdue = true; }, 6000);
 })();

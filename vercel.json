@@ -32,7 +32,7 @@
       ]
     },
     {
-      "source": "/assets/(images|icons)/(.*)",
+      "source": "/assets/(images|icons|video)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

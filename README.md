@@ -25,21 +25,37 @@ robots.txt
 assets/
   css/home.css          Styles for the homepage
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, section reveals
-  images/               The Liquid Noir print and mousepad, icons, and the team photo in team/
+  images/               The Liquid Noir print and mousepad, the landing film's first frame, icons, and the team photo in team/
+  video/landing.mp4     The film behind the letters on the landing
   fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
 vercel.json             Adds the closing slash to /team and /liquid-noir, connects the shop to api/, and says how long browsers may reuse files
 ```
 
 ## The landing
 
-The landing is one solid canvas. `home.js` paints the Liquid Noir print on it, drifting slowly, with black everywhere
-outside the letters of GLYCE. As you scroll, it scales the word about the thickest point inside the Y until the letters
-cover the whole screen and only the print is left, then the line "Glide that never wears in" comes up over it. On tall
+The landing is one solid canvas. `home.js` paints a film of the pad on it, a silent loop, with black everywhere outside
+the letters of GLYCE. As you scroll, it scales the word about the thickest point inside the Y until the letters
+cover the whole screen and only the film is left, then the line "Glide that never wears in" comes up over it. On tall
 portrait screens the word runs up the screen so it stays large. With reduced motion turned on, the word stays still and
 there is no scroll track.
 
 The letters are drawn from their own outlines (Oxanium at weight 800, stored in `home.js`), so the landing doesn't wait
 for the font. Add `?debug` to the address for a readout of what it is drawing.
+
+The film is `assets/video/landing.mp4`. Its first frame, `assets/images/landing.jpg`, shows until the film starts: once the page
+has finished preparing (see "Keeping it smooth"), or 4 seconds after the picture has faded in at the latest. Where the film
+can't play by itself (data saving, a very slow connection, a phone in low-power mode until the first tap), the picture stays
+and drifts slowly. With reduced motion it stays still. To change the film:
+
+1. Use an MP4 with H.264 video (every browser plays it), 1920 × 1080 or close, without sound, and as small as looks good: the
+   present one is 7 seconds and 1.6 MB. Save it with its index at the front ("fast start" or "web optimised" in most
+   editors), so that it can start before all of it has arrived.
+2. Save its first frame as `landing.jpg`, at the same size.
+3. Give both files new names if the old ones have been live, and change the names in `index.html` and `home.js`: browsers may
+   keep the old ones for a day.
+4. If it doesn't run at 24 frames a second, change `FPS` in `home.js`. Only old browsers need it.
+
+It fills the screen from the middle, so a phone held upright shows about the middle quarter of it.
 
 ## The glass tiles
 
