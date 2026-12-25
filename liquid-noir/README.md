@@ -1,7 +1,7 @@
 # Liquid Noir
 
 The product site for the Glyce Edge 2.0 nano-etched glass mousepad in Liquid Noir, at
-https://www.glyceperipherals.in/liquid-noir/. The GLYCE logo links back to the homepage. How to run and publish the whole
+https://www.glyceperipherals.in/liquid-noir/. The GLYCE logo links back to the homepage, under the glass tiles. How to run and publish the whole
 site is in the [main guide](../README.md).
 
 ## Structure
@@ -30,7 +30,7 @@ The site installs as an app ("Install" in Chrome and Edge, "Add to Home Screen" 
 
 - **On every deploy, bump `VERSION` in `sw.js`, every `?v=` number in `index.html`, and the one on `glass.js` in the homepage's `index.html`, to the same value.** The new worker then stores fresh copies, takes over at once and clears the old ones. Without the bump, returning visitors can keep the old styles and scripts for a day or more (`vercel.json` lets browsers reuse them without asking).
 - If you add a file the page loads at start (a new script module, say), add it to `PRECACHE` in `sw.js` as well.
-- Every path is relative. Keep it that way: a path starting with `/` would point at the homepage.
+- Every path is relative, except the logo's link to the homepage. Keep it that way: a path starting with `/` points at the homepage.
 - While editing locally, tick "Update on reload" in DevTools → Application → Service workers, or changes to images can take a second reload to show.
 
 ## Notes

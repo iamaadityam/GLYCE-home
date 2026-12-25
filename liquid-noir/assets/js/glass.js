@@ -135,6 +135,22 @@ window.glassTiles = (() => {
   return { cover, lay, clear };
 })();
 
+// ---------- From page to page under the tiles ----------
+// The homepage and Liquid Noir open each other under the tiles: the one being left covers itself and leaves a note saying so, and the
+// other reads it (at the top of its index.html), starts under the same tiles, and clears them.
+window.glassTrip = {
+  // The other page, what it needs to open and these pictures of its start loading as the tiles come in, so that they needn't stay long
+  async ahead(url, pics) {
+    const get = u => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = new URL(u, url).href; document.head.append(l); };
+    pics.forEach(get);
+    try { for (const m of (await (await fetch(url)).text()).matchAll(/(?:href|src)="((?:liquid-noir\/)?assets\/(?:css|js)\/[^"]+)"/g)) get(m[1]); } catch (e) { /* they load when it opens, then */ }
+  },
+  go(url, cols) {
+    try { sessionStorage.setItem('glyce.tiles', JSON.stringify([Date.now(), cols])); } catch (e) { /* it opens without the tiles */ }
+    location.href = url;
+  }
+};
+
 // ---------- Getting ready ----------
 // The first time a page shows a kind of effect (a gradient, a blur, a tilted picture, a rounded cut, and most mixes of them),
 // the graphics card has to prepare for it, and everything on screen stops meanwhile: from 20 ms to a third of a second each
@@ -142,10 +158,10 @@ window.glassTiles = (() => {
 // the menu opening or the next section arriving. So each page shows itself samples of what is coming, a few pixels across and
 // too faint to see, while nothing on it is moving; prepared together, they also take far less time than one by one.
 //   await glassReady(['reveal', 'menu'], { print, busy })   resolves once all of these sets have been shown
-// print: a loaded image of the print. busy(): true while something on the page is moving. With it, the samples come one at a time,
+// print: a loaded image of the print, if the sets have pictures in them. busy(): true while something on the page is moving. With it, the samples come one at a time,
 // each short, and only while nothing is moving and the visitor has let the page be for a moment. Without it, a whole set comes
-// together: the quickest way, but one longer stop, for when a page has just opened. The sets are below. When a page gains a new
-// kind of effect, add a sample of it to one of them.
+// together, for as many frames as wait says (10): the quickest way, but one longer stop, for when a page has just opened. The sets are
+// below. When a page gains a new kind of effect, add a sample of it to one of them.
 window.glassReady = (() => {
   const w = a => `rgba(255,255,255,${a})`, OWN = 'will-change:transform;', TILT = 'transform:rotate(3deg) translate(.3px,.4px);', R = 'border-radius:3px;', E = 'border-radius:4px/2px;', CUT = 'overflow:hidden;' + R, BIG = 'object-fit:none;transform:scale(2.4);';
   // Gradients of a few colours and of many are prepared separately, as are flat boxes, evenly rounded ones and unevenly rounded ones
@@ -180,13 +196,13 @@ window.glassReady = (() => {
     const bar = bg(`url(${pic}) center -310px/320px auto repeat-y`, 'border-radius:1px;') + box('overflow:hidden;border-radius:1px;', `<i style="position:absolute;top:0;right:0;bottom:0;left:0;background:url(${pic}) center -310px/320px auto repeat-y"></i>`);
     const outline = 'color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.4);';
     return {
-      // The homepage's sections: the header's blur, the outlined words, and the product card with its tiles and its tilted pad
-      sections: sheet(bar + box(outline, 'Ab') + box('transform:translate(.3px,.4px);', img()) + bg(few) + bg(few, R) + cut(bg(few)) + shadow(`inset 0 0 0 1px ${w(.14)}`, '')) + blur + turned + at(CUT, own(TILT)) + at('', own(TILT + 'background:#fff;', '')) + at(CUT, own(TILT + 'background:#fff;', '')) + tiles,
-      // Its team: the photo and its lines, the sheet that dims it, and the names cut from the print
-      team: sheet(box('', img()) + box('transform:translate(.3px,.4px);', img()) + bg(round) + bg(round, R) + shadow('0 0 0 1px rgba(0,0,0,.7),0 0 0 5px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.75)', 'border-radius:50%;background:#fff;') + cut(bg('#fff', R)) + bg('#fff', '-webkit-clip-path:inset(0 0 40% 40%);clip-path:inset(0 0 40% 40%);')
+      // The homepage's sections: the header's blur, the outlined words, and the product card with its tilted pad
+      home: sheet(bar + box(outline, 'Ab') + box('transform:translate(.3px,.4px);', img()) + bg(few) + bg(few, R) + cut(bg(few)) + shadow(`inset 0 0 0 1px ${w(.14)}`, '')) + blur + turned + at(CUT, own(TILT)) + at('', own(TILT + 'background:#fff;', '')) + at(CUT, own(TILT + 'background:#fff;', ''))
+        // and its team: the photo with its tiles and its lines, the sheet that dims it, and the names cut from the print
+        + sheet(box('', img()) + box('transform:translate(.3px,.4px);', img()) + bg(round) + bg(round, R) + shadow('0 0 0 1px rgba(0,0,0,.7),0 0 0 5px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.75)', 'border-radius:50%;background:#fff;') + cut(bg('#fff', R)) + bg('#fff', '-webkit-clip-path:inset(0 0 40% 40%);clip-path:inset(0 0 40% 40%);')
           + box(`font-weight:800;${outline}background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url(${pic}) 50% 50%/340% auto no-repeat,#2c2c2c;background-blend-mode:normal,screen;-webkit-background-clip:text;background-clip:text;`, 'Ab'))
         + sheet(curves + cut(bg('#fff')))
-        + at('', lay(TILT, img(OWN))) + at('', lay('', img(OWN + 'opacity:.5;'))) + at(CUT, own(TILT + `background:${round};`, '')) + at('overflow:hidden;opacity:.5;', own('', `<i style="display:block;height:20px;background:${round}"></i>`)),
+        + at('', lay(TILT, img(OWN))) + at('', lay('', img(OWN + 'opacity:.5;'))) + at(CUT, own(TILT + `background:${round};`, '')) + at('overflow:hidden;opacity:.5;', own('', `<i style="display:block;height:20px;background:${round}"></i>`)) + tiles,
       // Liquid Noir's reveal, the header's blur over it, and the layers after it
       reveal: sheet(bg(many) + bg(round) + bg(few, R) + bg(many, R) + cut(bg(many, R)) + cut(bg(many)) + box('', img(grey)) + cut(img(grey)) + box('', img(R)) + cut(line + 'Gg') + box('text-shadow:0 2px 30px rgba(0,0,0,.6)', 'Gg') + cut(full()) + cut(full(grey))
           + shadow(`0 0 14px 2px ${w(.5)},0 0 60px 8px ${w(.2)}`) + shadow('0 60px 120px rgba(0,0,0,.8)') + shadow(`inset 0 0 0 1px ${w(.3)}`) + shadow(`0 0 40px ${w(.05)}`) + cut(img()) + cut(bg(few, R)) + cut(bg(few))
@@ -219,11 +235,11 @@ window.glassReady = (() => {
   ['scroll', 'wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { last = performance.now(); }, { passive: true, capture: true }));
   addEventListener('pointermove', () => { stirred = performance.now(); }, { passive: true, capture: true });
   const pause = ms => new Promise(r => setTimeout(r, ms)), frames = n => new Promise(r => { const f = () => { if (n-- > 0) requestAnimationFrame(f); else r(); }; f(); });
-  return async (names, { print, busy }) => {
-    try { await print.decode(); } catch (e) { /* no picture, or an old browser: the rest is still worth having */ }
+  return async (names, { print, busy, wait = 10 }) => {
+    if (print) try { await print.decode(); } catch (e) { /* no picture, or an old browser: the rest is still worth having */ }
     await frames(2);                       // the page itself comes first
     if (!busy && performance.now() - last < REST) busy = () => false;   // the visitor was quicker: one at a time after all
-    const all = sets(print.src);
+    const all = sets(print ? print.src : dot());
     for (const name of names) {
       const b = document.createElement('div'); b.setAttribute('aria-hidden', 'true'); b.inert = true;
       b.style.cssText = `--u:${64 / (window.devicePixelRatio || 1)}px;position:fixed;left:0;top:0;width:300px;height:300px;overflow:hidden;opacity:.001;will-change:opacity;pointer-events:none;z-index:99;contain:strict;font:300 9px/1 Oxanium,sans-serif;color:#fff`;
@@ -231,7 +247,7 @@ window.glassReady = (() => {
       const show = el => { el.style.visibility = ''; if (el.className === 'tiles') glassTiles.cover(el, { cols: 3, print }).then(() => glassTiles.clear(el)); };
       const parts = [...b.children];
       if (busy) for (const el of parts) el.style.visibility = 'hidden';
-      else { document.body.append(b); parts.forEach(show); await frames(10); }
+      else { document.body.append(b); parts.forEach(show); await frames(wait); }
       if (busy) for (const el of parts) {
         for (let now; now = performance.now(), document.hidden || busy() || now - last < REST || now - stirred < STILL;) { b.remove(); await pause(100); }
         if (!b.isConnected) document.body.append(b);

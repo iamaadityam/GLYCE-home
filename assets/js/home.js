@@ -22,6 +22,7 @@ if (!location.hash) scrollTo(0, 0);
 let busy = false;                    // while a link's tiles are over the screen
 let taping = false;                  // while the tape of words runs past
 let prepared = still || !window.glassReady;   // once the graphics card is ready for this page (at the end)
+let dark = !prepared;                // until then, or for a second and a half at most, the landing waits to fade in
 let calm = prepared, overdue = false;   // and the landing's rehearsal is over too, or taking too long: until then, the line under Scroll holds still
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -63,7 +64,6 @@ else html.classList.add('nobar');       // glass.js never came: the browser's ow
 let settle = () => {};             // puts the landing straight to where the page is, without easing there
 let landed = () => true;           // whether the landing has faded in and, unless it was scrolled past, finished its rehearsal
 let filming = () => false;         // whether the film is playing on screen
-let printed = false, afterPrint = () => {};   // the print for the tiles is here (or late), so the film's download may begin
 const intro = $('.intro'), stage = $('.stage'), view = $('.view'), own = view && view.getContext && view.getContext('2d', { alpha: false });
 let g = own;                       // what the landing is being painted on: the canvas on show, or the rehearsal's
 
@@ -189,34 +189,31 @@ if (intro && g) {
 
   // The film: a silent loop of the pad, assets/video/landing.mp4, shown as it is. What the landing paints is a copy of its
   // latest frame, made once for each, so painting never has to wait for the film, not even as it starts over. The copy
-  // begins as the film's first frame, a picture that loads first and fades in. The film takes over from that same picture,
-  // once the graphics card has been prepared for the rest of the page: until then, that work would make it stutter. It waits
-  // 4 seconds at most, though. Where a film can't play by itself (a phone saving power or data, say), the picture stays, and
-  // drifts slowly instead.
+  // begins as the film's first frame, a picture that loads first and fades in; the film takes over from it as soon as enough
+  // of it is here, usually while the fade has hardly begun. Where a film can't play by itself (a phone saving power or data,
+  // say), the picture stays, and drifts slowly instead.
   let print = null, px = null, fade = 0, drift = 0;
-  let film = null, rolling = false, fresh = false, asked = false, at = -1, since = 0;
-  const connection = navigator.connection || {}, thrifty = connection.saveData || /2g/.test(connection.effectiveType || '');
+  let film = null, enough = false, rolling = false, fresh = false, asked = false, at = -1;
   const load = () => {
     if (print || !img || !img.complete || !img.naturalWidth) return;   // half loaded, it would be copied blank
     print = document.createElement('canvas'); px = print.getContext('2d', { alpha: false });
     print.width = img.naturalWidth; print.height = img.naturalHeight; px.drawImage(img, 0, 0);
     print.addEventListener('contextrestored', () => { px.drawImage(img, 0, 0); copy(); whole = fresh = true; wake(); });   // the graphics card dropped it
-    if (still || thrifty) return;
-    film = document.createElement('video');
-    film.muted = film.defaultMuted = film.loop = film.playsInline = true; film.preload = 'auto';
-    ['muted', 'playsinline', 'disableremoteplayback', 'disablepictureinpicture'].forEach(k => film.setAttribute(k, ''));
-    // Its first frame is the picture, so drawing it changes nothing; it only gets the first draw of a film over with early
-    film.addEventListener('loadeddata', () => { if (film && !rolling) px.drawImage(film, 0, 0, print.width, print.height); }, { once: true });
+    film = $('.art video');          // (index.html takes it away for visitors who shouldn't get it)
+    if (!film) return;
+    // Enough of it is here once the browser expects it to play through without stopping, or won't fetch more unasked, as on iPhones.
+    // If neither is said and nothing arrives for 3 seconds, it just tries.
+    let quiet = 0;
+    const go = () => { clearTimeout(quiet); enough = true; wake(); }, more = () => { clearTimeout(quiet); if (!enough) quiet = setTimeout(go, 3000); };
+    ['canplaythrough', 'suspend'].forEach(k => film.addEventListener(k, go, { once: true })); ['loadstart', 'progress'].forEach(k => film.addEventListener(k, more));
     film.addEventListener('error', () => { film = null; rolling = false; wake(); }, { once: true });
-    img.after(film);                 // in the page, if only just: Safari doesn't play a film that isn't
-    fetchFilm();
+    film.addEventListener('pause', () => { if (shown) setTimeout(wake, 250); });   // paused by the browser: tick() has it carry on
+    if (film.error) film = null; else if (film.readyState > 3 || film.networkState === 1) go(); else if (film.getAttribute('src')) more();
   };
-  // Not downloaded until the landing is on screen to stay: with a link to a section, the page starts at the top and moves on
-  // to the section once it has loaded, and may never come back. The print goes first: the tiles and the preparation need it.
-  let sighted = !('IntersectionObserver' in window), settled = !location.hash;
-  const fetchFilm = () => { if (film && sighted && printed && !film.getAttribute('src')) { film.src = 'assets/video/landing.mp4'; wake(); } };
-  const sight = () => { if (shown) { sighted = true; fetchFilm(); } };
-  afterPrint = fetchFilm;
+  // index.html has started its download. Not with a link to a section, though: then the page starts at the top and moves on to the
+  // section once it has loaded, and may never come back, so the film waits until the landing is on screen to stay.
+  let settled = !location.hash || location.hash === '#top';
+  const sight = () => { if (shown && film && !film.getAttribute('src')) film.src = 'assets/video/landing.mp4'; };
   // (Between frames, as the film starts over, there may be nothing to draw: then the copy stays as it is)
   const copy = () => { if (!film || !rolling) return false; at = film.currentTime; px.drawImage(film, 0, 0, print.width, print.height); return fresh = true; };
   // Told of each new frame where the browser can say so; elsewhere tick() works out from the time when there is one
@@ -377,19 +374,15 @@ if (intro && g) {
       if (Math.abs(target - cur) < .0003) cur = target;
       zoomed = moved = now;
     } else zoomed = 0;
-    if (print && fade < FADE) { fade = still ? FADE : Math.min(FADE, fade + dt / 1000); moving = true; }
+    if (print && fade < FADE && !dark) { fade = still ? FADE : Math.min(FADE, fade + dt / 1000); moving = true; }
     const drifts = print && !film && !still;
     if (drifts) drift += dt / 1000;
     if (rolling && !told && frame(film.currentTime) !== frame(at)) copy();
     if (moving || fresh || (drifts && now - painted > 30)) { painted = now; render(); }
-    if (left >= 0 && !rehearsing && !moving && !busy && print && target < ZOOM * .86 && now - moved > 1000) rehearse();
+    if (left >= 0 && fade >= FADE && !rehearsing && !moving && !busy && print && target < ZOOM * .86 && now - moved > 1000) rehearse();
     if (!calm && (overdue || (prepared && landed()))) { calm = true; render(); }
-    // The film starts while nothing else moves, once the preparation and the rehearsal are over, and carries on if the browser has
-    // paused it (after a switch to another app, say)
-    if (fade >= FADE) since = since || now;
-    if (film && since && film.getAttribute('src')) {
-      if (rolling ? film.paused : !moving && now - moved > 250 && ((prepared && !rehearsing && (left < 0 || target >= ZOOM * .86)) || now - since > 4000)) roll();
-    }
+    // The film starts, or carries on if the browser has paused it (after a switch to another app, say)
+    if (film && enough && !dark && film.paused && film.getAttribute('src')) roll();
     if (moving || (rolling && !told)) raf = requestAnimationFrame(tick);
     else if (!still && !(rolling && told && calm)) timer = setTimeout(wake, Math.max(0, (drifts ? painted : now) + 26 - performance.now()));
     else last = 0;
@@ -397,7 +390,7 @@ if (intro && g) {
   const wake = () => { clearTimeout(timer); if (!raf) raf = requestAnimationFrame(tick); };
   const onScroll = () => {
     if (!ready) return;
-    target = still ? 0 : progress();
+    target = still ? 0 : progress(); if (target > 0) dark = false;
     if (cur === null) { cur = target; render(); }
     wake();
   };
@@ -452,15 +445,18 @@ const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcur
 const glassTiles = window.glassTiles || { cover: async () => {}, clear: async () => {} };
 const print = new Image();           // the print, for the tiles; the scrollbar and the names use the same file
 print.src = 'assets/images/liquid-noir.jpg';
-Promise.race([print.decode ? print.decode().catch(() => {}) : 0, pause(3000)]).then(() => { printed = true; afterPrint(); });
+Promise.race([print.decode ? print.decode().catch(() => {}) : 0, pause(3000)]);
 const cover = async (box, cols, sync) => {
   // (still downloading, on a slow connection? A moment, then plain dark glass)
   if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]);
   return glassTiles.cover(box, { cols, sync, print, lite });
 };
 
-// Links to a section or to Liquid Noir: the tiles cover the screen, the page changes under them, and they clear. Liquid
-// Noir opens under the same tiles and clears them itself (see the note at the top of its index.html).
+// Links to a section, or to the top (the logo, even when the page is there already): the tiles cover the screen, the page changes
+// under them, and they clear. Liquid Noir opens under the same tiles and clears them itself, and so does this page when Liquid
+// Noir's logo opens it (glassTrip in glass.js).
+let arrive = async () => {}, arrived = () => {};   // put up the tiles this page was opened under, and clear them
+if (still || !window.glassTiles) document.body.style.visibility = '';
 if (!still) {
   const wall = document.createElement('div'); wall.className = 'px wall'; wall.setAttribute('aria-hidden', 'true');
   document.body.append(wall);
@@ -468,33 +464,34 @@ if (!still) {
   const cols = () => innerWidth < 700 || lite ? 10 : 15;
   const clear = async () => { clearTimeout(late); await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
   const frames = n => new Promise(r => { const f = () => { if (n-- > 0) requestAnimationFrame(f); else r(); }; f(); });
-  // Liquid Noir's page and what it needs to open start loading as the tiles come in, so that they needn't stay long
-  const ahead = async url => {
-    const get = u => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); };
-    get(url + 'assets/images/top.jpg');
-    try { for (const m of (await (await fetch(url)).text()).matchAll(/(?:href|src)="(assets\/(?:css|js)\/[^"]+)"/g)) get(url + m[1]); } catch (e) { /* they load when it opens, then */ }
-  };
+  if (window.glyceTiles && window.glassTiles) {
+    busy = true; wall.style.pointerEvents = 'auto';
+    arrive = async () => {
+      // (the browser keeps Liquid Noir's tiles on screen until this page shows something, so wait a moment for their print)
+      if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]);
+      glassTiles.lay(wall, { cols: glyceTiles, print: print.complete ? print : null, lite }); document.body.style.visibility = '';
+    };
+    arrived = () => frames(2).then(clear);
+  }
   document.addEventListener('click', async e => {
     const a = e.target.closest && e.target.closest('a[href^="#"]:not(.skip),a[href="/liquid-noir/"]');
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const to = a.hash && $(a.hash);
-    if (a.hash && !to) return;
-    if (to === top && scrollY < 2) return;    // already there
+    if (a.hash ? !to : !window.glassTrip) return;
     e.preventDefault();
     if (busy) return;
     busy = true; wall.style.pointerEvents = 'auto';
-    if (!to) ahead(a.href);
+    if (!to) glassTrip.ahead(a.href, ['assets/images/top.jpg']);
     const n = cols(); await cover(wall, n, true);
     if (to) {
-      // As following the link does (address, keyboard focus), but at once
+      // As following the link does (address, keyboard focus), but at once. The top needs no name in the address.
       html.style.scrollBehavior = 'auto';
-      if (location.hash !== a.hash) location.hash = a.hash;
+      if (location.hash !== a.hash && (to !== top || location.hash)) location.hash = a.hash;
       to.scrollIntoView(); settle();
       html.style.scrollBehavior = '';
       frames(4).then(clear);           // once what is under them has been drawn, and a picture there has put its own tiles up
     } else {
-      try { sessionStorage.setItem('glyce.tiles', JSON.stringify([Date.now(), n])); } catch (err) { /* it opens without the tiles */ }
-      location.href = a.href;
+      glassTrip.go(a.href, n);
       late = setTimeout(clear, 10000);        // still here: the page never came, or loading was stopped
     }
   });
@@ -502,16 +499,15 @@ if (!still) {
   addEventListener('pageshow', e => { if (e.persisted && busy) { clearTimeout(late); frames(2).then(clear); } });
 }
 
-// The product card and the team photo come in through the tiles: they fill its place as it arrives, wait until it is well
-// in view (or a moment has passed) and its picture has loaded, and clear off it. Called by the reveals below.
+// The team photo comes in through the tiles: they fill its place as it arrives, wait until it is well in view (or a moment has
+// passed) and its picture has loaded, and clear off it. Called by the reveals below.
 const picture = (box, img) => {
   const host = document.createElement('div'); host.className = 'px'; host.setAttribute('aria-hidden', 'true');
-  (img.parentNode === box ? img : box.lastElementChild).after(host); box.classList.add('tiled');
+  img.after(host); box.classList.add('tiled');
   return async () => {
     img.loading = 'eager';             // now, even if the page is scrolled past it at once
     if (box.getBoundingClientRect().bottom > 0) {
-      // 12 tiles across the picture (8 on slower devices), and as many more of that size as the card beside it takes
-      await cover(host, Math.round((lite ? 8 : 12) * box.clientWidth / img.closest('.pimg,.shot').clientWidth));
+      await cover(host, lite ? 8 : 12);
       await Promise.all([new Promise(go => {
         const io = new IntersectionObserver(es => { if (es.some(e => e.intersectionRatio >= .4)) go(); }, { threshold: [.4, .5] });
         io.observe(box); setTimeout(() => { io.disconnect(); go(); }, 900);
@@ -563,7 +559,7 @@ const rvs = [...document.querySelectorAll('.rv')];
 if (still || !('IntersectionObserver' in window)) rvs.forEach(el => el.classList.add('in'));
 else {
   const D = (i, step) => (i * step / 1000).toFixed(3) + 's';
-  const arrive = new Map(['.prod', '.shot'].map($).filter(Boolean).map(el => [el, picture(el, el.querySelector('img'))]));
+  const shot = $('.shot'), unveil = shot && picture(shot, shot.querySelector('img'));
   const left = new Set(), show = es => {
     const n = new Map();
     es.forEach(e => {
@@ -572,7 +568,7 @@ else {
       // Items of one group that arrive together come in one after another; one arriving alone, or one already passed
       // above the screen, comes in at once
       if (t._grp) { const on = r.bottom > 0 && r.top < innerHeight, i = n.get(t._grp) || 0; t.style.setProperty('--d', on ? D(i, t._step) : '0s'); if (on) n.set(t._grp, i + 1); }
-      t._rv.forEach(el => { el.classList.add('in'); if (arrive.has(el)) arrive.get(el)(); }); io.unobserve(t); left.delete(t);
+      t._rv.forEach(el => { el.classList.add('in'); if (unveil && el === shot) unveil(); }); io.unobserve(t); left.delete(t);
     });
   };
   // Everything above the screen counts as seen, so jumping past a section (a link, a reload mid-page) still reveals it;
@@ -605,11 +601,13 @@ else {
   rvs.filter(el => !el._seen).forEach(el => watch(el, [el]));
 }
 
-// Get the graphics card ready for what is further down (glass.js), while the landing fades in; and, before the film starts (or once it
-// is out of sight), for Liquid Noir's opening, which the tiles uncover. Liquid Noir gets the rest ready itself. The page's own sections
-// don't wait for the film to be out of sight: for someone busy with the page from the start, a short stop in the film is better than one as
-// the sections arrive.
-if (window.glassReady && !still) glassReady(['sections', 'team'], { print, busy: () => busy || taping })
-  .then(() => glassReady(['reveal'], { print, busy: () => busy || taping || !landed() || filming() })).then(() => { prepared = true; });
+// Get the graphics card ready for what is further down (glass.js): all at once and before the landing fades in, as each new effect
+// would otherwise stop the film for a moment, or the sections as they arrive. It takes a few frames, or up to a second on a first
+// visit, while the film is still downloading. Later, with the film out of sight, Liquid Noir's opening, which the tiles uncover.
+// Liquid Noir gets the rest ready itself.
+if (window.glassReady && !still) arrive()
+  .then(() => Promise.race([glassReady(['home'], { print: $('.art img') || print, wait: 4 }).then(() => { prepared = true; }), pause(1500)]))
+  .then(() => { dark = false; arrived(); })
+  .then(() => glassReady(['reveal'], { print, busy: () => busy || taping || !landed() || filming() }));
 setTimeout(() => { overdue = true; }, 6000);
 })();

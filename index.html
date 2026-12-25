@@ -18,12 +18,18 @@
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/images/landing.jpg" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/home.css?v=11">
+<link rel="stylesheet" href="assets/css/home.css?v=12">
 <script>document.documentElement.classList.add('js')</script>
-<script src="liquid-noir/assets/js/glass.js?v=25" defer></script>
-<script src="assets/js/home.js?v=9" defer></script>
+<script src="liquid-noir/assets/js/glass.js?v=26" defer></script>
+<script src="assets/js/home.js?v=10" defer></script>
 </head>
 <body>
+<script>
+// Opened from Liquid Noir, which covered itself with the glass tiles first and left a note saying so: nothing shows until home.js has
+// put the same tiles up (or 4 seconds, in case it never comes), and then it clears them
+try{const[at,cols]=JSON.parse(sessionStorage.getItem('glyce.tiles'));sessionStorage.removeItem('glyce.tiles');
+  if(Date.now()-at<2e4){window.glyceTiles=cols;document.body.style.visibility='hidden';setTimeout(()=>{document.body.style.visibility=''},4000)}}catch(e){}
+</script>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sbar" id="sbar" aria-hidden="true"><i><b><span></span></b></i></div>
 
@@ -40,10 +46,17 @@
 
 <main id="main">
   <!-- Landing: GLYCE is a window onto a film of the pad (assets/video/landing.mp4; the picture is its first frame, shown until it
-       plays). Scrolling grows the word until you pass through it. -->
+       plays, a moment later). Scrolling grows the word until you pass through it. -->
   <section class="intro" id="top" aria-labelledby="introTitle">
     <div class="stage">
-      <div class="art" aria-hidden="true"><img src="assets/images/landing.jpg" alt="" decoding="async" fetchpriority="high"></div>
+      <div class="art" aria-hidden="true"><img src="assets/images/landing.jpg" alt="" decoding="async" fetchpriority="high"><video muted loop playsinline preload="auto" disableremoteplayback disablepictureinpicture tabindex="-1"></video></div>
+      <script>
+      // The film downloads from the very start, ahead of the scripts, so that it can play as soon as the page opens. Not for visitors
+      // who asked for less motion or are saving data; and for a link to a section, only once the landing is on screen (home.js).
+      (()=>{const v=document.querySelector('.art video'),c=navigator.connection||{};
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches||c.saveData||/2g/.test(c.effectiveType||''))v.remove();
+        else if(!location.hash||location.hash==='#top')v.src='assets/video/landing.mp4'})();
+      </script>
       <canvas class="view" aria-hidden="true"></canvas>
       <h1 class="sr" id="introTitle">GLYCE: glass mousepads, made in India</h1>
       <p class="hud bl" aria-hidden="true">Glass mousepads</p>

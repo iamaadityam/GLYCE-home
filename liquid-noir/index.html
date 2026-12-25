@@ -25,9 +25,9 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=25">
-<script src="assets/js/main.js?v=25" defer></script>
-<script type="module" src="assets/js/checkout.js?v=25"></script>
+<link rel="stylesheet" href="assets/css/styles.css?v=26">
+<script src="assets/js/main.js?v=26" defer></script>
+<script type="module" src="assets/js/checkout.js?v=26"></script>
 <link rel="modulepreload" href="assets/js/store/config.js">
 <link rel="modulepreload" href="assets/js/store/catalog.js">
 <link rel="modulepreload" href="assets/js/store/money.js">
@@ -43,7 +43,7 @@
 <!-- The tile transition. The homepage covers itself with these tiles before it opens this page, and leaves a note saying so:
      then the page starts under the same tiles, and main.js clears them. glass.js draws them, there too. -->
 <div class="pxc" id="pxc" aria-hidden="true"></div>
-<script src="assets/js/glass.js?v=25"></script>
+<script src="assets/js/glass.js?v=26"></script>
 <script>
 (()=>{let at,cols;const host=document.getElementById('pxc');
   try{[at,cols]=JSON.parse(sessionStorage.getItem('glyce.tiles'));sessionStorage.removeItem('glyce.tiles')}catch(e){return}
@@ -61,7 +61,7 @@
 <div class="top">
   <div class="ticker" aria-hidden="true"><div id="tick"></div><div id="tick2"></div></div>
   <header><div class="hd">
-    <a class="logo" href="https://www.glyceperipherals.in/" aria-label="GLYCE home">GLYCE</a>
+    <a class="logo" href="/" aria-label="GLYCE home">GLYCE</a>
     <button class="cart" id="buyTop" data-buy="edge-2-liquid-noir">Pre-book</button>
     <button class="mbtn" id="menuBtn" aria-expanded="false" aria-controls="menu"><svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><path d="M0 1h28M8 7h20" stroke="currentColor" stroke-width="1.5"/></svg>Menu</button>
   </div></header>
@@ -73,7 +73,7 @@
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
   <div class="stairs"><i style="--o:4;--c:0"></i><i style="--o:3;--c:1"></i><i style="--o:2;--c:2"></i><i style="--o:1;--c:3"></i><i style="--o:0;--c:4"></i></div>
   <div class="mwrap">
-    <div class="mtop"><a class="logo" href="https://www.glyceperipherals.in/" aria-label="GLYCE home">GLYCE</a><button class="mclose" id="mclose" aria-label="Close menu"><svg width="40" height="40" viewBox="0 0 68 68" aria-hidden="true"><path d="M1.5 1.5l65 65M66.5 1.5l-65 65" stroke="currentColor" stroke-width="3"/></svg></button></div>
+    <div class="mtop"><a class="logo" href="/" aria-label="GLYCE home">GLYCE</a><button class="mclose" id="mclose" aria-label="Close menu"><svg width="40" height="40" viewBox="0 0 68 68" aria-hidden="true"><path d="M1.5 1.5l65 65M66.5 1.5l-65 65" stroke="currentColor" stroke-width="3"/></svg></button></div>
     <nav class="mlinks" id="mlinks" aria-label="Main"></nav>
     <div class="msoc"><span>Instagram</span><span>Email</span><span>WhatsApp</span><span>Glass mousepads, made in India</span></div>
   </div>
@@ -169,7 +169,7 @@
 
 <footer class="band" id="contact">
   <div class="wrap">
-    <div><a class="logo" href="https://www.glyceperipherals.in/" aria-label="GLYCE home">GLYCE</a><p style="margin:0">Glass mousepads, made in India.</p></div>
+    <div><a class="logo" href="/" aria-label="GLYCE home">GLYCE</a><p style="margin:0">Glass mousepads, made in India.</p></div>
     <div><h3>Edge 2.0</h3><ul><li><a href="#buy">Pre-book</a></li><li><a href="#specs">What it's made of</a></li></ul></div>
     <div><h3>Help</h3><ul><li><a href="#faq">FAQ</a></li><li>Shipping policy</li><li>Returns and refunds</li><li>Privacy policy</li><li>Terms of service</li></ul></div>
     <div><h3>Contact</h3><ul><li>Instagram</li><li>Email us</li><li>WhatsApp</li></ul></div>

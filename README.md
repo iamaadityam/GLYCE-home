@@ -42,16 +42,17 @@ there is no scroll track.
 The letters are drawn from their own outlines (Oxanium at weight 800, stored in `home.js`), so the landing doesn't wait
 for the font. Add `?debug` to the address for a readout of what it is drawing.
 
-The film is `assets/video/landing.mp4`. Its first frame, `assets/images/landing.jpg`, shows until the film starts: once the page
-has finished preparing (see "Keeping it smooth"), or 4 seconds after the picture has faded in at the latest. Where the film
-can't play by itself (data saving, a very slow connection, a phone in low-power mode until the first tap), the picture stays
+The film is `assets/video/landing.mp4`. It starts downloading at once (the short script beside it in `index.html`) and plays as
+the letters fade in. On a slow connection its first frame, `assets/images/landing.jpg`, shows until there is enough of it to
+play without stopping. Where the film can't play by itself (data saving, a very slow connection, a phone in low-power mode until the first tap), the picture stays
 and drifts slowly. With reduced motion it stays still. To change the film:
 
 1. Use an MP4 with H.264 video (every browser plays it), 1920 × 1080 or close, without sound, and as small as looks good: the
    present one is 7 seconds and 1.6 MB. Save it with its index at the front ("fast start" or "web optimised" in most
    editors), so that it can start before all of it has arrived.
 2. Save its first frame as `landing.jpg`, at the same size.
-3. Give both files new names if the old ones have been live, and change the names in `index.html` and `home.js`: browsers may
+3. Give both files new names if the old ones have been live, and change the names in `index.html`, `home.js` and, for the picture,
+   Liquid Noir's `main.js`: browsers may
    keep the old ones for a day.
 4. If it doesn't run at 24 frames a second, change `FPS` in `home.js`. Only old browsers need it.
 
@@ -61,10 +62,12 @@ It fills the screen from the middle, so a phone held upright shows about the mid
 
 The pixel transition from Liquid Noir, with the same tiles and timings. `home.js` uses it in three places:
 
-- **Links to a section**: the tiles cover the screen, the page jumps to the section, and they clear.
+- **Links to a section, and the logo**: the tiles cover the screen, the page jumps there, and they clear. The logo does this even
+  when the page is at the top already.
 - **Links to `/liquid-noir/`**: the tiles cover the screen, then `home.js` leaves a note in the browser's session storage
   and opens the page. `liquid-noir/index.html` reads the note, starts under the same tiles, and its `main.js` clears them.
-- **The product card and the team photo**, which come in through the tiles when they scroll into view.
+  Liquid Noir's logo opens the homepage the same way round (`glassTrip` in `glass.js`).
+- **The team photo**, which comes in through the tiles when it scrolls into view.
 
 Both pages load `liquid-noir/assets/js/glass.js`, which draws the tiles on one canvas, so their look and timing are changed
 there, once. If the file changes, raise its `?v=` number in both `index.html` files and `VERSION` in `liquid-noir/sw.js`
@@ -78,8 +81,9 @@ with a mouse get it. Phones and tablets keep their own, and so does a browser wi
 ## Keeping it smooth
 
 The first time a browser draws a kind of effect (a blur, a gradient, a rounded cut), everything on screen can stop for up to a
-third of a second while the graphics card prepares. So shortly after each page opens, while nothing is moving, `glassReady` in
-`glass.js` shows it small samples of every effect to come, too faint to see. When you add a new kind of effect to a page, add
+third of a second while the graphics card prepares. So as each page opens, or later while nothing is moving, `glassReady` in
+`glass.js` shows it small samples of every effect to come, too faint to see. The homepage does it before the landing fades in:
+a few frames, or up to a second on someone's first visit. When you add a new kind of effect to a page, add
 a sample of it there.
 
 ## The mousepad picture
