@@ -88,7 +88,7 @@ ul{list-style:none;margin:0;padding:0}
 /* Without scripts, or with reduced motion: no scroll track, the word stays as it is */
 html:not(.js) .intro{height:auto}
 html:not(.js) .stage{position:relative;height:100vh;height:100svh}
-html:not(.js) .view{display:none}
+html:not(.js) .view,html:not(.js) .art video{display:none}   /* (browsers put controls on every film when scripts are off) */
 @media (prefers-reduced-motion:reduce){
   .intro{height:100vh;height:100svh}
   .cue i{animation:none}

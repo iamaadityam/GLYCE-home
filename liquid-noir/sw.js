@@ -11,7 +11,7 @@
    Paths are relative to this file, so it only ever looks after the liquid-noir folder, wherever the site is served from.
    Bump VERSION on every deploy, and the ?v= numbers in index.html with it: the new worker precaches fresh copies, takes
    over at once and deletes the old cache. */
-const VERSION = '26';
+const VERSION = '27';
 const CACHE = 'glyce-v' + VERSION;
 const ROOT = new URL('./', self.location).href;           // https://<site>/liquid-noir/
 const at = path => new URL(path, ROOT).href;

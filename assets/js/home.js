@@ -22,7 +22,7 @@ if (!location.hash) scrollTo(0, 0);
 let busy = false;                    // while a link's tiles are over the screen
 let taping = false;                  // while the tape of words runs past
 let prepared = still || !window.glassReady;   // once the graphics card is ready for this page (at the end)
-let dark = !prepared;                // until then, or for a second and a half at most, the landing waits to fade in
+let dark = !prepared;                // until then, or until the visitor scrolls, the landing waits to fade in
 let calm = prepared, overdue = false;   // and the landing's rehearsal is over too, or taking too long: until then, the line under Scroll holds still
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -208,12 +208,14 @@ if (intro && g) {
     ['canplaythrough', 'suspend'].forEach(k => film.addEventListener(k, go, { once: true })); ['loadstart', 'progress'].forEach(k => film.addEventListener(k, more));
     film.addEventListener('error', () => { film = null; rolling = false; wake(); }, { once: true });
     film.addEventListener('pause', () => { if (shown) setTimeout(wake, 250); });   // paused by the browser: tick() has it carry on
+    if (sighted) sight();
     if (film.error) film = null; else if (film.readyState > 3 || film.networkState === 1) go(); else if (film.getAttribute('src')) more();
   };
   // index.html has started its download. Not with a link to a section, though: then the page starts at the top and moves on to the
   // section once it has loaded, and may never come back, so the film waits until the landing is on screen to stay.
   let settled = !location.hash || location.hash === '#top';
-  const sight = () => { if (shown && film && !film.getAttribute('src')) film.src = 'assets/video/landing.mp4'; };
+  let sighted = false;                 // (perhaps before the picture is here: load() asks again)
+  const sight = () => { if (!shown) return; sighted = true; if (film && !film.getAttribute('src')) film.src = 'assets/video/landing.mp4'; };
   // (Between frames, as the film starts over, there may be nothing to draw: then the copy stays as it is)
   const copy = () => { if (!film || !rolling) return false; at = film.currentTime; px.drawImage(film, 0, 0, print.width, print.height); return fresh = true; };
   // Told of each new frame where the browser can say so; elsewhere tick() works out from the time when there is one
@@ -414,7 +416,7 @@ if (intro && g) {
   if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => {
     shown = en.isIntersecting; if (shown) { if (settled) sight(); else setTimeout(sight, 3000); onScroll(); } else settled = true;
     if (!shown && film) film.pause();
-  }).observe(intro);
+  }).observe(intro); else sight();
   // Back to this tab, or back to this page
   addEventListener('pageshow', () => wake()); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 }
@@ -481,12 +483,14 @@ if (!still) {
     e.preventDefault();
     if (busy) return;
     busy = true; wall.style.pointerEvents = 'auto';
+    if (to) to.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; });   // on their way before the tiles are off them
     if (!to) glassTrip.ahead(a.href, ['assets/images/top.jpg']);
     const n = cols(); await cover(wall, n, true);
     if (to) {
       // As following the link does (address, keyboard focus), but at once. The top needs no name in the address.
       html.style.scrollBehavior = 'auto';
-      if (location.hash !== a.hash && (to !== top || location.hash)) location.hash = a.hash;
+      if (to !== top || location.hash) { if (location.hash !== a.hash) location.hash = a.hash; }
+      else { to.tabIndex = -1; to.style.outline = 'none'; to.focus({ preventScroll: true }); to.addEventListener('blur', () => to.removeAttribute('tabindex'), { once: true }); }
       to.scrollIntoView(); settle();
       html.style.scrollBehavior = '';
       frames(4).then(clear);           // once what is under them has been drawn, and a picture there has put its own tiles up
@@ -602,12 +606,25 @@ else {
 }
 
 // Get the graphics card ready for what is further down (glass.js): all at once and before the landing fades in, as each new effect
-// would otherwise stop the film for a moment, or the sections as they arrive. It takes a few frames, or up to a second on a first
-// visit, while the film is still downloading. Later, with the film out of sight, Liquid Noir's opening, which the tiles uncover.
+// would otherwise stop the film for a moment, or the sections as they arrive. It takes a few frames, or about a second on a first
+// visit, while the film is still downloading. If the visitor is already scrolling or clicking by then, the landing doesn't wait, and
+// the effects are prepared one at a time once the film is out of sight. So is Liquid Noir's opening, which the tiles uncover.
 // Liquid Noir gets the rest ready itself.
-if (window.glassReady && !still) arrive()
-  .then(() => Promise.race([glassReady(['home'], { print: $('.art img') || print, wait: 4 }).then(() => { prepared = true; }), pause(1500)]))
-  .then(() => { dark = false; arrived(); })
-  .then(() => glassReady(['reveal'], { print, busy: () => busy || taping || !landed() || filming() }));
-setTimeout(() => { overdue = true; }, 6000);
+if (window.glassReady && !still) {
+  const resting = () => busy || taping || !landed() || filming();
+  let whole = false, on = false;
+  const release = () => { if (!on) { on = true; arrived(); } };   // the tiles the page was opened under, whatever happens
+  arrive().catch(() => { document.body.style.visibility = ''; }).then(() => {
+    const home = glassReady(['home'], { print: $('.art img') || print, wait: 4, busy: resting, now: quiet => { whole = quiet && dark; if (!whole) { dark = false; release(); } return whole; } })
+      .catch(() => {}).then(() => { prepared = true; dark = false; release(); });
+    // The picture may be slow to come: the tiles don't wait for it
+    pause(1500).then(() => { if (!whole) release(); });
+    return home;
+  }).then(() => glassReady(['reveal'], { print, busy: resting })).catch(() => {});
+}
+setTimeout(() => {
+  overdue = true;
+  // By now the film is here, and the product's picture can follow, so that it is there however quickly the visitor gets to it
+  const pad = $('.prod img'); if (pad && !(navigator.connection || {}).saveData) pad.loading = 'eager';
+}, 6000);
 })();

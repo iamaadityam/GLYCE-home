@@ -161,7 +161,8 @@ window.glassTrip = {
 // print: a loaded image of the print, if the sets have pictures in them. busy(): true while something on the page is moving. With it, the samples come one at a time,
 // each short, and only while nothing is moving and the visitor has let the page be for a moment. Without it, a whole set comes
 // together, for as many frames as wait says (10): the quickest way, but one longer stop, for when a page has just opened. The sets are
-// below. When a page gains a new kind of effect, add a sample of it to one of them.
+// below. When a page gains a new kind of effect, add a sample of it to one of them. now(quiet), if given with busy, is asked just before
+// the first samples go up and decides: true for all together, false for one at a time; quiet says that the visitor isn't doing anything.
 window.glassReady = (() => {
   const w = a => `rgba(255,255,255,${a})`, OWN = 'will-change:transform;', TILT = 'transform:rotate(3deg) translate(.3px,.4px);', R = 'border-radius:3px;', E = 'border-radius:4px/2px;', CUT = 'overflow:hidden;' + R, BIG = 'object-fit:none;transform:scale(2.4);';
   // Gradients of a few colours and of many are prepared separately, as are flat boxes, evenly rounded ones and unevenly rounded ones
@@ -235,20 +236,21 @@ window.glassReady = (() => {
   ['scroll', 'wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { last = performance.now(); }, { passive: true, capture: true }));
   addEventListener('pointermove', () => { stirred = performance.now(); }, { passive: true, capture: true });
   const pause = ms => new Promise(r => setTimeout(r, ms)), frames = n => new Promise(r => { const f = () => { if (n-- > 0) requestAnimationFrame(f); else r(); }; f(); });
-  return async (names, { print, busy, wait = 10 }) => {
+  return async (names, { print, busy, now: all, wait = 10 }) => {
     if (print) try { await print.decode(); } catch (e) { /* no picture, or an old browser: the rest is still worth having */ }
     await frames(2);                       // the page itself comes first
-    if (!busy && performance.now() - last < REST) busy = () => false;   // the visitor was quicker: one at a time after all
-    const all = sets(print ? print.src : dot());
+    const quiet = performance.now() - last >= REST, whole = all ? all(quiet) : quiet && !busy;   // (the visitor was quicker: one at a time after all)
+    if (!busy) busy = () => false;
+    const samples = sets(print ? print.src : dot());
     for (const name of names) {
       const b = document.createElement('div'); b.setAttribute('aria-hidden', 'true'); b.inert = true;
       b.style.cssText = `--u:${64 / (window.devicePixelRatio || 1)}px;position:fixed;left:0;top:0;width:300px;height:300px;overflow:hidden;opacity:.001;will-change:opacity;pointer-events:none;z-index:99;contain:strict;font:300 9px/1 Oxanium,sans-serif;color:#fff`;
-      b.innerHTML = all[name];
+      b.innerHTML = samples[name];
       const show = el => { el.style.visibility = ''; if (el.className === 'tiles') glassTiles.cover(el, { cols: 3, print }).then(() => glassTiles.clear(el)); };
       const parts = [...b.children];
-      if (busy) for (const el of parts) el.style.visibility = 'hidden';
+      if (!whole) for (const el of parts) el.style.visibility = 'hidden';
       else { document.body.append(b); parts.forEach(show); await frames(wait); }
-      if (busy) for (const el of parts) {
+      if (!whole) for (const el of parts) {
         for (let now; now = performance.now(), document.hidden || busy() || now - last < REST || now - stirred < STILL;) { b.remove(); await pause(100); }
         if (!b.isConnected) document.body.append(b);
         show(el); await frames(el.className === 'tiles' ? 18 : 3);
