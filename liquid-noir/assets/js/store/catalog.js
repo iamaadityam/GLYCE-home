@@ -9,7 +9,7 @@ export const PRODUCTS = {
     name: 'Glyce Edge 2.0',
     variant: 'Liquid Noir',
     spec: 'Nano-etched · 450 × 400 mm',
-    price: 10000,
+    price: 249900,
     compareAt: 500000,
     image: 'assets/images/top.jpg',
   },
