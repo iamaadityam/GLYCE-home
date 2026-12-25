@@ -128,6 +128,7 @@ html:not(.js) .view{display:none}
 .buy{display:grid;gap:18px;justify-items:start}
 .price{font:400 clamp(24px,2.2vw,30px)/1 var(--display);letter-spacing:.02em}
 .price s{font-size:.58em;color:var(--g);margin-right:.35em;text-decoration-thickness:1px}
+.when{margin-top:-6px;color:#cfcfcf;font-size:14px;line-height:1.6}
 .soon{display:flex;flex-direction:column;justify-content:flex-end;min-height:240px;padding:clamp(24px,3vw,40px);box-shadow:inset 0 0 0 1px var(--hair)}
 .soon h3{font-size:clamp(20px,2vw,28px);color:var(--g)}
 @media (max-width:980px){.grid{grid-template-columns:1fr}.soon{min-height:0}}

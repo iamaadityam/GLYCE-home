@@ -3,14 +3,16 @@
 // Razorpay is also where orders are kept. Everything needed to send one out (what was bought, name, phone, address) is
 // saved in the notes of its Razorpay order before the shopper pays, so a paid order is complete there even if they close
 // the page the moment they have paid. Cash on delivery orders are saved the same way, and are never charged.
+// A pre-order is an order for the deposit. Its notes say how much is still to be paid.
 //
 // Two environment variables, set in the host's settings and never in a file that is committed:
 //   RAZORPAY_KEY_ID       rzp_test_... or rzp_live_... (public: the browser gets it too)
 //   RAZORPAY_KEY_SECRET   secret
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
-import { PRODUCTS } from '../../liquid-noir/assets/js/store/catalog.js';
+import { dueNow, PRODUCTS } from '../../liquid-noir/assets/js/store/catalog.js';
 import { STORE } from '../../liquid-noir/assets/js/store/config.js';
 import { cleanCustomer, problemWith } from '../../liquid-noir/assets/js/store/customer.js';
+import { formatMoney } from '../../liquid-noir/assets/js/store/money.js';
 
 // An error whose message may be shown to the shopper
 export class ShopError extends Error {
@@ -77,27 +79,78 @@ function priceItems(items) {
     if (!p || seen.has(id)) throw new ShopError(400, 'That product is not available. Please reload the page and try again.');
     if (!Number.isInteger(qty) || qty < 1 || qty > STORE.maxQty) throw new ShopError(400, `You can order 1 to ${STORE.maxQty} at a time.`);
     seen.add(id);
-    return { text: `${qty} × ${p.name}, ${p.variant}`, total: p.price * qty };
+    return { p, qty, text: `${qty} × ${p.name}, ${p.variant}`, now: dueNow(p) * qty, later: (p.price - dueNow(p)) * qty };
   });
-  return { text: lines.map(l => l.text).join('; '), amount: lines.reduce((n, l) => n + l.total, STORE.deliveryFee || 0) };
+  // A delivery charge goes with the last payment: on a pre-order, that is the balance
+  const sum = key => lines.reduce((n, l) => n + l[key], 0), now = sum('now'), later = sum('later'), fee = STORE.deliveryFee || 0;
+  return { lines, text: lines.map(l => l.text).join('; '), amount: later ? now : now + fee, later: later && later + fee };
+}
+
+// ---------- Pre-orders ----------
+// Razorpay's list of payments says how many pads have been pre-booked. No other amount
+// charged here is a multiple of the deposit, and the server sets every amount, so the amount gives the number of pads. What has been
+// refunded no longer counts, which frees its place, also when it was one pad of several.
+async function countBooked({ deposit, opens }) {
+  const seen = new Set(); let pads = 0;
+  for (let skip = 0; skip < 3000; skip += 100) {
+    const { items } = await razorpay(`/payments?from=${Date.parse(opens) / 1000}&count=100&skip=${skip}`);
+    for (const x of items) {
+      if (seen.has(x.id)) continue;            // a new payment while this is reading moves the rest down the list
+      seen.add(x.id);
+      if (x.order_id && (x.status === 'captured' || x.status === 'authorized') && x.amount % deposit === 0) pads += Math.ceil((x.amount - (x.amount_refunded || 0)) / deposit);
+    }
+    if (items.length < 100) break;
+  }
+  return pads;
+}
+const isClosed = pre => Date.now() >= Date.parse(pre.closes);
+const countLeft = async pre => (isClosed(pre) ? 0 : Math.max(0, pre.limit - await countBooked(pre)));
+
+async function checkRoom(lines) {
+  for (const { p: { prebook: pre }, qty } of lines) {
+    if (!pre) continue;
+    if (isClosed(pre)) throw new ShopError(409, 'Pre-booking has closed. You have not been charged.');
+    const left = await countLeft(pre);
+    if (!left) throw new ShopError(409, `All ${pre.limit} pre-orders have been taken. You have not been charged.`);
+    if (left < qty) throw new ShopError(409, `Only ${left} pre-order${left > 1 ? 's are' : ' is'} left. Please go back and choose fewer.`);
+  }
+}
+
+// For the page, so it can say when there are none left. The answer is kept for 20 seconds, or 5 if Razorpay gave none, and
+// shared by everyone who asks meanwhile: an order is checked again when it is made.
+let known = { until: 0 };
+export async function prebookLeft() {
+  const pre = Object.values(PRODUCTS).map(p => p.prebook).find(Boolean);
+  if (!pre) return Response.json({ left: null });
+  try {
+    if (Date.now() > known.until) {
+      const asked = known = { until: Date.now() + 2e4, left: countLeft(pre) };
+      asked.left.catch(() => { asked.until = Date.now() + 5e3; });
+    }
+    return Response.json({ left: await known.left }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=20' } });
+  } catch (e) {
+    return reply(e instanceof ShopError ? e.status : 500, { error: 'Not known just now.' });
+  }
 }
 
 // GLY-261225-K7QF: the date in India, then four letters and digits that can't be mistaken for one another
-function newOrderId(cod) {
+function newOrderId(kind) {
   const day = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(2, 10).replace(/-/g, ''), set = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
-  return 'GLY-' + (cod ? 'COD-' : '') + day + '-' + Array.from({ length: 4 }, () => set[randomInt(set.length)]).join('');
+  return 'GLY-' + kind + day + '-' + Array.from({ length: 4 }, () => set[randomInt(set.length)]).join('');
 }
 
 // Saves an order in Razorpay. total is what the shopper was shown: if the price has changed since, they must see the new one first.
 export async function createOrder({ items, customer, total }, { cod = false } = {}) {
-  const { id: keyId, test } = keys(), { text, amount } = priceItems(items), c = cleanCustomer(customer), problem = problemWith(c);
+  const { id: keyId, test } = keys(), { lines, text, amount, later } = priceItems(items), c = cleanCustomer(customer), problem = problemWith(c);
+  if (cod && !STORE.payments.methods.includes('cod')) throw new ShopError(409, 'Cash on delivery is not available. Please reload the page and pay online.');
   if (problem) throw new ShopError(400, problem);
   if (total !== amount) throw new ShopError(409, 'The price has changed. Please reload the page and try again.');
-  const orderId = newOrderId(cod);
+  await checkRoom(lines);
+  const orderId = newOrderId(cod ? 'COD-' : later ? 'PRE-' : '');
   const saved = await razorpay('/orders', {
     amount, currency: STORE.currency, receipt: orderId,
     // Razorpay allows 15 notes of up to 256 characters
-    notes: { order: orderId, payment: cod ? 'CASH ON DELIVERY' : 'Online', items: text, name: c.name, phone: '+91' + c.phone, email: c.email || '-', address: c.address, city: c.city, state: c.state, pin: c.pin },
+    notes: { order: orderId, payment: cod ? 'CASH ON DELIVERY' : later ? 'Pre-order: ' + formatMoney(amount) + ' deposit' : 'Online', ...(later ? { balance: formatMoney(later) + ' to collect before dispatch' } : {}), items: text, name: c.name, phone: '+91' + c.phone, email: c.email || '-', address: c.address, city: c.city, state: c.state, pin: c.pin },
     // Take the money as soon as the bank approves it. An approval that comes more than half an hour late is sent back.
     ...(cod ? {} : { payment: { capture: 'automatic', capture_options: { automatic_expiry_period: 30, manual_expiry_period: 60, refund_speed: 'normal' } } }),
   });

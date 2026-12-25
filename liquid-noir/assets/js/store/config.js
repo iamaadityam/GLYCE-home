@@ -16,8 +16,9 @@ export const STORE = {
     // 'razorpay': UPI and cards go through Razorpay Checkout; the server creates and checks every order.
     provider: 'razorpay',
 
-    // Which payment methods the checkout offers, in order. Ids match the radio values in index.html.
-    methods: ['upi', 'card', 'cod'],
+    // Which payment methods the checkout offers, in order: 'upi', 'card' and 'cod' (cash on delivery). The server refuses
+    // cash on delivery orders while 'cod' isn't here. A deposit has to be paid online, so it is out during pre-booking.
+    methods: ['upi', 'card'],
 
     razorpay: {
       checkoutScript: 'https://checkout.razorpay.com/v1/checkout.js',
@@ -32,5 +33,6 @@ export const STORE = {
     createOrder: '/orders',          // POST: price the order and save it in Razorpay
     verifyPayment: '/payments/verify', // POST: check that a payment is real
     placeCodOrder: '/orders/cod',    // POST: save a cash on delivery order
+    prebook: '/prebook',             // GET: how many pre-orders are left
   },
 };

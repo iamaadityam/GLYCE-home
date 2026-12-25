@@ -16,7 +16,7 @@ assets/
   css/styles.css      All styles
   js/main.js          Page effects: menu, transitions, gallery, scroll animations
   js/glass.js         The glass tiles and the glass scrollbar, shared with the homepage
-  js/checkout.js      Buy now checkout sheet (UI only)
+  js/checkout.js      Pre-book checkout sheet (UI only)
   js/store/           Config, product, order, API client and payment providers
   images/             Product photos
   fonts/              Oxanium and Inter (SIL Open Font License), so nothing loads from Google
@@ -35,6 +35,6 @@ The site installs as an app ("Install" in Chrome and Edge, "Add to Home Screen" 
 
 ## Notes
 
-The checkout takes UPI and cards through Razorpay, and cash on delivery. Its server side is the `api/` folder at the top of the repository, and the keys are set on the host. How to turn it on, and where orders arrive: [docs/PAYMENTS.md](docs/PAYMENTS.md).
+The pad is on pre-order: the checkout takes a ₹199 deposit by UPI or card through Razorpay, for 50 pads at most. Its server side is the `api/` folder at the top of the repository, and the keys are set on the host. How to turn it on, where orders arrive, what to do with pre-orders and what to change at launch: [docs/PAYMENTS.md](docs/PAYMENTS.md).
 
 The scripts are ES modules, so open the site through a local server (see the [main guide](../README.md)), not by double-clicking `index.html`.

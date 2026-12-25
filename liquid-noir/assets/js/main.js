@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
   const reg=()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})};
   setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(reg,{timeout:8000}):reg(),4000)},{once:true});
-const msgs=['GLYCE EDGE 2.0 IS HERE','LIQUID NOIR','CASH ON DELIVERY ACROSS INDIA'];
+const msgs=['GLYCE EDGE 2.0 LAUNCHES 30 DECEMBER','PRE-BOOK FOR ₹199','LIMITED TO 50 PRE-ORDERS'];
 // Repeated so each of the two copies is wider than any screen, which keeps the loop seamless
 const t=[...msgs,...msgs,...msgs].map(m=>'<span>'+m+'</span><span>↓</span>').join('');$('tick').innerHTML=t;$('tick2').innerHTML=t;
 // It holds still until the graphics card is ready for the page (below), which would have it move in jerks
@@ -120,7 +120,7 @@ async function go(hash){
   'scrollBehavior' in document.documentElement.style?t.scrollIntoView({behavior:'instant'}):t.scrollIntoView();
   await uncover();
 }
-const links=[['Buy now','#buy','Edge 2.0 in Liquid Noir, ₹2,499','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, warranty, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
+const links=[['Pre-book','#buy','₹199 now, launches 30 December','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, warranty, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
 const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" alt="">').join('');
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
 const menu=$('menu'),mBtn=$('menuBtn');

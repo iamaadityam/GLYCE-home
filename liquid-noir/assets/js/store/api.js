@@ -4,6 +4,14 @@ import { STORE } from './config.js';
 // No answer, or not from the shop: the connection dropped, or the host is having trouble. The order may have gone through.
 export class Unreachable extends Error {}
 
+// How many pre-orders are left, or null if the shop can't say just now
+async function left() {
+  try {
+    const res = await fetch(STORE.api.base + STORE.api.prebook), data = res.ok && await res.json();
+    return data && Number.isInteger(data.left) ? data.left : null;
+  } catch { return null; }
+}
+
 async function post(path, body) {
   let res, data = null;
   try {
@@ -27,4 +35,5 @@ export const api = {
   verifyPayment: payload => post(STORE.api.verifyPayment, payload),
   // → { orderId, status: 'placed', test }
   placeCodOrder: ({ items, customer, total }) => post(STORE.api.placeCodOrder, { items, customer, total }),
+  left,
 };
