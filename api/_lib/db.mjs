@@ -135,6 +135,22 @@ export async function findCoupon(code, test) {
 }
 const UNUSED = ['payment_started', 'cancelled', 'refunded'];     // orders that don't count as having used their coupon
 
+// ---------- Emails ----------
+// An order can get two: when it is confirmed and when it has been delivered. Orders whose email is still to go out, or with ids, only those of
+// them. Not those of more than three days ago: when emails are set up later on, nobody should hear about something long past.
+const MAILS = { confirmation: ['pre_ordered', 'balance_due', 'confirmed'], delivered: ['delivered'] };
+export async function mailsDue(kind, test, ids) {
+  const since = Date.now() - 3 * 864e5, rows = await call(`orders?select=${SHOWN}&${kind}_mailed_at=is.null&status=in.(${MAILS[kind]})&email=not.is.null&test=is.${test}${ids ? '&id=' + oneOf(ids) : ''}&order=updated_at.desc&limit=30`);
+  return rows.filter(r => Math.max(0, ...(kind === 'delivered' ? r.order_events.filter(e => e.status === 'delivered').map(e => Date.parse(e.at)) : [Date.parse(r.created_at)])) > since);
+}
+// Before an email goes out, the order is marked, and only whoever marks it sends it: two requests may be at it at once. If it then doesn't go
+// out, it may be tried again after ten minutes.
+export async function claimMail(id) {
+  const ago = new Date(Date.now() - 6e5).toISOString();
+  return (await call(`orders?id=${is(id)}&mail_tried_at=lt.${encodeURIComponent(ago)}&select=id`, { method: 'PATCH', body: { mail_tried_at: time() }, prefer: 'return=representation' })).length > 0;
+}
+export const mailSent = (id, kind) => call(`orders?id=${is(id)}`, { method: 'PATCH', body: { [kind + '_mailed_at']: time(), mail_tried_at: new Date(0).toISOString() } });
+
 // ---------- Customers ----------
 // By Google's id for the account, which never changes. The email address can. Gives { id, name }.
 export async function saveCustomer({ googleId, email, name }) {
@@ -163,7 +179,9 @@ export async function lastDetails(customer, test) {
   return row ? details(row) : null;
 }
 
-export const ordersOf = (customer, test) => call(`orders?select=id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,expected_from,expected_to,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
+// What the customer may see, on the orders page and in emails
+const SHOWN = `id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,expected_from,expected_to,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)`;
+export const ordersOf = (customer, test) => call(`orders?select=${SHOWN}&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
 
 // The owner types these in. Only a real https address becomes a link on the page.
 const link = v => { const t = (v || '').trim(); return URL.canParse(t) && new URL(t).protocol === 'https:' ? new URL(t).href : null; };

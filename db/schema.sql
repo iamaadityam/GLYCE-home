@@ -60,6 +60,9 @@ create table if not exists public.orders (
   tracking_number text,
   tracking_url text,
   private_notes text,
+  confirmation_mailed_at timestamptz,
+  delivered_mailed_at timestamptz,
+  mail_tried_at timestamptz not null default 'epoch',
   customer_id uuid references public.customers (id) on delete set null,
   razorpay_order_id text unique,
   razorpay_payment_id text,
@@ -99,6 +102,9 @@ comment on column public.orders.expected_from is 'Estimated delivery: the first 
 comment on column public.orders.expected_to is 'Estimated delivery: the last day. Empty: just the first day';
 comment on column public.orders.tracking_url is 'The courier''s tracking page. Starts with https://';
 comment on column public.orders.private_notes is 'For you only: never shown to the customer';
+comment on column public.orders.confirmation_mailed_at is 'When the shop emailed the customer that the order is confirmed';
+comment on column public.orders.delivered_mailed_at is 'When the shop emailed the customer that it has been delivered';
+comment on column public.orders.mail_tried_at is 'For the shop itself: keeps an email from going out twice';
 comment on column public.orders.test is 'Made with Razorpay''s test keys: not a real order';
 comment on column public.coupons.code is 'Capitals, digits and hyphens. Shoppers may type it in small letters';
 comment on column public.coupons.amount_off is 'Rupees off the whole order';

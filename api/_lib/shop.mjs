@@ -18,7 +18,8 @@ import { cleanCustomer, problemWith } from '../../liquid-noir/assets/js/store/cu
 import { expectedFor } from '../../liquid-noir/assets/js/store/delivery.js';
 import { formatMoney } from '../../liquid-noir/assets/js/store/money.js';
 import { loginOn, visitor } from './auth.mjs';
-import { addMethod, addOrders, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, stayAwake, toOrder } from './db.mjs';
+import { addMethod, addOrders, claimMail, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, mailsDue, mailSent, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, stayAwake, toOrder } from './db.mjs';
+import { confirmationMail, deliveredMail, mailOn, sendMail } from './mail.mjs';
 
 // An error whose message may be shown to the shopper. more goes into the reply next to it.
 export class ShopError extends Error {
@@ -168,6 +169,7 @@ async function checkRoom(lines) {
 // shared by everyone who asks meanwhile: an order is checked again when it is made.
 let known = { until: 0 };
 export async function prebookLeft() {
+  tidyUp();
   const pre = Object.values(PRODUCTS).map(prebookOf).find(Boolean);
   if (!pre) return Response.json({ left: null }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=20' } });
   try {
@@ -215,7 +217,7 @@ export async function createOrder({ items, customer, total, method, code }, user
   });
   if (databaseOn()) {
     const stored = Promise.all([addOrders([{ id: saved.id, receipt: orderId, amount, notes, created_at: saved.created_at }], test), user && keepPhone(user.id, notes.phone).catch(() => { /* only a convenience */ })]);
-    await within(4500, stored).catch(e => console.error(orderId, 'is not in the database yet.', e.message));
+    await within(4500, stored).then(() => cod && afterwards(sendMails([orderId])), e => console.error(orderId, 'is not in the database yet.', e.message));
   }
   return { orderId, razorpayOrderId: saved.id, amount, currency: STORE.currency, keyId, test, off, expected: expectedFor(lines[0].p) };
 }
@@ -259,14 +261,38 @@ async function record(orders) {
     await addOrders(missing, isTest());
     for (const [id, row] of await findOrders(missing.map(o => o.id))) rows.set(id, row);
   }
+  const sold = [];
   for (const o of orders) {
     const row = rows.get(o.id), paid = paymentsOf(o).filter(isPaid), kept = paid.filter(p => p.status === 'captured' && (p.amount_refunded || 0) < p.amount), p = kept[0] || paid[0];
     if (!row || !p) continue;
-    if (row.status === 'payment_started') row.status = await markPaid(row, { ...p, amount: o.amount || p.amount });
+    if (row.status === 'payment_started') { row.status = await markPaid(row, { ...p, amount: o.amount || p.amount }); if (kept.length) sold.push(row.id); }
     else if (!row.payment_method && p.method && p.id === row.razorpay_payment_id) await addMethod(row, p.method);
     if (!kept.length && MAY_BE_REFUNDED.includes(row.status) && !row.order_events.some(e => e.status === 'refunded')) await markRefunded(row);
   }
+  if (sold.length) afterwards(sendMails(sold));
   return orders.filter(o => !rows.has(o.id));
+}
+
+// Sends the emails that are due (mail.mjs writes them), for these orders or for all. Whatever doesn't go out is tried again later.
+export async function sendMails(ids) {
+  if (!mailOn() || !databaseOn()) return;
+  for (const [kind, write] of [['confirmation', confirmationMail], ['delivered', deliveredMail]]) for (const row of await mailsDue(kind, isTest(), ids)) {
+    if (!await claimMail(row.id)) continue;
+    try { await sendMail({ to: row.email, ...write(toOrder(row)) }); } catch (e) {
+      console.error(`The ${kind} email for ${row.id} did not go out:`, e.message);
+      if (!e.unsure) continue;           // it may have gone out all the same: rather none than two
+    }
+    await mailSent(row.id, kind);
+  }
+}
+
+// What else needs doing now and then. Any visit may set it off, at most every five minutes, so that nothing waits for the daily sync.
+let tidied = 0;
+const tidyUp = () => { if (databaseOn() && hasKeys() && Date.now() - tidied > 3e5) { tidied = Date.now(); afterwards(tidy()); } };
+async function tidy() {
+  // While pre-booking, the count of what is left turns up new payments. Afterwards they are looked for here.
+  if (!Object.values(PRODUCTS).some(prebookOf)) await notePaid((await razorpay(`/payments?from=${Math.floor(Date.now() / 1000) - 2 * 86400}&count=100`)).items.filter(p => p.order_id && p.status === 'captured'));
+  await sendMails();
 }
 
 // Counting the pre-orders turns up every payment, so someone who closed the page straight after paying is soon recorded
@@ -296,6 +322,7 @@ export async function syncOrders() {
     if (fresh.length) await record(fresh);
     if (items.length < 100) break;
   }
+  await sendMails();
 }
 
 // ---------- The customer's own page ----------
