@@ -6,6 +6,7 @@ The whole GLYCE website, at https://www.glyceperipherals.in/, in one repository:
 |---|---|---|
 | Homepage, with the team section | `/` | `index.html`, `assets/` |
 | Edge 2.0 in Liquid Noir | `/liquid-noir/` | `liquid-noir/`, with [its own guide](liquid-noir/README.md) |
+| Transit damage replacement policy | `/replacement-policy/` | `replacement-policy/`, `assets/css/policy.css`, `assets/js/page.js` |
 
 A plain static site with a small server side for payments: no build step, no dependencies.
 
@@ -14,6 +15,7 @@ A plain static site with a small server side for payments: no build step, no dep
 ```
 index.html              The homepage
 team/index.html         Sends old links to /team/ on to the homepage's team section, /#team
+replacement-policy/     The transit damage replacement policy
 liquid-noir/            The Liquid Noir product site: page, checkout, offline support, payments guide
 api/                    The shop's server side: orders and payments through Razorpay (liquid-noir/docs/PAYMENTS.md)
 tools/dev.mjs           Runs the whole site on this computer: node tools/dev.mjs, then http://localhost:8766
@@ -25,10 +27,12 @@ robots.txt
 assets/
   css/home.css          Styles for the homepage
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, section reveals
+  css/policy.css        What a policy page adds to home.css
+  js/page.js            Wheel scrolling, scrollbar, header and tiles for plain pages such as the policy
   images/               The Liquid Noir print and mousepad, the landing film's first frame, icons, and the team photo in team/
   video/landing.mp4     The film behind the letters on the landing
   fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
-vercel.json             Adds the closing slash to /team and /liquid-noir, connects the shop to api/, and says how long browsers may reuse files
+vercel.json             Adds the closing slash to /team, /liquid-noir and /replacement-policy, connects the shop to api/, and says how long browsers may reuse files
 ```
 
 ## The landing
@@ -70,8 +74,8 @@ The pixel transition from Liquid Noir, with the same tiles and timings. `home.js
 - **The team photo**, which comes in through the tiles when it scrolls into view.
 
 Both pages load `liquid-noir/assets/js/glass.js`, which draws the tiles on one canvas, so their look and timing are changed
-there, once. If the file changes, raise its `?v=` number in both `index.html` files and `VERSION` in `liquid-noir/sw.js`
-together. With reduced motion turned on, there are no tiles and links work as usual.
+there, once. If the file changes, raise its `?v=` number in both `index.html` files and in `replacement-policy/index.html`, and
+`VERSION` in `liquid-noir/sw.js`, together. With reduced motion turned on, there are no tiles and links work as usual.
 
 ## The scrollbar
 
@@ -100,6 +104,12 @@ positions (`.pin`), and new positions for the light (`.dim` in `home.css`).
 Where the three cards don't fit side by side (680 px and under), only the highlighted person's card shows. Pointing at,
 tapping or tabbing to someone picks them, and they stay picked. It starts with the founder: `pick(3)` in `home.js`.
 
+## The replacement policy
+
+The full text is in `replacement-policy/index.html`. Liquid Noir has short versions of it: in the product details, in two questions, on
+its care page, and on the payment step and the last step of the checkout. If a rule changes, change those too, and the date at the end
+of the policy. The page uses `home.css` for everything it shares with the homepage.
+
 ## Product sites
 
 Each product has its own folder, served under its name. Its paths are all relative, so nothing in it depends on where it
@@ -127,5 +137,6 @@ Vercel publishes every push to `main` (framework preset "Other", no build comman
 Raise the version numbers with every change, or returning visitors can keep the old copy for a day or more
 (`vercel.json` lets browsers reuse it without asking):
 
-- **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`.
+- **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`. `replacement-policy/index.html` loads `home.css` too, so
+  raise it there as well, and the numbers on `policy.css` and `page.js` when those change.
 - **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and every `?v=` number in `liquid-noir/index.html`, all the same.

@@ -176,6 +176,7 @@ input:focus,textarea:focus,select:focus{outline:0;box-shadow:inset 0 0 0 1px var
 .care ol{margin:0;padding-left:1.6em;display:grid;gap:clamp(10px,1.6vw,18px);font-size:clamp(15px,1.5vw,18px);line-height:1.45;color:#cfcfcf}
 .care li::marker{font-family:var(--display);color:var(--g)}
 .care strong{font-weight:600;color:var(--wh)}
+@media(max-width:380px){.care{padding:18px}.care h3{font-size:15px;margin-bottom:11px}.care ol{gap:7px;font-size:13px;line-height:1.4}}
 .info h2{font-size:clamp(28px,3.8vw,48px);font-weight:200}
 .info .sub{color:var(--g);margin:10px 0 24px;font:400 12px var(--display);letter-spacing:.18em;text-transform:uppercase}
 .swatch{display:flex;align-items:center;gap:12px;margin-bottom:24px;font-size:14px;color:var(--g)}
@@ -481,6 +482,15 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 
 /* Done */
 .donemsg{margin:0 0 24px;color:#cfcfcf;font-size:16px;max-width:52ch}
+.donemsg strong{font-weight:500;color:var(--wh)}.receipt+.donemsg{font-size:15px}
+/* What to do when the parcel comes: beside the receipt where there is room, so that the button under it stays in view */
+@media(min-width:1000px){
+  #done:not([hidden]){display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);column-gap:clamp(40px,5vw,80px);align-content:start}
+  #done>*{grid-column:1;justify-self:start}
+  #done>.bh{grid-column:1/-1}
+  #done>.receipt{justify-self:stretch;grid-row:3}
+  #done>.receipt+.donemsg{grid-column:2;grid-row:3;align-self:start;max-width:40ch;padding-left:20px;border-left:1px solid var(--hair2)}
+}
 .receipt{margin:0 0 28px;max-width:560px}
 .receipt div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--hair);font-size:15px}
 .receipt div:first-child{border-top:1px solid var(--hair)}

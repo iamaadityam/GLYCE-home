@@ -1,0 +1,34 @@
+/* GLYCE policy pages (/replacement-policy/). Loaded after home.css, which has the fonts, colours, buttons, header, footer, glass tiles
+   and scrollbar. A heading on the left, its text on the right, and a hairline between one section and the next. */
+.peak{position:absolute;top:0;left:0;width:1px;height:16px;pointer-events:none}
+/* Nothing is behind the header's button here but black and text, so it goes without the blur */
+.hdr .btn{background:var(--bk);-webkit-backdrop-filter:none;backdrop-filter:none}
+
+.policy{padding-top:clamp(120px,20vh,190px);padding-bottom:clamp(72px,12vh,130px);outline:0}
+.policy h1{max-width:18ch;font-size:clamp(28px,4.6vw,66px);overflow-wrap:break-word}
+.policy .lede{max-width:48ch;margin:clamp(22px,3vw,32px) 0 clamp(48px,8vh,84px);color:#cfcfcf}
+.policy section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px clamp(24px,5vw,72px);padding:clamp(28px,3.6vw,44px) 0;border-top:1px solid var(--hair)}
+.policy h2{font-size:clamp(17px,1.6vw,22px);line-height:1.4;letter-spacing:.08em}
+.policy h3{font-size:15px;line-height:1.5;letter-spacing:.1em}
+.policy section p,.policy section li{max-width:60ch;color:#cfcfcf}
+.policy section p+p{margin-top:14px}
+.policy section a{text-underline-offset:4px}
+.policy ol{margin:0;padding:0;list-style:none;counter-reset:step}
+.policy ol li{position:relative;counter-increment:step;padding-left:58px}
+.policy ol li+li{margin-top:26px}
+.policy ol li::before{content:counter(step,decimal-leading-zero);position:absolute;top:0;left:0;font:400 12px/23px var(--display);letter-spacing:.2em;color:var(--g)}
+.policy ol h3{color:var(--wh)}
+.policy ol p{margin-top:4px}
+.policy ul li{position:relative;padding-left:26px}
+.policy ul li+li{margin-top:12px}
+.policy ul li::before{content:"";position:absolute;top:.8em;left:0;width:12px;height:1px;background:var(--g)}
+.dated{padding-top:24px;border-top:1px solid var(--hair);color:var(--g);font-size:13px}
+@media (max-width:760px){.policy section{grid-template-columns:minmax(0,1fr)}.policy ol li{padding-left:44px}}
+
+/* The text rises into place as the page opens: the distance, times and curves of the homepage's sections */
+@media (prefers-reduced-motion:no-preference){
+  .policy>*{animation:fade .9s cubic-bezier(.25,.1,.25,1) var(--d,.24s) backwards,rise 1.2s var(--glide) var(--d,.24s) backwards}
+  .policy>:nth-child(1){--d:0s}.policy>:nth-child(2){--d:.12s}
+  @keyframes fade{from{opacity:0}}
+  @keyframes rise{from{transform:translateY(12px)}}
+}

@@ -25,9 +25,9 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=27">
-<script src="assets/js/main.js?v=27" defer></script>
-<script type="module" src="assets/js/checkout.js?v=27"></script>
+<link rel="stylesheet" href="assets/css/styles.css?v=28">
+<script src="assets/js/main.js?v=28" defer></script>
+<script type="module" src="assets/js/checkout.js?v=28"></script>
 <link rel="modulepreload" href="assets/js/store/config.js">
 <link rel="modulepreload" href="assets/js/store/catalog.js">
 <link rel="modulepreload" href="assets/js/store/money.js">
@@ -43,7 +43,7 @@
 <!-- The tile transition. The homepage covers itself with these tiles before it opens this page, and leaves a note saying so:
      then the page starts under the same tiles, and main.js clears them. glass.js draws them, there too. -->
 <div class="pxc" id="pxc" aria-hidden="true"></div>
-<script src="assets/js/glass.js?v=27"></script>
+<script src="assets/js/glass.js?v=28"></script>
 <script>
 (()=>{let at,cols;const host=document.getElementById('pxc');
   try{[at,cols]=JSON.parse(sessionStorage.getItem('glyce.tiles'));sessionStorage.removeItem('glyce.tiles')}catch(e){return}
@@ -126,7 +126,8 @@
           <ol>
             <li>Wipe only with the microfibre cloth provided.</li>
             <li><strong>Do not</strong> use soap, oil or any cleaning liquid on the surface.</li>
-            <li>Any attempt to remove the foam layer under the mousepad <strong>voids the warranty</strong>.</li>
+            <li>Marks where you use your mouse most are usually PTFE from its feet. <strong>Rub firmly</strong> and they come off.</li>
+            <li><strong>Do not</strong> remove the foam layer under the mousepad. Damage from that isn't covered.</li>
           </ol>
         </div></div>
       <div class="thumbs">
@@ -148,6 +149,7 @@
         <div><dt>Surface</dt><dd>Nano-etched 3.5 mm glass, UV-printed design</dd></div>
         <div><dt>Base</dt><dd>Full black anti-slip backing with GLYCE logo</dd></div>
         <div><dt>In the box</dt><dd>Pad, 10 PTFE mouse skates, microfibre cloth, foam-protected packaging</dd></div>
+        <div><dt>Damaged in transit</dt><dd>We replace it. Film the unboxing and tell us within 24 hours of delivery. <a href="/replacement-policy/">Replacement policy</a></dd></div>
       </dl>
       <p class="note">Photos are product renders for now.</p>
     </div>
@@ -160,8 +162,10 @@
     <div>
       <details open><summary>How does pre-booking work?</summary><p>You pay ₹199 now to reserve your pad. Before we dispatch it, we send a payment link for the remaining ₹2,100 to your mobile number, which makes ₹2,299 in all. Edge 2.0 launches on 30 December, and pre-orders are dispatched by then. Only 50 are open.</p></details>
       <details><summary>Will my mouse work on glass?</summary><p>Most modern optical gaming mice track very well on glass. Some older laser mice can struggle on glass surfaces, so check your mouse's sensor if it's an older model.</p></details>
-      <details><summary>How do I look after it?</summary><p>Wipe it only with the microfibre cloth in the box. Do not use soap, oil or any cleaning liquid on the surface. Don't try to remove the foam layer underneath: that voids the warranty.</p></details>
-      <details><summary>Is the glass fragile?</summary><p>It's 3.5 mm of tempered glass. Like any glass, don't drop it on a hard floor or knock its edges.</p></details>
+      <details><summary>How do I look after it?</summary><p>Wipe it only with the microfibre cloth in the box. Do not use soap, oil or any cleaning liquid on the surface. Don't try to remove the foam layer underneath: damage from that isn't covered.</p></details>
+      <details id="marks"><summary>Why are there marks where I use my mouse most?</summary><p>They're usually PTFE, not damage. Most mouse feet are made of it, and with constant use in one area, a little rubs off and builds up on the glass. Rub the area firmly with the microfibre cloth in the box, without any liquid, and it comes off.</p></details>
+      <details id="damaged"><summary>What if it arrives damaged?</summary><p>If it was damaged on its way to you, we'll replace it, and you won't pay for the new mousepad. Film yourself opening the parcel, take clear photos of the damage and the packaging, and send them to us within 24 hours of delivery. We verify every claim first. Scratches, cosmetic imperfections and damage after delivery aren't covered. <a href="/replacement-policy/">Read the full policy</a></p></details>
+      <details><summary>Is the glass fragile?</summary><p>It's 3.5 mm of tempered glass. Like any glass, don't drop it on a hard floor or knock its edges: we don't replace pads damaged after delivery.</p></details>
       <details><summary>Can I order more than one?</summary><p>Yes. Choose how many on the first step after you press Pre-book: it's ₹199 for each pad, up to 10 in one order, while pre-orders last.</p></details>
     </div>
   </div>
@@ -171,7 +175,7 @@
   <div class="wrap">
     <div><a class="logo" href="/" aria-label="GLYCE home">GLYCE</a><p style="margin:0">Glass mousepads, made in India.</p></div>
     <div><h3>Edge 2.0</h3><ul><li><a href="#buy">Pre-book</a></li><li><a href="#specs">What it's made of</a></li></ul></div>
-    <div><h3>Help</h3><ul><li><a href="#faq">FAQ</a></li><li>Shipping policy</li><li>Returns and refunds</li><li>Privacy policy</li><li>Terms of service</li></ul></div>
+    <div><h3>Help</h3><ul><li><a href="#faq">FAQ</a></li><li><a href="/replacement-policy/">Replacement policy</a></li><li>Shipping policy</li><li>Returns and refunds</li><li>Privacy policy</li><li>Terms of service</li></ul></div>
     <div><h3>Contact</h3><ul><li>Instagram</li><li>Email us</li><li>WhatsApp</li></ul></div>
   </div>
   <p class="legal">© 2026 GLYCE</p>
@@ -235,12 +239,14 @@
         <div class="shipto fold" id="shipTo"></div>
         <fieldset class="paygrid" id="payOpts"><legend class="vh">Payment method</legend></fieldset>
         <p class="bnote fold" id="payNote"></p>
+        <p class="bnote fold">Damaged in transit? We replace it if you tell us within 24 hours of delivery, with photos and an unboxing video. <a href="/replacement-policy/" target="_blank" rel="noopener">Replacement policy<span class="vh"> (opens in a new tab)</span></a></p>
       </section>
 
       <section class="bstep" data-step="done" id="done" hidden>
         <h2 class="bh fold"><span id="doneTitle">Order placed</span></h2>
         <p class="donemsg fold" id="doneMsg"></p>
         <dl class="receipt fold" id="receipt"></dl>
+        <p class="donemsg fold"><strong>When your parcel arrives, film yourself opening it.</strong> If the mousepad was damaged on the way, send us the video and clear photos within 24 hours of delivery and we'll replace it. <a href="/replacement-policy/" target="_blank" rel="noopener">Replacement policy<span class="vh"> (opens in a new tab)</span></a></p>
         <button class="btn fold" type="button" id="doneClose">Done</button>
       </section>
     </div>

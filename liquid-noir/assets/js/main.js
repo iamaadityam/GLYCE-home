@@ -47,6 +47,9 @@ const measure=()=>{S.y=scrollY;S.ih=innerHeight;S.sh=document.documentElement.sc
   put();requestAnimationFrame(put);
   addEventListener('load',()=>{put();setTimeout(put,150)},{once:true});
 })();
+// A link to one question (#marks, from the replacement policy) opens it, and goes there at once instead of gliding past everything above
+{const q=location.hash.length>1&&document.getElementById(location.hash.slice(1));
+  if(q&&q.matches('details')){q.open=true;'scrollBehavior' in document.documentElement.style?q.scrollIntoView({behavior:'instant'}):q.scrollIntoView()}}
 // Phones and low-power machines get lighter effects: fewer transition tiles, no live blurs.
 const lite=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 if(lite)document.documentElement.classList.add('lite');
@@ -132,7 +135,7 @@ document.querySelectorAll('a.logo').forEach(a=>a.addEventListener('click',async 
   leaving=setTimeout(stay,10000);glassTrip.go(a.href,cols);
 }));
 addEventListener('pageshow',e=>{if(e.persisted)stay()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)stay()});
-const links=[['Pre-book','#buy','₹199 now, launches 30 December','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, warranty, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
+const links=[['Pre-book','#buy','₹199 now, launches 30 December','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, replacements, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
 const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" alt="">').join('');
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
 const menu=$('menu'),mBtn=$('menuBtn');

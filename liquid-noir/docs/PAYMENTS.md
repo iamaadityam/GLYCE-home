@@ -63,7 +63,7 @@ While the server has a test key, the confirmation says "This was a test", so a t
 ### Before the first real sale
 
 - [ ] Razorpay account activated, live keys in Vercel
-- [ ] Shipping, returns and refunds, privacy, and terms pages published, and contact details that work (the footer lists them; Razorpay may ask for them)
+- [ ] Shipping, returns and refunds, privacy, and terms pages published (the transit damage replacement policy is, at `/replacement-policy/`), and contact details that work (the footer lists them; Razorpay may ask for them)
 - [ ] The Vercel project is on a plan that allows selling: the free Hobby plan is for personal, non-commercial use
 - [ ] One real order placed, checked and refunded
 
