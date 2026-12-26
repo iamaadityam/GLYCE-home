@@ -1,10 +1,10 @@
 # Payments
 
-UPI and cards are taken through Razorpay. The pad is on pre-order until it launches on 30 December 2026: shoppers pay ₹199 now and the other ₹2,100 before dispatch. **Every order is kept in Razorpay**, with the delivery details on it. Once the database and Google sign-in are set up ([ORDERS.md](../../docs/ORDERS.md)), every order is in the database too, shoppers sign in before they order, and they can follow their order at `/account/`.
+UPI and cards are taken through Razorpay. The pad is on pre-order until it launches on 30 December 2026: shoppers pay ₹199 now and the other ₹2,300 before dispatch. From then on they pay ₹2,499 at once. **Every order is kept in Razorpay**, with the delivery details on it. Once the database and Google sign-in are set up ([ORDERS.md](../../docs/ORDERS.md)), every order is in the database too, shoppers sign in before they order, and they can follow their order at `/account/`.
 
 ## Where to find orders
 
-Day to day, in the database's `orders` table: [ORDERS.md](../../docs/ORDERS.md) says how to look someone up, what each status means and what the customer sees. What follows is Razorpay's own list, which is there with or without the database.
+Day to day, on the owner's page, https://www.glyceperipherals.in/admin/: see [ORDERS.md](../../docs/ORDERS.md). What follows is Razorpay's own list, which is there with or without the database.
 
 In the Razorpay dashboard, under **Transactions → Orders**. Open an order to see its notes: what was bought, the name, phone, email and full address.
 
@@ -21,20 +21,23 @@ The shopper sees the same order number on their confirmation.
 
 The settings are in `prebook` in `liquid-noir/assets/js/store/catalog.js`: the deposit, the limit, and when pre-booking opens and closes.
 
-**Collecting the rest.** Every shopper has been told that a payment link is coming to their mobile number. For each `GLY-PRE-…` order marked `paid`, make a link in the Razorpay dashboard under **Payment Links**: the amount in the `balance` note (₹2,100 for one pad), the name, phone and email from the notes, and the order number as the reference. Paste the link into the order's `balance_link` in the database, so that the customer finds it on their page too. Dispatch the pad once the link is paid.
+**Collecting the rest.** Every shopper has been told that a payment link is coming to their mobile number. The owner's page makes it: press **Send payment link** on the order. Razorpay sends it by SMS and email, and the order moves to "Ready to send" once it has been paid. (Without the database there is no owner's page: then make a link in the Razorpay dashboard under **Payment Links**, for the amount in the order's `balance` note.) Dispatch the pad once the balance is paid.
 
-**The limit of 50.** It counts pads, not people: someone who books two uses two. Only paid deposits count, so abandoned payments take no place, and refunding ₹199 gives one pad's place back, also when it was part of a larger order. The server counts them from Razorpay's list of payments each time an order is started, as every payment that is a multiple of ₹199, so don't use this Razorpay account to charge ₹199 for anything else. If several people are paying for the last place at the same time, all their payments go through: keep a spare pad or two, or refund the extra ones.
+**The limit of 50.** It counts pads, not people: someone who books two uses two. Only paid deposits count, so abandoned payments take no place, and refunding ₹199 gives one pad's place back, also when it was part of a larger order. The server counts them from Razorpay's list of payments each time an order is started, as every payment from the checkout that is a multiple of ₹199, so don't use this Razorpay account to charge ₹199 for anything else. If several people are paying for the last place at the same time, all their payments go through: keep a spare pad or two, or refund the extra ones.
 
-When all 50 are taken, the Pre-book buttons change to "Sold out" by themselves. From the start of 30 December they say "Closed", until the page is changed as below.
+When all 50 are taken, the Pre-book buttons change to "Sold out" by themselves, until the launch.
 
 ### When it launches
 
-1. In `catalog.js`, take out the whole `prebook` block. The checkout then charges the full ₹2,299 and drops every mention of a balance.
-2. In `config.js`, put `'cod'` back in `payments.methods` if you want to offer cash on delivery.
-3. Change the wording that speaks of pre-booking, 30 December and ₹199: in `liquid-noir/index.html` (search for "Pre-book", "pre-order", "30 December" and "199"), in the ticker and menu at the top and middle of `liquid-noir/assets/js/main.js`, and on the homepage (`index.html`: the description, the moving line and the product card).
-4. Raise the version numbers (`liquid-noir/README.md`, "Installable app (PWA)"), or returning visitors keep the old page for a while.
+At midnight, as 30 December begins, the shop goes on normal sale **by itself**: ₹2,499 paid at once, "Buy now" instead of "Pre-book", and nothing more about ₹199 or the launch, on every page and in the checkout. The time is `closes` in `prebook`. To launch on another day, change `closes` and `launch` there, then search `index.html`, `liquid-noir/index.html` and `liquid-noir/assets/js/main.js` for `2026-12-30` and "30 December": the two pages also hold the day, so that they open with the right words. Those words are in the pages twice, marked `if-pre` and `if-live`.
 
-Send the balance links as usual afterwards: they don't depend on the site. The pre-orders already taken stay as they are, in the database and on the customers' pages.
+- **Normal sale has no limit.** The shop doesn't count stock. If you run out, take the products off sale: put `soldOut: true` next to the price in `catalog.js`. The buttons then say "Sold out", and the server takes no orders.
+- Cash on delivery is off. To offer it, put `'cod'` back in `payments.methods` in `config.js`.
+- Send the payment links for the pre-orders as usual: they don't depend on the site. The pre-orders already taken stay as they are.
+
+## Coupons
+
+A code takes a flat amount off a whole order, however many pads are in it: `ADI200` takes ₹200 off. During pre-booking it comes off the balance, so the ₹199 is always ₹199. The server decides; the page only shows what it says. Codes are kept in the database, and added and switched off on the owner's page. ADI200 also works without the database, and while it is down (`ALWAYS` in `api/_lib/shop.mjs`). This repository is public, so anyone who looks can find that code here.
 
 ## Turning it on
 
@@ -77,9 +80,10 @@ While the server has a test key, the confirmation says "This was a test", so a t
 api/                              The server side: Vercel functions
   _lib/shop.mjs                   Prices orders, talks to Razorpay, checks payments
   _lib/db.mjs  _lib/auth.mjs      The database and Google sign-in (docs/ORDERS.md)
-  auth/  me/  cron/               Their addresses (docs/ORDERS.md)
-  orders/index.mjs                POST /api/orders           an online order
-  orders/cod.mjs                  POST /api/orders/cod       a cash on delivery order
+  _lib/mail.mjs  _lib/owner.mjs   The emails and the owner's page (docs/ORDERS.md)
+  auth/  me/  admin/  cron/       Their addresses (docs/ORDERS.md)
+  orders/index.mjs                POST /api/orders           an order
+  orders/quote.mjs                POST /api/orders/quote     what a coupon takes off
   prebook.mjs                     GET  /api/prebook          how many pre-orders are left
   payments/verify.mjs             POST /api/payments/verify  is this payment real?
 liquid-noir/assets/js/
@@ -87,6 +91,7 @@ liquid-noir/assets/js/
   store/
     config.js                     Settings: payment provider, methods on offer, delivery charge
     catalog.js                    The product, its price and the pre-booking
+    delivery.js                   When an order can be expected
     customer.js                   Rules for the delivery details
     cart.js  money.js  api.js     The order being made, ₹ formatting, calls to api/
     payments/                     razorpay.js, cod.js, preview.js, and index.js, which picks one
@@ -106,7 +111,7 @@ To go back to a checkout that charges nothing and sends nothing, set `payments.p
 
 The others, for signing in and for the customer's own page, are in [ORDERS.md](../../docs/ORDERS.md). All take and return JSON. A failure has a status of 400 or more and `{ "error": "message for the shopper" }`. The page calls them under `/liquid-noir/api/`, and `vercel.json` passes them on to `/api/`.
 
-- `POST /api/orders` with `{ items: [{ id, qty }], customer: { name, phone, email, address, city, state, pin }, total }`, the total in paise → `{ orderId, razorpayOrderId, amount, currency, keyId, test }`. Once sign-in is set up, `401` with `signIn: true` if nobody is signed in
-- `POST /api/orders/cod` with the same → `{ orderId, status: "placed", test }`
+- `POST /api/orders` with `{ items: [{ id, qty }], customer: { name, phone, email, address, city, state, pin }, total, method, code }`, where the total is what is paid now, in paise, and the code is a coupon, if there is one → `{ orderId, razorpayOrderId, amount, currency, keyId, test, off, expected: { from, to } }`. Once sign-in is set up, `401` with `signIn: true` if nobody is signed in. `409` with `coupon: true` if the code is no good any more. With the method `cod`, it is a cash on delivery order
+- `POST /api/orders/quote` with `{ items, code }` → `{ code, off }`: what the coupon takes off this order, in paise. `400` with `coupon: true` if it is no good
 - `GET /api/prebook` → `{ left }`, the number of pre-orders left, or `null` when the pad is on normal sale. It can be up to about 40 seconds behind; an order is always checked against a fresh count
 - `POST /api/payments/verify` with `{ razorpay_order_id, razorpay_payment_id, razorpay_signature }` → `{ orderId, status: "paid", paidBy, test }`
