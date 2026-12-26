@@ -36,6 +36,7 @@ const PRECACHE = [
   'assets/js/checkout.js?v=' + VERSION,
   'assets/js/store/config.js',
   'assets/js/store/catalog.js',
+  'assets/js/store/delivery.js',
   'assets/js/store/money.js',
   'assets/js/store/cart.js',
   'assets/js/store/customer.js',

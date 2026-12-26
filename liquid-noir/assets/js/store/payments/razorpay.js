@@ -48,7 +48,7 @@ export async function pay({ items, customer, method, total, code }) {
   const receipt = await openWindow(order, customer, method);
   if (!receipt) return { status: 'cancelled' };
 
-  const paid = { status: 'paid', orderId: order.orderId, paymentId: receipt.razorpay_payment_id, test: order.test, off: order.off };
+  const paid = { status: 'paid', orderId: order.orderId, paymentId: receipt.razorpay_payment_id, test: order.test, expected: order.expected, off: order.off };
   for (let i = 0; ; i++) {
     try {
       const ok = await api.verifyPayment({

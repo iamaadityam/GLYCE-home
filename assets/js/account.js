@@ -40,6 +40,11 @@ const day = (at, year) => {
   const d = new Date(at); if (!at || isNaN(d)) return '';
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: year ? 'numeric' : undefined, timeZone: 'Asia/Kolkata' });
 };
+// "2 to 6 January": as dayRange in liquid-noir/assets/js/store/delivery.js, which is a module and brings the whole catalogue along
+const days = w => {
+  const at = d => (/^\d{4}-\d\d-\d\d$/.test(d) ? day(d + 'T12:00:00Z') : ''), from = w && at(w.from), to = from && at(w.to);
+  return !from || !to || to === from ? from || '' : `${w.from.slice(0, 7) === w.to.slice(0, 7) ? +w.from.slice(8) : from} to ${to}`;
+};
 const mobile = v => (/^\d{10}$/.test(v) ? `+91 ${v.slice(0, 5)} ${v.slice(5)}` : v);
 const https = v => { try { const u = new URL(str(v)); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } };
 const nb = t => el('span.nb', null, t);     // kept on one line: a phone number, a date
@@ -88,7 +93,7 @@ const tidy = raw => {
     id: str(raw.id), status: str(raw.status), at: raw.createdAt, pre: !!raw.preorder && raw.paymentMethod !== 'cod', test: !!raw.test, cod: raw.paymentMethod === 'cod', by: PAID_BY[raw.paymentMethod] || '',
     // ("1 × Glyce Edge 2.0, Liquid Noir": the number is shown on its own)
     items: (Array.isArray(raw.items) ? raw.items : []).map(i => ({ text: str(i && i.text).replace(/^\d+\s*[×x]\s*/, ''), qty: num(i && i.qty) || 1 })).filter(i => i.text),
-    total: num(raw.total), paid: num(raw.paid), left: num(raw.balance), coupon: str(raw.coupon), saved: num(raw.discount), launch: str(raw.dispatchBy),
+    total: num(raw.total), paid: num(raw.paid), left: num(raw.balance), coupon: str(raw.coupon), saved: num(raw.discount), launch: str(raw.dispatchBy), due: days(raw.expected),
     to: { name: str(to.name), phone: mobile(str(to.phone)), email: str(to.email), address: str(to.address), city: str(to.city), state: str(to.state), pin: str(to.pin) },
     courier: str(raw.courier), number: str(raw.trackingNumber), track: https(raw.trackingUrl), pay: https(raw.balanceLink),
     events: (Array.isArray(raw.events) ? raw.events : []).filter(e => e && e.at),
@@ -148,17 +153,25 @@ const facts = o => {
     el('section', null, el('h3', null, o.off ? 'Address' : 'Delivery address'), el('address', null, ...[name, address, place, phone].filter(Boolean).map(t => el('span', null, t)))));
 };
 
+// The replacement policy wants a film of the unboxing. Damage has to be reported within a day of delivery, so a week later it is no use to anyone.
+const film = o => {
+  const there = o.events.filter(e => e.status === 'delivered').map(e => Date.parse(e.at)).pop();
+  return (o.status === 'dispatched' || (o.status === 'delivered' && !(Date.now() - there > 6048e5))) && el('p.film', null,
+    'Film the unboxing: we need it if your pad was damaged on the way. ', el('a', { href: '/replacement-policy/', 'data-k': 'film ' + o.id }, 'Replacement policy'));
+};
+
 const order = (o, head, id) => {
   const act = [];
   if (!o.off) {
     if (o.status === 'balance_due') act.push(pair('Still to pay', money(o.left)));
-    if (o.launch && /^(pre_ordered|balance_due|confirmed)$/.test(o.status)) act.push(pair('Dispatched by', o.launch));
+    if (o.due && o.status !== 'delivered') act.push(pair('Estimated delivery', o.due));
+    else if (o.launch && /^(pre_ordered|balance_due|confirmed)$/.test(o.status)) act.push(pair('Dispatched by', o.launch));
     if (o.courier) act.push(pair('Courier', o.courier));
     if (o.number) act.push(el('div.pair.number', null, el('span', null, 'Tracking number'), ' ', el('b', null, o.number), copier(el('button.tiny', { type: 'button', 'data-k': 'copy ' + o.id, 'aria-label': 'Copy the tracking number' }, 'Copy'), o.number, 'Tracking number')));
     if (o.status === 'balance_due' && o.pay) act.push(away(o.pay, 'Pay the balance', 'pay ' + o.id));
     if (o.track) act.push(away(o.track, 'Track parcel', 'track ' + o.id, o.status === 'delivered' ? '' : undefined));
   }
-  return [news({ ...story(o), head, id, act }), track(o), facts(o)].filter(Boolean);
+  return [news({ ...story(o), head, id, more: film(o), act }), track(o), facts(o)].filter(Boolean);
 };
 const test = o => o.test && el('span.test', null, 'Test');
 
@@ -229,7 +242,7 @@ const wait = told => {
   let was = ''; try { was = localStorage.getItem('glyce.account'); } catch (e) { /* likewise */ }
   if (!was) was = /\/liquid-noir\/|google/.test(document.referrer) ? 'orders' : 'guest';
   const like = was === 'guest' || told ? guest(told) : was === 'empty' ? nothing({ email: 'name@example.com' }) : all({ name: 'Name Surname', email: 'name@example.com' }, [tidy({
-    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 249900, paid: 19900, balance: 230000, paymentMethod: 'upi', dispatchBy: '30 December',
+    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 249900, paid: 19900, balance: 230000, paymentMethod: 'upi', dispatchBy: '30 December', expected: { from: '2027-01-02', to: '2027-01-06' },
     deliverTo: { name: 'Name Surname', phone: '9000000000', address: 'House, street and area', city: 'City', state: 'State', pin: '000000' } })]);
   const ghost = el('div.ghost', { 'aria-hidden': 'true' }, ...like), words = document.createTreeWalker(ghost, NodeFilter.SHOW_TEXT), texts = [];
   ghost.inert = true;

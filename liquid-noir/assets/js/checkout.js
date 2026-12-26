@@ -6,6 +6,7 @@
 // store/customer.js, and paying is handed to store/payments (Razorpay, or a preview that charges nothing: see config.js).
 import { cart } from './store/cart.js';
 import { product, prebookOf, dueNow as dueEach } from './store/catalog.js';
+import { expectedFor, dayRange } from './store/delivery.js';
 import { formatMoney } from './store/money.js';
 import { cleanCustomer, RULES } from './store/customer.js';
 import { api } from './store/api.js';
@@ -124,12 +125,19 @@ function renderSide() {
   bag.classList.toggle('shut', step === 'order');
 }
 
+// When it should arrive, wherever that is said: worked out again each time, as the page may have been open for days
+const sold = product((document.querySelector('[data-buy]') || { dataset: {} }).dataset.buy);
+const eta = () => dayRange(sold && expectedFor(sold));
+function renderEta() { document.querySelectorAll('[data-eta]').forEach(e => { if (e.textContent !== eta()) e.textContent = eta(); }); }
+renderEta();
+
 function renderShipTo() {
   const c = readCustomer();
-  $('shipTo').innerHTML = '<b>Deliver to</b><p></p><button class="rm" type="button" data-goto="details">Edit</button>';
+  $('shipTo').innerHTML = '<b>Deliver to</b><p></p><p class="due"></p><button class="rm" type="button" data-goto="details">Edit</button>';
   $('shipTo').querySelector('p').textContent =
     `${c.name} · +91 ${c.phone}\n${c.address}, ${c.city}, ${c.state} ${c.pin}`;
   $('shipTo').querySelector('p').style.whiteSpace = 'pre-line';
+  $('shipTo').querySelector('.due').textContent = 'Estimated delivery: ' + eta();
 }
 
 // ---------- Steps ----------
@@ -183,6 +191,7 @@ addEventListener('resize', () => { if (isOpen) sizeSheet(); });
 
 function open(at = 'order') {
   init();
+  renderEta();
   if (isOpen) { show(at); return; }
   if (at !== 'order') show(at);              // straight there: the sheet is still closed, so no step has to fold away first
   isOpen = true;
@@ -496,6 +505,7 @@ async function placeOrder() {
       ...(less ? [['Coupon', `${mine.code}, ${formatMoney(less)} off`]] : []),
       [later ? 'Paid now' : 'Total', total + (later && !isPreview() ? ' by ' + (PAID_BY[res.paidBy] || METHODS[m].paidBy) : later ? '' : paid ? ', paid by ' + (PAID_BY[res.paidBy] || METHODS[m].paidBy) : ', cash on delivery')],
       ...(later ? [['Still to pay', later + ', by payment link before dispatch']] : []),
+      ...(dayRange(res.expected) ? [['Delivery', 'Estimated ' + dayRange(res.expected)]] : []),
       ['Deliver to', `${customer.name}\n${customer.address}, ${customer.city}, ${customer.state} ${customer.pin}\n+91 ${customer.phone}`],
     ];
     $('receipt').innerHTML = rows.map(() => '<div><dt></dt><dd></dd></div>').join('');

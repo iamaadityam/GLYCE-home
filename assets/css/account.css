@@ -30,6 +30,9 @@ button.btn{border-radius:0;background:none;color:inherit;cursor:pointer;-webkit-
 .tick path+path{stroke-width:2.4}
 .nb{white-space:nowrap}
 .text{max-width:52ch;margin-top:16px;color:#cfcfcf}
+.film{margin-top:12px;font-size:15px;color:var(--g)}
+.film a{white-space:nowrap;text-underline-offset:4px;transition:color .3s}
+@media (hover:hover){.film a:hover{color:var(--wh)}}
 .told{max-width:52ch;margin-top:18px;padding-left:14px;border-left:1px solid var(--wh);color:var(--wh)}
 /* What to do next, and the few things worth knowing for it. (Margins instead of gaps, for older browsers.) */
 .act{display:flex;flex-wrap:wrap;align-items:flex-end;margin:4px 0 0 -36px}

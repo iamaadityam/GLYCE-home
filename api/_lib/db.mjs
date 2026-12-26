@@ -9,6 +9,8 @@
 //   SUPABASE_SECRET_KEY   secret: it opens every row (or SUPABASE_SERVICE_ROLE_KEY, the older kind)
 //
 // The database holds rupees, everything else counts in paise. This file is the only place that turns one into the other.
+import { PRODUCTS } from '../../liquid-noir/assets/js/store/catalog.js';
+import { expected } from '../../liquid-noir/assets/js/store/delivery.js';
 
 function settings() {
   const { SUPABASE_URL: at = '', SUPABASE_SECRET_KEY: now = '', SUPABASE_SERVICE_ROLE_KEY: older = '' } = process.env, key = now.trim() || older.trim();
@@ -58,17 +60,19 @@ const time = seconds => new Date(Number.isFinite(seconds) ? seconds * 1000 : Dat
 export const isId = v => typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v);
 
 // Razorpay's order → a row. Its notes hold everything about it (createOrder in shop.mjs); with no notes at all, Razorpay sends [].
+const preBooked = id => id.startsWith('GLY-PRE-'), launch = Object.values(PRODUCTS).map(p => p.prebook).find(Boolean) || null;
 const notesOf = o => (o.notes && !Array.isArray(o.notes) ? o.notes : {});
 function rowOf(o, test) {
   const n = notesOf(o), cod = n.payment === 'CASH ON DELIVERY';
   const [, r = '0', p = ''] = /^₹([\d,]+)(?:\.(\d{1,2}))?/.exec(n.balance) || [];           // "₹2,100 to collect before dispatch"
   const total = rupees(o.amount + r.replace(/,/g, '') * 100 + +p.padEnd(2, '0'));
   const [, coupon, off] = /^([A-Z0-9-]+): ₹([\d,.]+) off$/.exec(n.coupon) || [];                 // "ADI200: ₹200 off"
+  const days = expected(Number.isFinite(o.created_at) ? o.created_at * 1000 : Date.now(), preBooked(o.receipt) ? launch : null);
   return {
     id: o.receipt, status: cod ? 'confirmed' : 'payment_started',
     name: words(n.name), phone: words(n.phone), email: n.email === '-' ? null : words(n.email), address: words(n.address), city: words(n.city), state: words(n.state), pin: words(n.pin),
     items: words(n.items), quantity: [...String(n.items ?? '').matchAll(/(?:^|; )(\d+) × /g)].reduce((sum, m) => sum + +m[1], 0) || null,
-    total, amount_paid: '0.00', balance: total, coupon: coupon || null, discount: off ? off.replace(/,/g, '') : '0.00', payment_method: cod ? 'cod' : null,
+    total, amount_paid: '0.00', balance: total, coupon: coupon || null, discount: off ? off.replace(/,/g, '') : '0.00', payment_method: cod ? 'cod' : null, expected_from: days.from, expected_to: days.to,
     customer_id: isId(n.account) ? n.account : null, razorpay_order_id: o.id, test, created_at: time(o.created_at),
   };
 }
@@ -112,7 +116,7 @@ export async function addOrders(orders, test) {
 // or when the owner has just changed it by hand: only a row that is still where we saw it changes.
 export async function markPaid(row, { id, amount, method, created_at }) {
   // The deposit never pays for all of a pre-order, whatever could be read of its balance
-  const balance = Math.max(0, paise(row.total) - amount), status = balance || row.id.startsWith('GLY-PRE-') ? 'pre_ordered' : 'confirmed';
+  const balance = Math.max(0, paise(row.total) - amount), status = balance || preBooked(row.id) ? 'pre_ordered' : 'confirmed';
   await call(`orders?id=${is(row.id)}&status=eq.payment_started`, { method: 'PATCH', body: { status, amount_paid: rupees(amount), balance: rupees(balance), payment_method: words(method), razorpay_payment_id: id, paid_at: time(created_at) } });
   return status;
 }
@@ -159,20 +163,20 @@ export async function lastDetails(customer, test) {
   return row ? details(row) : null;
 }
 
-export const ordersOf = (customer, test) => call(`orders?select=id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
+export const ordersOf = (customer, test) => call(`orders?select=id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,expected_from,expected_to,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
 
 // The owner types these in. Only a real https address becomes a link on the page.
 const link = v => { const t = (v || '').trim(); return URL.canParse(t) && new URL(t).protocol === 'https:' ? new URL(t).href : null; };
 // A row → what the customer's page gets. Private notes and Razorpay's ids stay here.
-export function toOrder(row, launch) {
-  const preorder = row.id.startsWith('GLY-PRE-');
+export function toOrder(row) {
+  const preorder = preBooked(row.id), there = ['delivered', 'cancelled', 'refunded'].includes(row.status);
   return {
     id: row.id, status: row.status, createdAt: new Date(row.created_at).toISOString(), preorder, test: row.test,
     items: (row.items || '').split('; ').filter(Boolean).map(t => { const m = /^(\d+) × (.+)$/.exec(t); return m ? { text: m[2], qty: +m[1] } : { text: t, qty: 1 }; }),
     total: paise(row.total), paid: paise(row.amount_paid), balance: paise(row.balance), coupon: row.coupon || null, discount: paise(row.discount), paymentMethod: row.payment_method || null,
     deliverTo: details(row),
     courier: (row.courier || '').trim() || null, trackingNumber: (row.tracking_number || '').trim() || null, trackingUrl: link(row.tracking_url), balanceLink: link(row.balance_link),
-    dispatchBy: preorder ? launch : null,
+    dispatchBy: preorder && launch ? launch.launch : null, expected: row.expected_from && !there ? { from: row.expected_from, to: row.expected_to } : null,
     events: row.order_events.filter(e => e.status !== 'payment_started').map(e => ({ status: e.status, at: new Date(e.at).toISOString() })),
   };
 }

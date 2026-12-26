@@ -2,6 +2,6 @@
 import { api } from '../api.js';
 
 export async function pay({ items, customer, method, total, code }) {
-  const { orderId, test, off } = await api.createOrder({ items, customer, method, total, code });
-  return { status: 'placed', orderId, test, off };
+  const { orderId, test, expected, off } = await api.createOrder({ items, customer, method, total, code });
+  return { status: 'placed', orderId, test, expected, off };
 }

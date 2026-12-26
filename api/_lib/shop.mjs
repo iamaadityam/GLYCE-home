@@ -15,6 +15,7 @@ import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { dueNow, prebookOf, PRODUCTS } from '../../liquid-noir/assets/js/store/catalog.js';
 import { STORE } from '../../liquid-noir/assets/js/store/config.js';
 import { cleanCustomer, problemWith } from '../../liquid-noir/assets/js/store/customer.js';
+import { expectedFor } from '../../liquid-noir/assets/js/store/delivery.js';
 import { formatMoney } from '../../liquid-noir/assets/js/store/money.js';
 import { loginOn, visitor } from './auth.mjs';
 import { addMethod, addOrders, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, stayAwake, toOrder } from './db.mjs';
@@ -216,7 +217,7 @@ export async function createOrder({ items, customer, total, method, code }, user
     const stored = Promise.all([addOrders([{ id: saved.id, receipt: orderId, amount, notes, created_at: saved.created_at }], test), user && keepPhone(user.id, notes.phone).catch(() => { /* only a convenience */ })]);
     await within(4500, stored).catch(e => console.error(orderId, 'is not in the database yet.', e.message));
   }
-  return { orderId, razorpayOrderId: saved.id, amount, currency: STORE.currency, keyId, test, off };
+  return { orderId, razorpayOrderId: saved.id, amount, currency: STORE.currency, keyId, test, off, expected: expectedFor(lines[0].p) };
 }
 
 // Checks that a payment the browser reports is real. Only Razorpay and this server know the secret the signature is made with.
@@ -329,8 +330,7 @@ export async function myOrders(request) {
     await within(5000, Promise.allSettled(open.map(check))).catch(() => { /* next time, or the sync */ });
     if (found) rows = await list().catch(() => rows);
   }
-  const launch = Object.values(PRODUCTS).map(p => p.prebook && p.prebook.launch).find(Boolean) || '30 December';
-  return { user: { name, email }, orders: rows.filter(r => r.status !== 'payment_started').map(r => toOrder(r, launch)) };
+  return { user: { name, email }, orders: rows.filter(r => r.status !== 'payment_started').map(toOrder) };
 }
 
 // Turns a function from request to a cookie into a POST handler that sets it
