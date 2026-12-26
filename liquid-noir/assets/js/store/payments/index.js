@@ -1,12 +1,13 @@
 // One entry point for every way to pay. The checkout UI only calls pay(); which provider runs is set in config.js.
 //
-// pay({ items, customer, method, total }) resolves to one of:
+// pay({ items, customer, method, total, code }) resolves to one of (code: the shopper's coupon, if they have one):
 //   { status: 'paid', orderId, paymentId, paidBy }  paid online, and checked by the server. With unconfirmed: true, paid,
 //                                                   but the server couldn't be reached to check it
 //   { status: 'placed', orderId }                   cash on delivery order recorded
 //   { status: 'cancelled' }                         the shopper closed the payment window
-// (test: true is added while the server has Razorpay's test keys, so nobody takes a test for a real order)
-// and throws an Error with a message fit to show the shopper if anything fails.
+// (test: true is added while the server has Razorpay's test keys, so nobody takes a test for a real order; off is what the server took off
+// for the coupon, in paise)
+// and throws an Error with a message fit to show the shopper if anything fails. With coupon: true, it is the coupon that is no good any more.
 import { STORE } from '../config.js';
 import * as preview from './preview.js';
 import * as razorpay from './razorpay.js';

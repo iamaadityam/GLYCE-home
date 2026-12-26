@@ -5,7 +5,7 @@
 // UI only. The order lives in store/cart.js, prices in store/catalog.js, the rules for the delivery details in
 // store/customer.js, and paying is handed to store/payments (Razorpay, or a preview that charges nothing: see config.js).
 import { cart } from './store/cart.js';
-import { product } from './store/catalog.js';
+import { product, prebookOf, dueNow as dueEach } from './store/catalog.js';
 import { formatMoney } from './store/money.js';
 import { cleanCustomer, RULES } from './store/customer.js';
 import { api } from './store/api.js';
@@ -20,9 +20,12 @@ let step = 'order', to = step, busy = false, isOpen = false, lastFocus = null, s
 // ---------- Money ----------
 const fee = () => (cart.count() ? STORE.deliveryFee || 0 : 0);
 const listTotal = () => cart.lines().reduce((n, l) => n + (l.product.compareAt || l.product.price) * l.qty, 0);
-const grandTotal = () => cart.total() + fee();
-const pre = () => (cart.lines()[0] || { product: {} }).product.prebook;
-const dueNow = () => (pre() ? cart.lines().reduce((n, l) => n + l.product.prebook.deposit * l.qty, 0) : grandTotal());   // what is paid here
+let coupon = null;                           // { code, off }: a code the shop has said is good, and what it takes off the whole order
+const off = () => (coupon && cart.count() ? coupon.off : 0);
+const grandTotal = () => cart.total() + fee() - off();
+const pre = () => { const l = cart.lines()[0]; return l ? prebookOf(l.product) : null; };
+// What is paid here: the deposits, which a coupon leaves as they are, or else everything
+const dueNow = () => (pre() ? cart.lines().reduce((n, l) => n + dueEach(l.product) * l.qty, 0) : grandTotal());
 const dueLater = () => grandTotal() - dueNow();
 // Once pre-orders run low (checkRoom): how many one order can have, and what the sheet says about it
 let most = STORE.maxQty, full = '', fewer = '';
@@ -86,6 +89,11 @@ function renderSummary() {
   $('sSub').textContent = formatMoney(list);
   $('sSave').textContent = formatMoney(saved);
   $('sSave').parentElement.hidden = saved <= 0;
+  $('sCode').textContent = coupon ? coupon.code : '';
+  $('sOff').textContent = '−' + formatMoney(off());
+  $('sOff').parentElement.hidden = !off();
+  $('sOff').closest('.sum').classList.toggle('cut', !!off());
+  if (coupon) sayCoupon(couponWords());
   $('sShip').textContent = fee() ? formatMoney(fee()) : 'Free';
   $('sLater').textContent = formatMoney(later);
   $('sLater').parentElement.hidden = !later;
@@ -188,6 +196,7 @@ function open(at = 'order') {
   if (window.glyceOverlay) window.glyceOverlay.open([bag], close);
   setTimeout(() => bag.style.setProperty('--d0', '0s'), 1100);
   setTimeout(() => { if (!isOpen) return; if (at === 'order') $('bclose').focus({ preventScroll: true }); else lead(); }, 450);
+  checkAgain();
   if (!me.user && Date.now() - asked > 15e3) ask();     // they may have signed in on the orders page since
 }
 
@@ -245,6 +254,85 @@ function detailsOk() {
   if (first) { first.focus(); return false; }
   return true;
 }
+
+// ---------- Coupon ----------
+// Only the server knows which codes are good and what they take off. It is asked when a code is applied, and again when the quantity
+// changes or the sheet is opened, and it checks once more when the order is placed. The code is kept for this browser session.
+const COUPON = 'glyce.coupon.v1', cIn = $('cCode'), cBtn = $('cBtn'), cSays = $('cSays');
+let applying = null, asks = 0, appliedAt = 0, refused = '', counted = 0, soon = 0;   // refused: a code the shop turned down, still in the field
+
+function sayCoupon(msg, bad = false) {
+  if (cSays.textContent !== msg) cSays.textContent = msg;   // (it is read out each time it is written)
+  cSays.classList.toggle('bad', bad);
+  if (bad) cIn.setAttribute('aria-invalid', 'true'); else cIn.removeAttribute('aria-invalid');
+}
+function setCoupon(c) {
+  coupon = c;
+  try { if (c) sessionStorage.setItem(COUPON, JSON.stringify(c)); else sessionStorage.removeItem(COUPON); } catch { /* storage off */ }
+  renderCoupon();
+  renderSummary();
+}
+function renderCoupon() {
+  if (coupon) cIn.value = coupon.code;
+  cIn.readOnly = !!(coupon || applying);
+  $('coup').classList.toggle('on', !!coupon);
+  cBtn.innerHTML = applying ? 'Checking…' : (coupon ? 'Remove' : 'Apply') + '<span class="vh"> coupon</span>';
+}
+// What it does to the amounts: during pre-booking nothing changes about what is paid now, so say where the money comes off
+const couponWords = () => `${formatMoney(off())} off. ` + (dueLater() ? `${formatMoney(dueNow())} now, ${formatMoney(dueLater())} before dispatch.` : `You pay ${formatMoney(dueNow())}.`);
+
+// Resolves to whether there is a good code on the order afterwards
+function applyCoupon() {
+  if (applying) return applying;
+  const code = cIn.value.trim();
+  if (!code) { sayCoupon('Type your code first.', true); cIn.focus(); return Promise.resolve(false); }
+  sayCoupon('');
+  asks++;
+  applying = (api.quote ? api.quote({ items: cart.items(), code }) : Promise.reject(new Error('Please reload the page to use a code.'))).then(c => {
+    applying = null; refused = ''; appliedAt = Date.now();
+    setCoupon({ code: c.code, off: c.off });
+    // On a phone, put the keyboard away: the amounts are under it
+    if (document.activeElement === cIn && matchMedia('(pointer:coarse)').matches) cIn.blur();
+    return true;
+  }, x => { applying = null; refused = x.coupon ? code : ''; renderCoupon(); sayCoupon(x.message, true); return false; });
+  renderCoupon();
+  return applying;
+}
+function dropCoupon(msg) {
+  asks++;
+  refused = msg ? cIn.value : '';
+  if (!msg) cIn.value = '';
+  setCoupon(null);
+  sayCoupon(msg || 'Coupon removed.', !!msg);
+}
+// Quietly. If it can't be asked just now the coupon stays: the server has the last word when the order is placed.
+async function checkAgain() {
+  clearTimeout(soon);
+  if (!coupon || !cart.count() || !api.quote) return;
+  const my = ++asks, was = coupon;
+  try {
+    const c = await api.quote({ items: cart.items(), code: was.code });
+    if (my === asks && !busy && (c.code !== was.code || c.off !== was.off)) setCoupon({ code: c.code, off: c.off });
+  } catch (x) {
+    if (my !== asks || busy || !x.coupon) return;
+    dropCoupon(x.message);
+    if (isOpen && to !== 'pay' && to !== 'done') showError(`${was.code} has been taken off. ${x.message}`);   // the field isn't on this step
+  }
+}
+$('coup').addEventListener('submit', e => {
+  e.preventDefault();
+  if (busy) return;
+  if (!coupon) applyCoupon();
+  else if (Date.now() - appliedAt > 600) dropCoupon();   // (not on the second half of a double click)
+});
+cIn.addEventListener('keydown', e => { if (e.key === 'Enter' && coupon) e.preventDefault(); });   // Enter applies a code, but doesn't take it off
+cIn.addEventListener('input', () => { if (cSays.textContent) sayCoupon(''); });
+$('sDrop').addEventListener('click', () => { dropCoupon(); (to === 'pay' ? cIn : next).focus({ preventScroll: true }); });
+try {
+  const c = JSON.parse(sessionStorage.getItem(COUPON) || 'null');
+  if (c && typeof c.code === 'string' && c.off > 0) coupon = { code: c.code, off: c.off };
+} catch { /* nothing kept */ }
+renderCoupon();
 
 // ---------- Signing in ----------
 // With Google, if the shop has that set up: api/me says so, and who is signed in. It is asked in the background and nothing waits
@@ -373,22 +461,28 @@ $('copyLink').addEventListener('click', async () => {
 function setBusy(on) {
   busy = on;
   next.disabled = on; back.disabled = on; $('bclose').disabled = on;
-  bag.querySelectorAll('input,textarea,select,.qty button,.rm').forEach(el => { el.disabled = on; });
+  bag.querySelectorAll('input,textarea,select,.qty button,.rm,#cBtn').forEach(el => { el.disabled = on; });
   if (on) next.textContent = 'Processing…'; else { renderOrder(); renderCta(); }
 }
 
 async function placeOrder() {
   if (busy || !cart.count()) return;
   if (!detailsOk()) { show('details'); return; }
-  const m = method(), customer = readCustomer();
-  const lines = cart.lines(), total = formatMoney(dueNow()), later = dueLater() ? formatMoney(dueLater()) : '', launch = later && pre().launch;
+  // A code typed but not applied: they mean to use it. If it is no good they are told, and can go on without it.
+  if (applying || (!coupon && cIn.value.trim() && cIn.value.trim() !== refused)) {
+    if (!await applyCoupon()) { cIn.focus(); return; }
+    if (busy || !isOpen || to !== 'pay') return;
+  }
+  const m = method(), customer = readCustomer(), mine = coupon;
+  const lines = cart.lines(), total = formatMoney(dueNow()), owed = dueLater(), launch = owed && pre().launch;
   showError('');
   setBusy(true);
   try {
     // The server prices the order itself. The total goes along so that it can tell if this page is showing an old price.
-    const res = await pay({ items: cart.items(), customer, method: m, total: dueNow() });
+    const res = await pay({ items: cart.items(), customer, method: m, total: dueNow(), code: mine ? mine.code : undefined });
     if (res.status === 'cancelled') { showError('Payment cancelled. You have not been charged.'); return; }
-    const paid = res.status === 'paid';
+    const paid = res.status === 'paid', less = !mine ? 0 : Number.isInteger(res.off) ? res.off : mine.off;   // the server's word for what came off
+    const later = owed ? formatMoney(owed + (mine ? mine.off - less : 0)) : '';
     $('doneTitle').textContent = later ? 'You’re pre-booked' : paid ? 'Payment received' : 'Order placed';
     $('doneMsg').textContent = `Thank you, ${customer.name.split(' ')[0]}. ` +
       (res.unconfirmed ? `Your payment${later ? ' of ' + total : ''} went through, but the connection dropped before we could confirm it here. Your order is saved, so please don’t pay ${later ? 'the ' + total + ' ' : ''}again. Keep the order number below. ` : '') +
@@ -399,6 +493,7 @@ async function placeOrder() {
     const rows = [
       ['Order', res.orderId],
       ['Items', lines.map(l => l.qty + ' × ' + l.product.name + ', ' + l.product.variant).join('\n')],
+      ...(less ? [['Coupon', `${mine.code}, ${formatMoney(less)} off`]] : []),
       [later ? 'Paid now' : 'Total', total + (later && !isPreview() ? ' by ' + (PAID_BY[res.paidBy] || METHODS[m].paidBy) : later ? '' : paid ? ', paid by ' + (PAID_BY[res.paidBy] || METHODS[m].paidBy) : ', cash on delivery')],
       ...(later ? [['Still to pay', later + ', by payment link before dispatch']] : []),
       ['Deliver to', `${customer.name}\n${customer.address}, ${customer.city}, ${customer.state} ${customer.pin}\n+91 ${customer.phone}`],
@@ -413,6 +508,7 @@ async function placeOrder() {
     $('doneClose').focus({ preventScroll: true });
   } catch (x) {
     if (x.signIn) { signedOut(); sayWhy('needed'); show('signin'); }
+    else if (x.coupon && mine) { dropCoupon(x.message); showError(`${mine.code} has been taken off. ${x.message} You have not been charged.`); }
     else showError(x.message || 'Something went wrong. You have not been charged.');
   } finally {
     setBusy(false);
@@ -477,7 +573,13 @@ bag.addEventListener('focusin', e => {
   setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
 });
 
-cart.subscribe(() => { renderOrder(); renderSummary(); });
+cart.subscribe(() => {
+  renderOrder(); renderSummary();
+  // Another quantity: ask about the coupon again, once they have stopped pressing
+  const n = cart.count();
+  if (coupon && n && n !== counted) { clearTimeout(soon); soon = setTimeout(checkAgain, 400); }
+  counted = n;
+});
 
 // Pre-orders are limited. Once they have all been taken, or the time is up, every Pre-book button says so and is switched
 // off; when only a few are left, an order can't ask for more than that. (The server checks again when an order is made.)

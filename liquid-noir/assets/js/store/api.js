@@ -34,18 +34,19 @@ async function post(path, body) {
   if (res && res.ok && data) return data;
   // signIn: the shop only takes orders from people who have signed in, and nobody is (any more)
   if (data && data.signIn && res.status === 401) throw Object.assign(new Error(data.error), { signIn: true });
-  if (data && data.error && res.status < 500) throw new Error(data.error);
+  // coupon: it is the coupon code that is no good
+  if (data && data.error && res.status < 500) throw Object.assign(new Error(data.error), { coupon: !!data.coupon });
   throw new Unreachable((data && data.error) || 'Could not reach the shop. Check your connection and try again.');
 }
 
 export const api = {
-  // total is what the shopper was shown, in paise: the server turns the order down if that is no longer the price
-  // → { orderId, razorpayOrderId, amount, currency, keyId, test }
-  createOrder: ({ items, customer, method, total }) => post(STORE.api.createOrder, { items, customer, method, total }),
+  // What a coupon code takes off these items: → { code, off }, the code as the shop writes it
+  quote: ({ items, code }) => post(STORE.api.quote, { items, code }),
+  // total is what the shopper was shown, in paise: the server turns the order down if that is no longer the price. code is their coupon.
+  // → { orderId, razorpayOrderId, amount, currency, keyId, test, expected, off }
+  createOrder: ({ items, customer, method, total, code }) => post(STORE.api.createOrder, { items, customer, method, total, code }),
   // → { orderId, status: 'paid', paidBy, test }
   verifyPayment: payload => post(STORE.api.verifyPayment, payload),
-  // → { orderId, status: 'placed', test }
-  placeCodOrder: ({ items, customer, total }) => post(STORE.api.placeCodOrder, { items, customer, total }),
   signOut: () => post(STORE.api.signOut, {}),
   left,
   me,

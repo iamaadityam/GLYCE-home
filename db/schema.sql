@@ -1,8 +1,11 @@
 -- The shop's database, for a Supabase project. Paste all of this into Supabase's SQL editor and press Run.
 -- Running it again changes nothing and loses nothing.
 --
--- Three tables: customers (who has signed in with Google), orders (one row for each order) and order_events (when an order's
--- status changed, written by the database itself). Amounts are in rupees. Only the shop's server can reach any of it.
+-- customers      who has signed in with Google
+-- orders         one row for each order
+-- order_events   when an order's status changed, written by the database itself
+-- coupons        the codes that take something off
+-- Amounts are in rupees. Only the shop's server can reach any of it.
 
 -- What can be chosen in an order's status column
 do $$
@@ -46,6 +49,8 @@ create table if not exists public.orders (
   total numeric(10,2) not null default 0,
   amount_paid numeric(10,2) not null default 0,
   balance numeric(10,2) not null default 0,
+  coupon text,
+  discount numeric(10,2) not null default 0,
   payment_method text,
   paid_at timestamptz,
   balance_link text,
@@ -68,20 +73,40 @@ create table if not exists public.order_events (
   at timestamptz not null default now()
 );
 
+-- A code takes its amount off a whole order, however many pads are in it
+create table if not exists public.coupons (
+  code text primary key check (code ~ '^[A-Z0-9-]{2,20}$'),
+  amount_off numeric(10,2) not null check (amount_off > 0),
+  active boolean not null default true,
+  ends_at timestamptz,
+  max_uses integer check (max_uses > 0),
+  note text,
+  created_at timestamptz not null default now()
+);
+insert into public.coupons (code, amount_off) values ('ADI200', 200) on conflict (code) do nothing;
+
 -- Shown next to the columns in the table editor
 comment on column public.orders.status is 'What the customer sees. Change it by hand as the order moves on.';
-comment on column public.orders.total is 'Rupees, for the whole order';
+comment on column public.orders.total is 'Rupees, for the whole order, with the coupon taken off';
 comment on column public.orders.amount_paid is 'Rupees paid so far';
 comment on column public.orders.balance is 'Rupees still to pay';
+comment on column public.orders.coupon is 'The coupon code used, if any';
+comment on column public.orders.discount is 'Rupees that the coupon took off';
 comment on column public.orders.balance_link is 'Payment link for the balance. Starts with https://';
 comment on column public.orders.tracking_url is 'The courier''s tracking page. Starts with https://';
 comment on column public.orders.private_notes is 'For you only: never shown to the customer';
 comment on column public.orders.test is 'Made with Razorpay''s test keys: not a real order';
+comment on column public.coupons.code is 'Capitals, digits and hyphens. Shoppers may type it in small letters';
+comment on column public.coupons.amount_off is 'Rupees off the whole order';
+comment on column public.coupons.active is 'Untick it to stop the code. Orders that have used it keep their price';
+comment on column public.coupons.ends_at is 'It stops working at this time. Empty: it doesn''t end';
+comment on column public.coupons.max_uses is 'How many paid orders can use it. Empty: any number';
 
 create index if not exists orders_customer_id_idx on public.orders (customer_id);
 create index if not exists orders_status_idx on public.orders (status);
 create index if not exists orders_created_at_idx on public.orders (created_at);
 create index if not exists orders_email_idx on public.orders (lower(email));
+create index if not exists orders_coupon_idx on public.orders (coupon);
 create index if not exists order_events_order_id_idx on public.order_events (order_id);
 
 -- Before an order is saved: the time of the change
@@ -122,12 +147,13 @@ create or replace trigger orders_after_save after insert or update on public.ord
 alter table public.customers enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_events enable row level security;
+alter table public.coupons enable row level security;
 
-revoke all on table public.customers, public.orders, public.order_events from public, anon, authenticated;
+revoke all on table public.customers, public.orders, public.order_events, public.coupons from public, anon, authenticated;
 revoke all on function public.orders_before_save(), public.orders_after_save() from public, anon, authenticated;
 
 -- New Supabase projects give the server's key (service_role) no rights to a new table until they are written down
-grant select, insert, update on table public.customers, public.orders to service_role;
+grant select, insert, update on table public.customers, public.orders, public.coupons to service_role;
 grant select, insert on table public.order_events to service_role;
 
 -- Tells the REST API that there are new tables

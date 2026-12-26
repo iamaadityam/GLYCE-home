@@ -88,7 +88,7 @@ const tidy = raw => {
     id: str(raw.id), status: str(raw.status), at: raw.createdAt, pre: !!raw.preorder && raw.paymentMethod !== 'cod', test: !!raw.test, cod: raw.paymentMethod === 'cod', by: PAID_BY[raw.paymentMethod] || '',
     // ("1 × Glyce Edge 2.0, Liquid Noir": the number is shown on its own)
     items: (Array.isArray(raw.items) ? raw.items : []).map(i => ({ text: str(i && i.text).replace(/^\d+\s*[×x]\s*/, ''), qty: num(i && i.qty) || 1 })).filter(i => i.text),
-    total: num(raw.total), paid: num(raw.paid), left: num(raw.balance), launch: str(raw.dispatchBy),
+    total: num(raw.total), paid: num(raw.paid), left: num(raw.balance), coupon: str(raw.coupon), saved: num(raw.discount), launch: str(raw.dispatchBy),
     to: { name: str(to.name), phone: mobile(str(to.phone)), email: str(to.email), address: str(to.address), city: str(to.city), state: str(to.state), pin: str(to.pin) },
     courier: str(raw.courier), number: str(raw.trackingNumber), track: https(raw.trackingUrl), pay: https(raw.balanceLink),
     events: (Array.isArray(raw.events) ? raw.events : []).filter(e => e && e.at),
@@ -134,6 +134,7 @@ const track = o => {
 
 const facts = o => {
   const row = (name, value, note) => el('div', null, el('dt', null, name), el('dd', null, value, note && el('small', null, note)));
+  const coupon = o.saved > 0 && row('Coupon' + (o.coupon && ' ' + o.coupon), '−' + money(o.saved));
   const paid = o.paid > 0 && row('Paid', money(o.paid), !o.cod && o.by && (!o.pre || o.left > 0) && 'by ' + o.by);
   const left = o.left > 0 && !o.off && !(o.cod && o.status === 'delivered') && row(o.cod ? 'To pay in cash' : 'Still to pay', money(o.left));
   const { name, address, city, state, pin, phone } = o.to, place = [city, [state, pin].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -143,7 +144,7 @@ const facts = o => {
       return el('li' + (noir ? '.seen' : ''), null, noir && el('div.pimg', { 'aria-hidden': 'true' }, picture()),
         el('div', null, el('b', null, thing), kind.length > 0 && el('span', null, kind.join(', ')), el('span', null, 'Quantity ' + i.qty)));
     }))),
-    el('section', null, el('h3', null, 'Payment'), el('dl', null, paid, left, row('Total', money(o.total), o.cod && !o.off && !left && 'cash on delivery'))),
+    el('section', null, el('h3', null, 'Payment'), el('dl', null, coupon, paid, left, row('Total', money(o.total), o.cod && !o.off && !left && 'cash on delivery'))),
     el('section', null, el('h3', null, o.off ? 'Address' : 'Delivery address'), el('address', null, ...[name, address, place, phone].filter(Boolean).map(t => el('span', null, t)))));
 };
 
@@ -199,7 +200,7 @@ const guest = told => {
     more: told && el('p.told', null, told),
     act: inApp ? [el('p.inapp', null, el('b', null, 'Google sign-in doesn’t work inside this app’s browser. Open this page in Chrome or Safari.'), ' ', el('span', null, link.replace(/^https?:\/\//, ''))),
       copier(el('button.btn.solid', { type: 'button' }, 'Copy link'), link, 'Link')]
-      : [el('a.google', { href: '/api/auth/google?next=/account/', 'data-k': 'in' }, svg('g', 48, ...G), 'Sign in with Google')],
+      : [el('a.google', { href: '/api/auth/google?next=/account/', 'data-k': 'in' }, svg('g', 48, ...G), 'Continue with Google')],
   })];
 };
 const nothing = user => [plain('empty', {
@@ -228,7 +229,7 @@ const wait = told => {
   let was = ''; try { was = localStorage.getItem('glyce.account'); } catch (e) { /* likewise */ }
   if (!was) was = /\/liquid-noir\/|google/.test(document.referrer) ? 'orders' : 'guest';
   const like = was === 'guest' || told ? guest(told) : was === 'empty' ? nothing({ email: 'name@example.com' }) : all({ name: 'Name Surname', email: 'name@example.com' }, [tidy({
-    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 229900, paid: 19900, balance: 210000, paymentMethod: 'upi', dispatchBy: '30 December',
+    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 249900, paid: 19900, balance: 230000, paymentMethod: 'upi', dispatchBy: '30 December',
     deliverTo: { name: 'Name Surname', phone: '9000000000', address: 'House, street and area', city: 'City', state: 'State', pin: '000000' } })]);
   const ghost = el('div.ghost', { 'aria-hidden': 'true' }, ...like), words = document.createTreeWalker(ghost, NodeFilter.SHOW_TEXT), texts = [];
   ghost.inert = true;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Glyce Edge 2.0 · Liquid Noir nano-etched glass mousepad</title>
-<meta name="description" content="Glyce Edge 2.0, a premium glass mousepad made in India, in Liquid Noir: 450 × 400 mm, 3.5 mm glass with a nano-etched surface, UV-printed, anti-slip base, 10 PTFE mouse skates included. Launches 30 December at ₹2,299: pre-book now for ₹199, limited to 50 pre-orders.">
+<meta name="description" content="Glyce Edge 2.0, a premium glass mousepad made in India, in Liquid Noir: 450 × 400 mm, 3.5 mm glass with a nano-etched surface, UV-printed, anti-slip base, 10 PTFE mouse skates included. Launches 30 December at ₹2,499: pre-book now for ₹199, limited to 50 pre-orders.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
@@ -82,7 +82,7 @@
         <p>In Liquid Noir. Nano-etched surface, UV-printed, built for glide that never wears in.</p>
         <p class="when"><span class="phone">₹199 now · </span>Launches 30 December<span class="wide"> · 50 only</span></p>
       </div>
-      <div class="buy"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,299</span><button class="btn" data-buy="edge-2-liquid-noir"><span>Pre-book<span class="wide">&nbsp;for ₹199</span></span></button></div>
+      <div class="buy"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,499</span><button class="btn" data-buy="edge-2-liquid-noir"><span>Pre-book<span class="wide">&nbsp;for ₹199</span></span></button></div>
     </div>
     <i class="fade" aria-hidden="true"></i>
   </div>
@@ -129,8 +129,8 @@
       <h2 id="buyTitle">Glyce Edge 2.0</h2>
       <p class="sub">Nano-etched glass mousepad</p>
       <div class="swatch"><i aria-hidden="true"></i><span>Colour: <strong>Liquid Noir</strong></span></div>
-      <div class="row"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,299</span><button class="btn" data-buy="edge-2-liquid-noir">Pre-book for ₹199</button></div>
-      <p class="deal">₹199 now, by UPI or card. ₹2,100 before dispatch, by a payment link sent to your mobile number. Launches 30 December, and pre-orders are dispatched by then. Limited to 50.</p>
+      <div class="row"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,499</span><button class="btn" data-buy="edge-2-liquid-noir">Pre-book for ₹199</button></div>
+      <p class="deal">₹199 now, by UPI or card. ₹2,300 before dispatch, by a payment link sent to your mobile number. Launches 30 December, and pre-orders are dispatched by then. Limited to 50.</p>
       <ul class="perks"><li>10 PTFE mouse skates included</li><li>UPI and cards</li><li>Foam-protected packing</li></ul>
       <dl class="specs">
         <div><dt>Size</dt><dd>450 × 400 mm</dd></div>
@@ -148,7 +148,7 @@
   <div class="wrap faq">
     <div class="sec-head" style="display:block"><h2>Questions</h2><p style="margin-top:12px">Anything else, message us and we'll reply within a day.</p></div>
     <div>
-      <details open><summary>How does pre-booking work?</summary><p>You pay ₹199 now to reserve your pad. Before we dispatch it, we send a payment link for the remaining ₹2,100 to your mobile number, which makes ₹2,299 in all. Edge 2.0 launches on 30 December, and pre-orders are dispatched by then. Only 50 are open.</p></details>
+      <details open><summary>How does pre-booking work?</summary><p>You pay ₹199 now to reserve your pad. Before we dispatch it, we send a payment link for the remaining ₹2,300 to your mobile number, which makes ₹2,499 in all. Edge 2.0 launches on 30 December, and pre-orders are dispatched by then. Only 50 are open.</p></details>
       <details><summary>Will my mouse work on glass?</summary><p>Most modern optical gaming mice track very well on glass. Some older laser mice can struggle on glass surfaces, so check your mouse's sensor if it's an older model.</p></details>
       <details><summary>How do I look after it?</summary><p>Wipe it only with the microfibre cloth in the box. Do not use soap, oil or any cleaning liquid on the surface. Don't try to remove the foam layer underneath: damage from that isn't covered.</p></details>
       <details id="marks"><summary>Why are there marks where I use my mouse most?</summary><p>They're usually PTFE, not damage. Most mouse feet are made of it, and with constant use in one area, a little rubs off and builds up on the glass. Rub the area firmly with the microfibre cloth in the box, without any liquid, and it comes off.</p></details>
@@ -241,6 +241,12 @@
       <section class="bstep" data-step="pay" hidden>
         <h2 class="bh fold"><span>Payment</span><small id="payProvider"></small></h2>
         <div class="shipto fold" id="shipTo"></div>
+        <!-- A form of its own, so that Enter in the field applies the code and does nothing else -->
+        <form class="coup fold" id="coup" autocomplete="off" novalidate>
+          <label for="cCode">Coupon code</label>
+          <div class="crow"><input id="cCode" name="coupon" placeholder="Coupon code" maxlength="40" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="cSays"><button class="btn quiet" id="cBtn">Apply</button></div>
+          <p class="csays" id="cSays" role="status"></p>
+        </form>
         <fieldset class="paygrid" id="payOpts"><legend class="vh">Payment method</legend></fieldset>
         <p class="bnote fold" id="payNote"></p>
         <p class="bnote fold">Damaged in transit? We replace it if you tell us within 24 hours of delivery, with photos and an unboxing video. <a href="/replacement-policy/" target="_blank" rel="noopener">Replacement policy<span class="vh"> (opens in a new tab)</span></a></p>
@@ -260,6 +266,7 @@
       <dl class="sum">
         <div class="s-sub"><dt id="sSubL">Subtotal</dt><dd id="sSub"></dd></div>
         <div class="s-save"><dt>You save</dt><dd id="sSave"></dd></div>
+        <div class="s-coup" hidden><dt><span class="vh">Coupon </span><span id="sCode"></span> <button class="rm" type="button" id="sDrop">Remove<span class="vh"> coupon</span></button></dt><dd id="sOff"></dd></div>
         <div class="s-ship"><dt>Delivery</dt><dd id="sShip"></dd></div>
         <div class="s-later" hidden><dt>Pay before dispatch</dt><dd id="sLater"></dd></div>
         <div class="s-tot"><dt id="totalL">Total</dt><dd id="total"></dd></div>

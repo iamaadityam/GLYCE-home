@@ -63,11 +63,12 @@ function rowOf(o, test) {
   const n = notesOf(o), cod = n.payment === 'CASH ON DELIVERY';
   const [, r = '0', p = ''] = /^₹([\d,]+)(?:\.(\d{1,2}))?/.exec(n.balance) || [];           // "₹2,100 to collect before dispatch"
   const total = rupees(o.amount + r.replace(/,/g, '') * 100 + +p.padEnd(2, '0'));
+  const [, coupon, off] = /^([A-Z0-9-]+): ₹([\d,.]+) off$/.exec(n.coupon) || [];                 // "ADI200: ₹200 off"
   return {
     id: o.receipt, status: cod ? 'confirmed' : 'payment_started',
     name: words(n.name), phone: words(n.phone), email: n.email === '-' ? null : words(n.email), address: words(n.address), city: words(n.city), state: words(n.state), pin: words(n.pin),
     items: words(n.items), quantity: [...String(n.items ?? '').matchAll(/(?:^|; )(\d+) × /g)].reduce((sum, m) => sum + +m[1], 0) || null,
-    total, amount_paid: '0.00', balance: total, payment_method: cod ? 'cod' : null,
+    total, amount_paid: '0.00', balance: total, coupon: coupon || null, discount: off ? off.replace(/,/g, '') : '0.00', payment_method: cod ? 'cod' : null,
     customer_id: isId(n.account) ? n.account : null, razorpay_order_id: o.id, test, created_at: time(o.created_at),
   };
 }
@@ -120,6 +121,16 @@ export const markRefunded = row => call(`orders?id=${is(row.id)}&status=in.(${MA
 // How it was paid, for when Razorpay was too slow to say so at the time
 export const addMethod = (row, method) => call(`orders?id=${is(row.id)}&payment_method=is.null`, { method: 'PATCH', body: { payment_method: words(method) } });
 
+// ---------- Coupons ----------
+// One code, with how many orders have used it if there is a limit to that; or null
+export async function findCoupon(code, test) {
+  const [row] = await call(`coupons?select=amount_off,active,ends_at,max_uses&code=${is(code)}`, { wait: 2500 });
+  if (!row) return null;
+  const used = row.max_uses === null ? 0 : (await call(`orders?select=id&coupon=${is(code)}&test=is.${test}&status=not.in.(${UNUSED})&limit=${row.max_uses}`, { wait: 2500 })).length;
+  return { off: paise(row.amount_off), active: row.active, endsAt: row.ends_at && Date.parse(row.ends_at), left: row.max_uses === null ? Infinity : row.max_uses - used };
+}
+const UNUSED = ['payment_started', 'cancelled', 'refunded'];     // orders that don't count as having used their coupon
+
 // ---------- Customers ----------
 // By Google's id for the account, which never changes. The email address can. Gives { id, name }.
 export async function saveCustomer({ googleId, email, name }) {
@@ -148,7 +159,7 @@ export async function lastDetails(customer, test) {
   return row ? details(row) : null;
 }
 
-export const ordersOf = (customer, test) => call(`orders?select=id,status,${DETAILS},items,quantity,total,amount_paid,balance,payment_method,balance_link,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
+export const ordersOf = (customer, test) => call(`orders?select=id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
 
 // The owner types these in. Only a real https address becomes a link on the page.
 const link = v => { const t = (v || '').trim(); return URL.canParse(t) && new URL(t).protocol === 'https:' ? new URL(t).href : null; };
@@ -158,7 +169,7 @@ export function toOrder(row, launch) {
   return {
     id: row.id, status: row.status, createdAt: new Date(row.created_at).toISOString(), preorder, test: row.test,
     items: (row.items || '').split('; ').filter(Boolean).map(t => { const m = /^(\d+) × (.+)$/.exec(t); return m ? { text: m[2], qty: +m[1] } : { text: t, qty: 1 }; }),
-    total: paise(row.total), paid: paise(row.amount_paid), balance: paise(row.balance), paymentMethod: row.payment_method || null,
+    total: paise(row.total), paid: paise(row.amount_paid), balance: paise(row.balance), coupon: row.coupon || null, discount: paise(row.discount), paymentMethod: row.payment_method || null,
     deliverTo: details(row),
     courier: (row.courier || '').trim() || null, trackingNumber: (row.tracking_number || '').trim() || null, trackingUrl: link(row.tracking_url), balanceLink: link(row.balance_link),
     dispatchBy: preorder ? launch : null,
@@ -167,4 +178,4 @@ export function toOrder(row, launch) {
 }
 
 // A free Supabase project is switched off after a quiet week, so the daily sync always asks each table for something
-export const stayAwake = () => Promise.all(['customers', 'orders', 'order_events'].map(table => call(table + '?select=id&limit=1')));
+export const stayAwake = () => Promise.all([['customers', 'id'], ['orders', 'id'], ['order_events', 'id'], ['coupons', 'code']].map(([table, key]) => call(`${table}?select=${key}&limit=1`)));
