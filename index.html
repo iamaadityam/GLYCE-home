@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GLYCE · Glass mousepads, made in India</title>
-<meta name="description" content="GLYCE makes glass mousepads in India. Meet Edge 2.0 in Liquid Noir: 3.5 mm glass with a nano-etched surface, UV-printed, on a full anti-slip base. Launches 30 December: pre-book for ₹199.">
+<meta name="description" content="GLYCE makes glass mousepads in India. Meet Edge 2.0 in Liquid Noir: 3.5 mm glass with a nano-etched surface, UV-printed, on a full anti-slip base. ₹2,499, by UPI or card.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://www.glyceperipherals.in/">
@@ -18,10 +18,12 @@
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/images/landing.jpg" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/home.css?v=15">
-<script>document.documentElement.classList.add('js')</script>
-<script src="liquid-noir/assets/js/glass.js?v=30"></script>
-<script src="assets/js/home.js?v=13" defer></script>
+<link rel="stylesheet" href="assets/css/home.css?v=16">
+<!-- Launch day, as in liquid-noir/assets/js/store/catalog.js (closes). From then on .live is on the page before it is first drawn, and
+     home.css shows what is marked if-live instead of if-pre. home.js puts it right if this clock is wrong. -->
+<script>document.documentElement.classList.add('js');window.glyceLaunch=Date.parse('2026-12-30T00:00:00+05:30');if(Date.now()>=glyceLaunch)document.documentElement.classList.add('live')</script>
+<script src="liquid-noir/assets/js/glass.js?v=31"></script>
+<script src="assets/js/home.js?v=14" defer></script>
 </head>
 <body>
 <!-- The glass tiles that cover the screen for links. Opened from Liquid Noir, which covered itself with them first, the page starts under
@@ -78,10 +80,10 @@
 
   <div class="tape" aria-hidden="true">
     <div class="run"><!-- the loop is half of these, so each half needs an even number: every other one is outlined -->
-      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span>Launching 30 December</span>
-      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span>Launching 30 December</span>
-      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span>Launching 30 December</span>
-      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span>Launching 30 December</span>
+      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span><b class="if-pre">Launching 30 December</b><b class="if-live">Edge 2.0 is out now</b></span>
+      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span><b class="if-pre">Launching 30 December</b><b class="if-live">Edge 2.0 is out now</b></span>
+      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span><b class="if-pre">Launching 30 December</b><b class="if-live">Edge 2.0 is out now</b></span>
+      <span>3.5 mm glass</span><span>Nano-etched surface</span><span>Made in India</span><span>UV-printed</span><span><b class="if-pre">Launching 30 December</b><b class="if-live">Edge 2.0 is out now</b></span>
     </div>
   </div>
 
@@ -102,7 +104,7 @@
             </div>
             <div class="buy">
               <p class="price"><s>₹5,000</s> ₹2,499</p>
-              <p class="when">Launches 30 December<br>Pre-book now for ₹199 · 50 only</p>
+              <p class="when"><span class="if-pre">Launches 30 December<br>Pre-book now for ₹199 · 50 only</span><span class="if-live">Out now<br>UPI or card · Free delivery</span></p>
               <span class="btn solid">View Liquid Noir <i aria-hidden="true">→</i></span>
             </div>
           </div>

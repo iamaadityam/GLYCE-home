@@ -5,7 +5,7 @@
 // UI only. The order lives in store/cart.js, prices in store/catalog.js, the rules for the delivery details in
 // store/customer.js, and paying is handed to store/payments (Razorpay, or a preview that charges nothing: see config.js).
 import { cart } from './store/cart.js';
-import { product, prebookOf, dueNow as dueEach } from './store/catalog.js';
+import { product, prebookOf, heardSale, dueNow as dueEach } from './store/catalog.js';
 import { expectedFor, dayRange } from './store/delivery.js';
 import { formatMoney } from './store/money.js';
 import { cleanCustomer, RULES } from './store/customer.js';
@@ -205,7 +205,7 @@ function open(at = 'order') {
   if (window.glyceOverlay) window.glyceOverlay.open([bag], close);
   setTimeout(() => bag.style.setProperty('--d0', '0s'), 1100);
   setTimeout(() => { if (!isOpen) return; if (at === 'order') $('bclose').focus({ preventScroll: true }); else lead(); }, 450);
-  checkAgain();
+  checkAgain(); lookAgain();
   if (!me.user && Date.now() - asked > 15e3) ask();     // they may have signed in on the orders page since
 }
 
@@ -443,7 +443,7 @@ $('gBtn').addEventListener('click', e => {
 });
 // Signed in meanwhile, in another tab, or looking at this page again after going to Google and back
 document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen && to === 'signin') ask(); });
-addEventListener('pageshow', e => { if (e.persisted) ask(); });
+addEventListener('pageshow', e => { if (e.persisted) { ask(); lookAgain(); } });
 
 // Google signs nobody in inside another app's own browser (Instagram's, say): it shows an error instead. There the page has to be
 // opened in a real browser first. An app's browser on an iPhone gives itself away by leaving out Safari's name, as the installed app does.
@@ -520,9 +520,14 @@ async function placeOrder() {
   } catch (x) {
     if (x.signIn) { signedOut(); sayWhy('needed'); show('signin'); }
     else if (x.coupon && mine) { dropCoupon(x.message); showError(`${mine.code} has been taken off. ${x.message} You have not been charged.`); }
-    else showError(x.message || 'Something went wrong. You have not been charged.');
+    else {
+      // Things have changed since the page was opened (launch day has come, or the last pre-orders went): show how they are now
+      const news = x.status === 409 && await checkRoom(true, true);
+      showError(news ? news + ' You have not been charged.' : x.message || 'Something went wrong. You have not been charged.');
+    }
   } finally {
     setBusy(false);
+    if (postponed) { postponed = false; checkRoom(true); }
   }
 }
 
@@ -637,24 +642,59 @@ cart.subscribe(() => {
   counted = n;
 });
 
-// Pre-orders are limited. Once they have all been taken, or the time is up, every Pre-book button says so and is switched
-// off; when only a few are left, an order can't ask for more than that. (The server checks again when an order is made.)
-async function checkRoom() {
-  const p = [...document.querySelectorAll('[data-buy]')].map(b => product(b.dataset.buy)).find(x => x && x.prebook);
-  if (!p) return;
-  const closed = Date.now() >= Date.parse(p.prebook.closes), left = closed ? 0 : await api.left();
-  if (left === null) return;
-  if (!left) document.querySelectorAll('[data-buy]').forEach(b => { b.disabled = true; b.classList.add('gone'); b.textContent = closed ? 'Closed' : 'Sold out'; });
-  if (busy) return;                          // a payment is under way: the server has checked for itself
-  const was = most;
-  most = Math.min(STORE.maxQty, Math.max(1, left));
-  if (!left) full = closed ? 'Pre-booking has closed.' : `All ${p.prebook.limit} pre-orders have been taken.`;
-  else if (cart.count() > most) fewer = `Only ${left} pre-order${left > 1 ? 's are' : ' is'} left.`;
+// ---------- Pre-booking, or normal sale ----------
+// Which of the two it is goes by this clock at first (.live in index.html, prebookOf in catalog.js), and then by what the shop says: the
+// clock may be wrong, or the page open since yesterday. The shop is asked when the page opens, at midnight on launch day, and when
+// the page or the sheet is looked at again after a while. A payment under way is left alone (the server checks for itself).
+// Pre-orders are also limited: once all have been taken the buttons say so, and when few are left, an order can't ask for more.
+const html = document.documentElement, CLOSES = sold && sold.prebook ? Date.parse(sold.prebook.closes) : 0;
+const buys = [...document.querySelectorAll('[data-buy]')].map(b => ({ b, words: b.innerHTML }));
+let lookedAt = 0, postponed = false;
+
+// fresh: not an answer kept from a few seconds ago. paying: from within placeOrder, whose payment has just been turned down.
+// Resolves to what to tell the shopper if something about their order has changed.
+async function checkRoom(fresh, paying) {
+  if (!sold) return '';
+  const before = lookedAt;
+  lookedAt = Date.now();
+  // (just after an update, on a slow connection, the service worker may still hand out an api.js from before it could ask this)
+  let now = CLOSES && api.sale ? await api.sale(fresh) : null;
+  // Right after midnight that can be an answer from before it
+  if (now && !fresh && (now.left === null) !== (Date.now() >= CLOSES)) now = await api.sale(true) || now;
+  if (busy && !paying) { postponed = true; return ''; }
+  const was = prebookOf(sold), had = cart.count(), own = [full, fewer];
+  if (now) heardSale(now.left !== null);
+  else if (before < CLOSES && Date.now() >= CLOSES) heardSale(null);   // no answer, and the last one was from before midnight: by the clock
+  const pre = prebookOf(sold), turned = !pre !== !was, left = pre && now ? now.left : null, all = most;
+  html.classList.toggle('live', !pre);
+  if (now || !pre) {
+    full = sold.soldOut ? 'It’s sold out just now.' : left === 0 ? `All ${pre.limit} pre-orders have been taken.` : '';
+    most = left === null ? STORE.maxQty : Math.min(STORE.maxQty, Math.max(1, left));
+    fewer = left === null || left >= STORE.maxQty ? '' : had > most ? `Only ${left} pre-order${left > 1 ? 's are' : ' is'} left.` : fewer;
+  }
+  buys.forEach(({ b, words }) => {
+    if (b.disabled === !!full) return;
+    b.disabled = !!full; b.classList.toggle('gone', !!full);
+    if (full) b.textContent = 'Sold out'; else b.innerHTML = words;
+  });
   cart.items().forEach(i => { if (i.qty > most) cart.setQty(i.id, most); });
-  if (cart.count() && most !== was) renderOrder();   // only then: redrawing would swallow a press on + under way
-  // The sheet may be open already, or a step further
-  if (step !== 'done' && (full || fewer)) { showError(full || fewer); renderCta(); }
+  if (turned) { renderOrder(); renderSummary(); renderEta(); if (step === 'pay') renderShipTo(); checkAgain(); }
+  else if (cart.count() && most !== all) renderOrder();   // only then: redrawing would swallow a press on + under way
+  const news = !turned || full ? (had > cart.count() ? `${fewer} Your order is now for ${cart.count()}.` : '')
+    : pre ? `Pre-orders are still open, so you pay ${formatMoney(dueNow())} now and the rest before dispatch.`
+    : 'Edge 2.0 is out now, so it’s paid in full when you order.';
+  // The sheet may be open already, or a step further. What it says about a payment that has just failed stays, in front.
+  if (step !== 'done' && (full || (fewer && (fewer !== own[1] || step === 'order')) || (turned && isOpen))) {
+    const msg = full || (turned ? news : fewer), now = err.hidden ? '' : err.textContent;
+    showError(!now || own.includes(now) || now.includes(msg) ? msg : now + ' ' + msg);
+  }
+  if (step !== 'done') renderCta();
+  return full ? '' : news;
 }
+function lookAgain() { if (!busy && Date.now() - lookedAt > 6e4) checkRoom(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lookAgain(); });
+{ const wait = CLOSES - Date.now(); if (wait > 0 && wait < 2 ** 31) setTimeout(() => checkRoom(true), wait + 1000); }
+
 // Filled in ready for the first Buy now, but not while the tiles this page opened under are still clearing
 let filled = false;
 function init() { if (filled) return; filled = true; renderOrder(); renderSummary(); show('order'); }

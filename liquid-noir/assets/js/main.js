@@ -6,9 +6,11 @@ const $=id=>document.getElementById(id);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
   const reg=()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})};
   setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(reg,{timeout:8000}):reg(),4000)},{once:true});
-const msgs=['GLYCE EDGE 2.0 LAUNCHES 30 DECEMBER','PRE-BOOK FOR ₹199','LIMITED TO 50 PRE-ORDERS'];
+// Here and in the menu, both wordings are written: the one for pre-booking and the one for normal sale (.live, in index.html)
+const either=(pre,live)=>'<span class="if-pre">'+pre+'</span><span class="if-live">'+live+'</span>';
+const msgs=[['GLYCE EDGE 2.0 LAUNCHES 30 DECEMBER','GLYCE EDGE 2.0 IS OUT NOW'],['PRE-BOOK FOR ₹199','PAY BY UPI OR CARD'],['LIMITED TO 50 PRE-ORDERS','10 PTFE MOUSE SKATES INCLUDED']];
 // Repeated so each of the two copies is wider than any screen, which keeps the loop seamless
-const t=[...msgs,...msgs,...msgs].map(m=>'<span>'+m+'</span><span>↓</span>').join('');$('tick').innerHTML=t;$('tick2').innerHTML=t;
+const t=[...msgs,...msgs,...msgs].map(m=>either(...m)+'<span>↓</span>').join('');$('tick').innerHTML=t;$('tick2').innerHTML=t;
 // It holds still until the graphics card is ready for the page (below), which would have it move in jerks
 const ticker=document.querySelector('.ticker'),tickerGo=()=>ticker.classList.remove('wait');if(window.glassReady){ticker.classList.add('wait');setTimeout(tickerGo,8000)}
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -132,7 +134,7 @@ document.addEventListener('click',e=>{
   const pxc=$('pxc'),cols=tileCols();pxc.style.pointerEvents='auto';
   glassTrip.leave(a.href,{cols,lite,pics:['assets/images/liquid-noir.jpg'].concat(a.pathname==='/'?'assets/images/landing.jpg':[]).map(p=>'/'+p),cover:()=>cover(pxc,cols,true),back:uncover});
 });
-const links=[['Pre-book','#buy','₹199 now, launches 30 December','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['Your orders','/account/','Status and tracking','TRACK YOUR ORDER'],['FAQ','#faq','Care, replacements, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
+const links=[[either('Pre-book','Buy now'),'#buy',either('₹199 now, launches 30 December','₹2,499, with free delivery'),'EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['Your orders','/account/','Status and tracking','TRACK YOUR ORDER'],['FAQ','#faq','Care, replacements, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
 const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" alt="">').join('');
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
 const menu=$('menu'),mBtn=$('menuBtn');

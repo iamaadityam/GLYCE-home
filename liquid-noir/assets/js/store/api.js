@@ -4,11 +4,12 @@ import { STORE } from './config.js';
 // No answer, or not from the shop: the connection dropped, or the host is having trouble. The order may have gone through.
 export class Unreachable extends Error {}
 
-// How many pre-orders are left, or null if the shop can't say just now
-async function left() {
+// Whether it is still pre-booking: { left }, how many pre-orders are left, or { left: null } once it is on normal sale. Null if the shop
+// can't say just now. Answers are kept for 20 seconds on their way here; fresh asks past that.
+async function sale(fresh) {
   try {
-    const res = await fetch(STORE.api.base + STORE.api.prebook), data = res.ok && await res.json();
-    return data && Number.isInteger(data.left) ? data.left : null;
+    const res = await fetch(STORE.api.base + STORE.api.prebook + (fresh ? '?at=' + Date.now() : '')), data = res.ok && await res.json();
+    return data && (data.left === null || Number.isInteger(data.left)) ? { left: data.left } : null;
   } catch { return null; }
 }
 
@@ -34,8 +35,8 @@ async function post(path, body) {
   if (res && res.ok && data) return data;
   // signIn: the shop only takes orders from people who have signed in, and nobody is (any more)
   if (data && data.signIn && res.status === 401) throw Object.assign(new Error(data.error), { signIn: true });
-  // coupon: it is the coupon code that is no good
-  if (data && data.error && res.status < 500) throw Object.assign(new Error(data.error), { coupon: !!data.coupon });
+  // coupon: it is the coupon code that is no good. status: 409 when things have changed since the page was opened (the price, say).
+  if (data && data.error && res.status < 500) throw Object.assign(new Error(data.error), { coupon: !!data.coupon, status: res.status });
   throw new Unreachable((data && data.error) || 'Could not reach the shop. Check your connection and try again.');
 }
 
@@ -51,6 +52,6 @@ export const api = {
   // → { rating: { stars, comment } }
   rate: ({ id, stars, comment }) => post(STORE.api.myOrders, { id, stars, comment }),
   signOut: () => post(STORE.api.signOut, {}),
-  left,
+  sale,
   me,
 };

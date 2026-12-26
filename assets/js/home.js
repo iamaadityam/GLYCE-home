@@ -437,14 +437,37 @@ if (hdr && top) {
 
 // ---------- Marquee: the same speed as the tickers on the product sites ----------
 const run = $('.tape .run');
+let retape = () => {};               // the words have changed, and with them the length
 if (run && !still) {
   const PX = 58;                     // pixels a second, as the product sites' tickers move
   const speed = () => { const w = run.scrollWidth / 2; if (w) run.style.animationDuration = (w / PX).toFixed(1) + 's'; };
-  speed();
+  speed(); retape = speed;
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(speed);
   let st = 0; addEventListener('resize', () => { clearTimeout(st); st = setTimeout(speed, 150); });
   // It only runs while it can be seen
   if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { taping = en.isIntersecting; run.style.animationPlayState = taping ? '' : 'paused'; }, { rootMargin: '200px 0px' }).observe(run.parentElement);
+}
+
+// ---------- Pre-booking, or normal sale ----------
+// index.html goes by this device's clock. The shop's own answer (as in checkout.js) corrects it, because that clock may be wrong or the
+// page open since yesterday. It is asked once the page has gone quiet, at midnight on launch day, and when the page is looked at again.
+if (window.fetch && window.glyceLaunch) {
+  const html = document.documentElement, due = () => Date.now() >= glyceLaunch;
+  let asked = 0;
+  const ask = async fresh => {
+    const before = asked; asked = Date.now();
+    let left;                          // a number while pre-booking, null on normal sale, undefined if the shop can't say
+    try { const res = await fetch('/api/prebook' + (fresh ? '?at=' + asked : '')); if (res.ok) left = (await res.json()).left; } catch (e) { /* offline */ }
+    // Answers are kept for 20 seconds, so right after midnight one can be from before it
+    if (left !== undefined && !fresh && (left === null) !== due()) return ask(true);
+    const live = left === null || (left === undefined ? (before < glyceLaunch && due()) || html.classList.contains('live') : false);
+    if (live !== html.classList.contains('live')) { html.classList.toggle('live', live); retape(); }
+  };
+  addEventListener('load', () => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(() => ask(), { timeout: 5000 }) : ask(), 2500), { once: true });
+  const again = () => { if (asked && !document.hidden && Date.now() - asked > 6e4) ask(); };
+  document.addEventListener('visibilitychange', again); addEventListener('pageshow', again);
+  const wait = glyceLaunch - Date.now();
+  if (wait > 0 && wait < 2147483647) setTimeout(() => ask(true), wait + 1000);
 }
 
 // ---------- Glass tiles: the pixel transition from the Liquid Noir site (liquid-noir/assets/js/glass.js) ----------

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Glyce Edge 2.0 · Liquid Noir nano-etched glass mousepad</title>
-<meta name="description" content="Glyce Edge 2.0, a premium glass mousepad made in India, in Liquid Noir: 450 × 400 mm, 3.5 mm glass with a nano-etched surface, UV-printed, anti-slip base, 10 PTFE mouse skates included. Launches 30 December at ₹2,499: pre-book now for ₹199, limited to 50 pre-orders.">
+<meta name="description" content="Glyce Edge 2.0, a premium glass mousepad made in India, in Liquid Noir: 450 × 400 mm, 3.5 mm glass with a nano-etched surface, UV-printed, anti-slip base, 10 PTFE mouse skates included. ₹2,499, by UPI or card.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
@@ -25,10 +25,13 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=30">
-<script src="assets/js/glass.js?v=30"></script>
-<script src="assets/js/main.js?v=30" defer></script>
-<script type="module" src="assets/js/checkout.js?v=30"></script>
+<link rel="stylesheet" href="assets/css/styles.css?v=31">
+<!-- Launch day, as in store/catalog.js (closes). From then on this puts .live on the page before it is first drawn, and styles.css shows
+     what is marked if-live instead of if-pre. checkout.js puts it right once the shop has said which it is, if this clock is wrong. -->
+<script>if(Date.now()>=Date.parse('2026-12-30T00:00:00+05:30'))document.documentElement.classList.add('live')</script>
+<script src="assets/js/glass.js?v=31"></script>
+<script src="assets/js/main.js?v=31" defer></script>
+<script type="module" src="assets/js/checkout.js?v=31"></script>
 <link rel="modulepreload" href="assets/js/store/config.js">
 <link rel="modulepreload" href="assets/js/store/catalog.js">
 <link rel="modulepreload" href="assets/js/store/delivery.js">
@@ -51,7 +54,7 @@
   <div class="ticker" aria-hidden="true"><div id="tick"></div><div id="tick2"></div></div>
   <header><div class="hd">
     <a class="logo" href="/" aria-label="GLYCE home">GLYCE</a>
-    <button class="cart" id="buyTop" data-buy="edge-2-liquid-noir">Pre-book</button>
+    <button class="cart" id="buyTop" data-buy="edge-2-liquid-noir"><span class="if-pre">Pre-book</span><span class="if-live">Buy now</span></button>
     <button class="mbtn" id="menuBtn" aria-expanded="false" aria-controls="menu"><svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><path d="M0 1h28M8 7h20" stroke="currentColor" stroke-width="1.5"/></svg>Menu</button>
   </div></header>
   <div class="progress" id="progress"></div>
@@ -81,9 +84,9 @@
       <div>
         <h1>Glyce Edge 2.0</h1>
         <p>In Liquid Noir. Nano-etched surface, UV-printed, built for glide that never wears in.</p>
-        <p class="when"><span class="phone">₹199 now · </span>Launches 30 December<span class="wide"> · 50 only</span></p>
+        <p class="when"><span class="if-pre"><span class="phone">₹199 now · </span>Launches 30 December<span class="wide"> · 50 only</span></span><span class="if-live">Out now · Free delivery</span></p>
       </div>
-      <div class="buy"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,499</span><button class="btn" data-buy="edge-2-liquid-noir"><span>Pre-book<span class="wide">&nbsp;for ₹199</span></span></button></div>
+      <div class="buy"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,499</span><button class="btn" data-buy="edge-2-liquid-noir"><span><span class="if-pre">Pre-book<span class="wide">&nbsp;for ₹199</span></span><span class="if-live">Buy now</span></span></button></div>
     </div>
     <i class="fade" aria-hidden="true"></i>
   </div>
@@ -126,14 +129,14 @@
       </div>
     </div>
     <div class="info">
-      <p class="eyebrow">Pre-book</p>
+      <p class="eyebrow"><span class="if-pre">Pre-book</span><span class="if-live">Out now</span></p>
       <h2 id="buyTitle">Glyce Edge 2.0</h2>
       <p class="sub">Nano-etched glass mousepad</p>
       <div class="swatch"><i aria-hidden="true"></i><span>Colour: <strong>Liquid Noir</strong></span></div>
-      <div class="row"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,499</span><button class="btn" data-buy="edge-2-liquid-noir">Pre-book for ₹199</button></div>
+      <div class="row"><span class="price"><s><span class="vh">Was </span>₹5,000</s> <span class="vh">now </span>₹2,499</span><button class="btn" data-buy="edge-2-liquid-noir"><span class="if-pre">Pre-book for ₹199</span><span class="if-live">Buy now</span></button></div>
       <!-- checkout.js works the days out afresh, here and in the checkout (store/delivery.js) -->
       <p class="eta">Estimated delivery: <b data-eta>2 to 6 January</b></p>
-      <p class="deal">₹199 now, by UPI or card. ₹2,300 before dispatch, by a payment link sent to your mobile number. Launches 30 December, and pre-orders are dispatched by then. Limited to 50.</p>
+      <p class="deal"><span class="if-pre">₹199 now, by UPI or card. ₹2,300 before dispatch, by a payment link sent to your mobile number. Launches 30 December, and pre-orders are dispatched by then. Limited to 50.</span><span class="if-live">Pay by UPI or card, securely through Razorpay. Delivery is free.</span></p>
       <ul class="perks"><li>10 PTFE mouse skates included</li><li>UPI and cards</li><li>Foam-protected packing</li></ul>
       <dl class="specs">
         <div><dt>Size</dt><dd>450 × 400 mm</dd></div>
@@ -151,13 +154,13 @@
   <div class="wrap faq">
     <div class="sec-head" style="display:block"><h2>Questions</h2><p style="margin-top:12px">Anything else, message us and we'll reply within a day.</p></div>
     <div>
-      <details open><summary>How does pre-booking work?</summary><p>You pay ₹199 now to reserve your pad. Before we dispatch it, we send a payment link for the remaining ₹2,300 to your mobile number, which makes ₹2,499 in all. Edge 2.0 launches on 30 December, and pre-orders are dispatched by then. Only 50 are open.</p></details>
+      <details open><summary><span class="if-pre">How does pre-booking work?</span><span class="if-live">How do I pay?</span></summary><p><span class="if-pre">You pay ₹199 now to reserve your pad. Before we dispatch it, we send a payment link for the remaining ₹2,300 to your mobile number, which makes ₹2,499 in all. Edge 2.0 launches on 30 December, and pre-orders are dispatched by then. Only 50 are open.</span><span class="if-live">By UPI, or by debit or credit card, securely through Razorpay when you order. It's ₹2,499 with free delivery, and you see the estimated delivery before you pay.</span></p></details>
       <details><summary>Will my mouse work on glass?</summary><p>Most modern optical gaming mice track very well on glass. Some older laser mice can struggle on glass surfaces, so check your mouse's sensor if it's an older model.</p></details>
       <details><summary>How do I look after it?</summary><p>Wipe it only with the microfibre cloth in the box. Do not use soap, oil or any cleaning liquid on the surface. Don't try to remove the foam layer underneath: damage from that isn't covered.</p></details>
       <details id="marks"><summary>Why are there marks where I use my mouse most?</summary><p>They're usually PTFE, not damage. Most mouse feet are made of it, and with constant use in one area, a little rubs off and builds up on the glass. Rub the area firmly with the microfibre cloth in the box, without any liquid, and it comes off.</p></details>
       <details id="damaged"><summary>What if it arrives damaged?</summary><p>If it was damaged on its way to you, we'll replace it, and you won't pay for the new mousepad. Film yourself opening the parcel, take clear photos of the damage and the packaging, and send them to us within 24 hours of delivery. We verify every claim first. Scratches, cosmetic imperfections and damage after delivery aren't covered. <a href="/replacement-policy/">Read the full policy</a></p></details>
       <details><summary>Is the glass fragile?</summary><p>It's 3.5 mm of tempered glass. Like any glass, don't drop it on a hard floor or knock its edges: we don't replace pads damaged after delivery.</p></details>
-      <details><summary>Can I order more than one?</summary><p>Yes. Choose how many on the first step after you press Pre-book: it's ₹199 for each pad, up to 10 in one order, while pre-orders last.</p></details>
+      <details><summary>Can I order more than one?</summary><p><span class="if-pre">Yes. Choose how many on the first step after you press Pre-book: it's ₹199 for each pad, up to 10 in one order, while pre-orders last.</span><span class="if-live">Yes, up to 10 in one order. Choose how many on the first step after you press Buy now.</span></p></details>
     </div>
   </div>
 </section>
@@ -165,14 +168,14 @@
 <footer class="band" id="contact">
   <div class="wrap">
     <div><a class="logo" href="/" aria-label="GLYCE home">GLYCE</a><p style="margin:0">Glass mousepads, made in India.</p></div>
-    <div><h3>Edge 2.0</h3><ul><li><a href="#buy">Pre-book</a></li><li><a href="#specs">What it's made of</a></li><li><a href="/account/">Your orders</a></li></ul></div>
+    <div><h3>Edge 2.0</h3><ul><li><a href="#buy"><span class="if-pre">Pre-book</span><span class="if-live">Buy now</span></a></li><li><a href="#specs">What it's made of</a></li><li><a href="/account/">Your orders</a></li></ul></div>
     <div><h3>Help</h3><ul><li><a href="#faq">FAQ</a></li><li><a href="/replacement-policy/">Replacement policy</a></li><li>Shipping policy</li><li>Returns and refunds</li><li>Privacy policy</li><li>Terms of service</li></ul></div>
     <div><h3>Contact</h3><ul><li>Instagram</li><li>Email us</li><li>WhatsApp</li></ul></div>
   </div>
   <p class="legal">© 2026 GLYCE</p>
 </footer>
 
-<!-- Pre-book: a full-screen sheet of the same glass panes as the menu. Steps: order, delivery, payment, done, with
+<!-- Pre-book, or Buy now: a full-screen sheet of the same glass panes as the menu. Steps: order, delivery, payment, done, with
      signing in before delivery where the shop has that set up.
      checkout.js runs it; payment itself goes through store/payments (Razorpay, or a preview: see store/config.js). -->
 <div class="bag rest" id="bag" role="dialog" aria-modal="true" aria-labelledby="bTitle" aria-hidden="true">
@@ -208,7 +211,7 @@
               <div class="fold"><dt>Base</dt><dd>Full black anti-slip backing with GLYCE logo</dd></div>
               <div class="fold"><dt>In the box</dt><dd>Pad, 10 PTFE mouse skates, microfibre cloth, foam-protected packaging</dd></div>
             </dl>
-            <ul class="perks fold"><li>Dispatched by 30 December</li><li>10 PTFE mouse skates included</li><li>UPI and cards</li><li>Foam-protected packing</li></ul>
+            <ul class="perks fold"><li class="if-pre">Dispatched by 30 December</li><li>10 PTFE mouse skates included</li><li>UPI and cards</li><li>Foam-protected packing</li></ul>
           </div>
         </div>
       </section>
@@ -228,7 +231,7 @@
       </section>
 
       <form class="bstep" data-step="details" id="order" novalidate hidden>
-        <h2 class="bh fold"><span>Delivery</span><small>Dispatched by 30 December</small></h2>
+        <h2 class="bh fold"><span>Delivery</span><small><span class="if-pre">Dispatched by 30 December</span><span class="if-live">Estimated <span data-eta></span></span></small></h2>
         <p class="signed fold" id="signedAs" hidden><span>Signed in as <b></b></span><button class="rm" type="button" id="notYou">Not you?</button></p>
         <div class="fgrid">
           <label class="f fold full"><span>Full name</span><input id="fName" name="name" autocomplete="name" required><em class="ferr"></em></label>
@@ -292,7 +295,7 @@
         <button class="bback" type="button" id="bBack" inert>Back</button>
         <button class="btn" type="button" id="bNext">Checkout</button>
       </div>
-      <p class="bfine">UPI or cards · Dispatched by 30 December</p>
+      <p class="bfine">UPI or cards · <span class="if-pre">Dispatched by 30 December</span><span class="if-live">Secured by Razorpay</span></p>
     </aside>
   </div>
 </div>
