@@ -123,15 +123,16 @@ async function go(hash){
   'scrollBehavior' in document.documentElement.style?t.scrollIntoView({behavior:'instant'}):t.scrollIntoView();
   await uncover();
 }
-// The logo opens the homepage under the tiles, and the homepage clears them. uncover() here is for when this page stays after all, or
-// is opened again by the Back button (glassTrip in glass.js).
-document.querySelectorAll('a.logo').forEach(a=>a.addEventListener('click',e=>{
-  if(still||!window.glassTrip||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+// The logo opens the homepage under the tiles, and links to the orders page open that. The other page clears them; uncover() here is for
+// when this page stays after all, or is opened again by the Back button (glassTrip in glass.js).
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a.logo,a[href="/account/"]');
+  if(!a||still||!window.glassTrip||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();if(going)return;going=true;
   const pxc=$('pxc'),cols=tileCols();pxc.style.pointerEvents='auto';
-  glassTrip.leave(a.href,{cols,lite,pics:['assets/images/landing.jpg','assets/images/liquid-noir.jpg'],cover:()=>cover(pxc,cols,true),back:uncover});
-}));
-const links=[['Pre-book','#buy','₹199 now, launches 30 December','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, replacements, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
+  glassTrip.leave(a.href,{cols,lite,pics:['assets/images/liquid-noir.jpg'].concat(a.pathname==='/'?'assets/images/landing.jpg':[]).map(p=>'/'+p),cover:()=>cover(pxc,cols,true),back:uncover});
+});
+const links=[['Pre-book','#buy','₹199 now, launches 30 December','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['Your orders','/account/','Status and tracking','TRACK YOUR ORDER'],['FAQ','#faq','Care, replacements, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
 const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" alt="">').join('');
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
 const menu=$('menu'),mBtn=$('menuBtn');
@@ -179,7 +180,7 @@ document.querySelectorAll('.ml a').forEach(a=>{
   const side=e=>{const r=a.getBoundingClientRect();return e.clientY-r.top<r.height/2?-100:100};
   if(fine){a.addEventListener('mouseenter',e=>{const from=side(e);sl.style.transition='none';sl.style.transform='translateY('+from+'%)';sl.offsetHeight;sl.style.transition='transform .3s cubic-bezier(.33,1,.68,1)';sl.style.transform='translateY(0%)'});
   a.addEventListener('mouseleave',e=>{sl.style.transform='translateY('+side(e)+'%)'})}
-  a.addEventListener('click',e=>{e.preventDefault();sl.style.transform='translateY(100%)';go(a.getAttribute('href'))});
+  a.addEventListener('click',e=>{const h=a.getAttribute('href');if(h[0]!=='#')return;e.preventDefault();sl.style.transform='translateY(100%)';go(h)});   // (another page opens as any link does)
 });
 const prog=$('progress');
 onScroll.push([null,()=>{const m=S.sh-S.ih;prog.style.transform='scaleX('+(m>0?S.y/m:0)+')'}]);

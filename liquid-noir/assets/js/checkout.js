@@ -1,6 +1,7 @@
 // Buy now, or Pre-book: a full-screen glass sheet in four steps (order, delivery, payment, done). The site sells one product,
 // so every such button opens straight onto it; the shopper picks how many and checks out. While the product is a pre-order
 // (prebook in store/catalog.js), the deposit is paid here and the summary says when the rest is due.
+// Where the shop has Google sign-in set up, the shopper signs in between the order and the delivery details.
 // UI only. The order lives in store/cart.js, prices in store/catalog.js, the rules for the delivery details in
 // store/customer.js, and paying is handed to store/payments (Razorpay, or a preview that charges nothing: see config.js).
 import { cart } from './store/cart.js';
@@ -14,7 +15,7 @@ import { STORE } from './store/config.js';
 const $ = id => document.getElementById(id);
 const bag = $('bag'), bmain = $('bmain'), form = $('order'), next = $('bNext'), back = $('bBack'), err = $('oErr');
 const STEPS = ['order', 'details', 'pay', 'done'];
-let step = 'order', busy = false, isOpen = false, lastFocus = null, swap = 0;
+let step = 'order', to = step, busy = false, isOpen = false, lastFocus = null, swap = 0;   // to: the step on its way in, until it is there
 
 // ---------- Money ----------
 const fee = () => (cart.count() ? STORE.deliveryFee || 0 : 0);
@@ -97,18 +98,19 @@ function renderSummary() {
 function renderCta() {
   if (busy) return;
   next.disabled = step !== 'done' && (!cart.count() || !!full);
+  next.classList.toggle('off', step === 'signin' && mustSignIn());   // the way on is the Google button
   // The amount drops out of "Place order" on the narrowest phones (the total sits just above the button)
-  next.innerHTML = step === 'order' || step === 'details' ? 'Continue'
+  next.innerHTML = step === 'order' || step === 'signin' || step === 'details' ? 'Continue'
     : METHODS[method()] && !METHODS[method()].online ? 'Place order<span class="ctap">&nbsp;· ' + formatMoney(dueNow()) + '</span>'
     : 'Pay ' + formatMoney(dueNow());
   bag.querySelectorAll('.ptile').forEach(t => t.classList.toggle('sel', t.querySelector('input').checked));
 }
 
-// Beside the steps: Back slides in next to Continue on the delivery and payment steps, and the summary opens to show what is being
+// Beside the steps: Back slides in next to Continue on the steps after the first, and the summary opens to show what is being
 // bought on every step but the first (.shut).
 function renderSide() {
   // inert keeps Back out of reach while it is folded away (the attribute, so the styles see it in browsers without inert too)
-  const away = step !== 'details' && step !== 'pay';
+  const away = step === 'order' || step === 'done';
   back.toggleAttribute('inert', away);
   back.tabIndex = away ? -1 : 0;
   bag.classList.toggle('shut', step === 'order');
@@ -126,6 +128,7 @@ function renderShipTo() {
 // Each step's rows fold in one after another; between steps the old rows fold away first.
 async function show(s) {
   const my = ++swap, from = bag.querySelector('.bstep.on');
+  to = s;
   if (from && isOpen && from.dataset.step !== s) {
     from.classList.remove('on');
     bag.classList.add('swap');
@@ -136,9 +139,9 @@ async function show(s) {
   bag.dataset.step = s;
   bag.querySelectorAll('.bstep').forEach(el => { el.hidden = el.dataset.step !== s; el.classList.remove('on'); });
   const el = bag.querySelector(`.bstep[data-step="${s}"]`);
-  [...el.querySelectorAll('.fold')].forEach((f, i) => { if (!f.classList.contains('bline')) f.style.setProperty('--i', i); });
+  [...el.querySelectorAll('.fold')].filter(f => !f.hidden).forEach((f, i) => { if (!f.classList.contains('bline')) f.style.setProperty('--i', i); });
   if (s === 'pay') renderShipTo();
-  const at = STEPS.indexOf(s);
+  const at = STEPS.indexOf(s === 'signin' ? 'details' : s);   // signing in is the way into the delivery details, not a step of its own
   $('steps').querySelectorAll('li').forEach(li => {
     const i = STEPS.indexOf(li.dataset.s);
     li.classList.toggle('on', i === at); li.classList.toggle('past', i < at);
@@ -150,12 +153,18 @@ async function show(s) {
   el.classList.add('on');
   bag.classList.remove('swap');
   renderCta();
+  // Continue isn't there while signing in, so the keyboard's place moves to the title of the step that comes in
+  if (isOpen && (s === 'signin' || (from && from.dataset.step === 'signin'))) lead();
   // These change size as they move, so they start once the new step, the heavier work, has been drawn
   if (!isOpen) renderSide();
   else requestAnimationFrame(() => requestAnimationFrame(() => { if (my === swap) renderSide(); }));
 }
 
 function showError(msg) { err.textContent = msg; err.hidden = !msg; }
+function lead() {
+  const title = bag.querySelector('.bstep.on .bh');
+  if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+}
 
 // ---------- Open and close ----------
 // Same stairs as the menu; the content waits for the panes (--d0) on the way in.
@@ -167,6 +176,7 @@ addEventListener('resize', () => { if (isOpen) sizeSheet(); });
 function open(at = 'order') {
   init();
   if (isOpen) { show(at); return; }
+  if (at !== 'order') show(at);              // straight there: the sheet is still closed, so no step has to fold away first
   isOpen = true;
   bag.classList.remove('rest');
   lastFocus = document.activeElement;
@@ -177,7 +187,8 @@ function open(at = 'order') {
   bag.setAttribute('aria-hidden', 'false');
   if (window.glyceOverlay) window.glyceOverlay.open([bag], close);
   setTimeout(() => bag.style.setProperty('--d0', '0s'), 1100);
-  setTimeout(() => { if (isOpen) $('bclose').focus({ preventScroll: true }); }, 450);
+  setTimeout(() => { if (!isOpen) return; if (at === 'order') $('bclose').focus({ preventScroll: true }); else lead(); }, 450);
+  if (!me.user && Date.now() - asked > 15e3) ask();     // they may have signed in on the orders page since
 }
 
 function close() {
@@ -235,6 +246,129 @@ function detailsOk() {
   return true;
 }
 
+// ---------- Signing in ----------
+// With Google, if the shop has that set up: api/me says so, and who is signed in. It is asked in the background and nothing waits
+// for the answer. Until it is there, and if there is none, the checkout works without signing in; should the server then
+// want it after all, placing the order leads here.
+let me = { login: false, user: null, details: null }, asked = 0, asking = null, era = 0;
+const mustSignIn = () => me.login && !me.user;
+const WHY = {
+  cancelled: 'Sign-in was cancelled. Try again whenever you’re ready.',
+  failed: 'That sign-in didn’t go through. Please try again.',
+  off: 'Google sign-in isn’t available just now. You can continue without it, or try again in a moment.',
+  needed: 'You’re not signed in, so the order hasn’t been placed. Everything you typed is kept.',
+  offline: 'You’re offline. Connect to the internet, then try again.',
+};
+let why = '';
+function sayWhy(reason) { why = reason; $('signWhy').textContent = WHY[why] || ''; $('signWhy').hidden = !why; }
+
+// The step after this one, or signing in first
+const onTo = s => { if (mustSignIn()) { sayWhy(''); show('signin'); } else show(s); };
+
+function ask() {
+  if (asking) return asking;
+  asked = Date.now();
+  const was = era;
+  // (just after an update, on a slow connection, the service worker may still hand out an api.js from before it could ask this)
+  return (asking = (api.me ? api.me() : Promise.resolve(null)).then(now => {
+    asking = null;
+    if (was !== era) return;                 // signed out while it was on its way
+    if (!now) { renderWho(); return; }
+    if (me.user && (!now.user || now.user.email !== me.user.email)) forget();
+    me = now;
+    fillIn();
+    renderWho();
+    if (!isOpen || busy) return;
+    if (to === 'signin') {
+      if (me.user) show('details');
+      else { if (why === 'off' && me.login) sayWhy('failed'); renderCta(); }
+    } else if (to === 'details' && unsure && mustSignIn() && !form.contains(document.activeElement)) { sayWhy(tried ? 'failed' : ''); show('signin'); }
+    unsure = false;
+  }));
+}
+
+function renderWho() {
+  $('signedAs').hidden = $('doneTrack').hidden = !me.user;
+  $('signedAs').classList.remove('wait');
+  $('signedAs').querySelector('b').textContent = me.user ? me.user.email : '';
+}
+
+// What the shop knows of the person signed in: as they gave it with their last order, or else from their Google account
+const known = k => String((me.details && me.details[k]) || (me.user && me.user[k]) || '');
+function fillIn() {
+  if (!me.user) return;
+  for (const k in FIELDS) {
+    const el = $(FIELDS[k]), v = known(k);
+    if (el.value || !v || el === document.activeElement) continue;
+    el.value = v;
+    if (el.value !== v) el.value = '';       // a state that isn't on the list, say
+    check(k, false);
+  }
+  remember();
+}
+// ...and takes it out of the form again for the next person. Anything they typed that is different stays.
+function forget() {
+  const c = readCustomer();
+  for (const k in FIELDS) if (c[k] && (c[k] === known(k) || (me.user && c[k] === me.user[k]))) { $(FIELDS[k]).value = ''; check(k, false); }
+  remember();
+}
+function signedOut() { era++; me = { login: true, user: null, details: null }; renderWho(); }
+
+$('notYou').addEventListener('click', async () => {
+  const b = $('notYou');
+  if (b.getAttribute('aria-disabled')) return;
+  b.setAttribute('aria-disabled', 'true');
+  try {
+    await api.signOut();
+    forget(); signedOut();
+    if (!busy) { sayWhy(''); show('signin'); }
+  } catch (x) { showError(x.message); } finally { b.removeAttribute('aria-disabled'); }
+});
+
+// Google returns to ?checkout=details, with &signin=cancelled, failed or off if it didn't work out. The address is cleaned at
+// once, so that a reload or a bookmark opens the page as usual. TRIED notes that they went to Google from here: if nobody is
+// signed in when they come back, it failed all the same (the browser didn't keep the cookie, most likely).
+const TRIED = 'glyce.signin', query = new URLSearchParams(location.search);
+const returned = query.has('signin') || query.get('checkout') === 'details';
+let tried = false, unsure = false;           // unsure: the sheet opened on the delivery details before it was known who is signed in
+if (query.has('signin')) why = ['cancelled', 'off'].includes(query.get('signin')) ? query.get('signin') : 'failed';
+if (query.has('signin') || query.has('checkout')) {
+  query.delete('signin'); query.delete('checkout');
+  const rest = query.toString();
+  history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+}
+try { tried = !!sessionStorage.getItem(TRIED); sessionStorage.removeItem(TRIED); } catch { /* storage off */ }
+
+$('gBtn').addEventListener('click', e => {
+  if (navigator.onLine === false) { e.preventDefault(); sayWhy('offline'); return; }
+  remember();
+  try { sessionStorage.setItem(TRIED, '1'); } catch { /* storage off */ }
+});
+// Signed in meanwhile, in another tab, or looking at this page again after going to Google and back
+document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen && to === 'signin') ask(); });
+addEventListener('pageshow', e => { if (e.persisted) ask(); });
+
+// Google signs nobody in inside another app's own browser (Instagram's, say): it shows an error instead. There the page has to be
+// opened in a real browser first. An app's browser on an iPhone gives itself away by leaving out Safari's name, as the installed app does.
+const UA = navigator.userAgent;
+const inApp = /Instagram|FBA[NV]|FB_IAB|FBIOS|Messenger|Snapchat|Twitter|LinkedInApp|Pinterest|MicroMessenger|musical_ly|Bytedance|TikTok|Telegram|\bLine\/|; wv\)/i.test(UA)
+  || (/iP(hone|ad|od)/.test(UA) && !/Safari\//.test(UA) && !navigator.standalone);
+$('gWrap').hidden = $('gNote').hidden = inApp;
+$('inApp').hidden = !inApp;
+$('copyLink').addEventListener('click', async () => {
+  const link = location.origin + location.pathname;
+  let ok = true;
+  try { await navigator.clipboard.writeText(link); } catch {
+    // Not every app's browser lets a page do that: select the address and copy it the old way
+    const t = document.createElement('textarea');
+    t.value = link; t.readOnly = true; t.className = 'vh';
+    $('inApp').append(t); t.select(); t.setSelectionRange(0, link.length);
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    t.remove(); $('copyLink').focus({ preventScroll: true });
+  }
+  $('copied').textContent = ok ? 'Link copied. Paste it into Chrome or Safari.' : 'The link couldn’t be copied. The address is ' + link;
+});
+
 // ---------- Paying ----------
 function setBusy(on) {
   busy = on;
@@ -278,7 +412,8 @@ async function placeOrder() {
     cart.clear();                            // only now, or the summary would show an empty order on its way out
     $('doneClose').focus({ preventScroll: true });
   } catch (x) {
-    showError(x.message || 'Something went wrong. You have not been charged.');
+    if (x.signIn) { signedOut(); sayWhy('needed'); show('signin'); }
+    else showError(x.message || 'Something went wrong. You have not been charged.');
   } finally {
     setBusy(false);
   }
@@ -286,11 +421,12 @@ async function placeOrder() {
 
 // ---------- Wiring ----------
 next.addEventListener('click', () => {
-  if (step === 'order') show('details');
-  else if (step === 'details') { if (detailsOk()) show('pay'); }
+  if (step === 'order') onTo('details');
+  else if (step === 'signin') show('details');
+  else if (step === 'details') { if (detailsOk()) onTo('pay'); }
   else if (step === 'pay') placeOrder();
 });
-form.addEventListener('submit', e => { e.preventDefault(); if (detailsOk()) show('pay'); });
+form.addEventListener('submit', e => { e.preventDefault(); if (detailsOk()) onTo('pay'); });
 back.addEventListener('click', () => show(step === 'pay' ? 'details' : 'order'));
 bag.addEventListener('change', e => { if (e.target.name === 'pay') renderCta(); });
 bag.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) show(g.dataset.goto); });
@@ -304,14 +440,17 @@ $('lines').addEventListener('click', e => {
 
 // Every Buy now button names the product. An order holds that product only: anything else left in storage by an older
 // version of the site is cleared, and a quantity already chosen is kept.
+function choose(id) {
+  if (cart.items().some(i => i.id !== id)) cart.clear();
+  if (!cart.count()) cart.add(id, 1);
+}
 document.querySelectorAll('[data-buy]').forEach(b => {
   b.setAttribute('aria-haspopup', 'dialog');
   b.setAttribute('aria-controls', 'bag');
   b.addEventListener('click', () => {
     const id = b.dataset.buy;
     if (!product(id)) return;
-    if (cart.items().some(i => i.id !== id)) cart.clear();
-    if (!cart.count()) cart.add(id, 1);
+    choose(id);
     open('order');
   });
 });
@@ -349,15 +488,35 @@ async function checkRoom() {
   if (left === null) return;
   if (!left) document.querySelectorAll('[data-buy]').forEach(b => { b.disabled = true; b.classList.add('gone'); b.textContent = closed ? 'Closed' : 'Sold out'; });
   if (busy) return;                          // a payment is under way: the server has checked for itself
+  const was = most;
   most = Math.min(STORE.maxQty, Math.max(1, left));
   if (!left) full = closed ? 'Pre-booking has closed.' : `All ${p.prebook.limit} pre-orders have been taken.`;
   else if (cart.count() > most) fewer = `Only ${left} pre-order${left > 1 ? 's are' : ' is'} left.`;
   cart.items().forEach(i => { if (i.qty > most) cart.setQty(i.id, most); });
-  if (cart.count()) renderOrder();
+  if (cart.count() && most !== was) renderOrder();   // only then: redrawing would swallow a press on + under way
   // The sheet may be open already, or a step further
   if (step !== 'done' && (full || fewer)) { showError(full || fewer); renderCta(); }
 }
 // Filled in ready for the first Buy now, but not while the tiles this page opened under are still clearing
 let filled = false;
 function init() { if (filled) return; filled = true; renderOrder(); renderSummary(); show('order'); }
-(window.glyceArrived || Promise.resolve()).then(() => { init(); checkRoom(); });
+if (returned) {
+  if (why && why !== 'off') me.login = true;   // it must be on, to have sent them to Google
+  ask();
+}
+(window.glyceArrived || Promise.resolve()).then(async () => {
+  init(); checkRoom();
+  if (!returned) { ask(); return; }
+  // Back from Google: the sheet opens where they left it, once its panes have their picture (or a moment later, whichever is first)
+  const buy = document.querySelector('[data-buy]'), print = new Image();
+  if (buy && product(buy.dataset.buy)) choose(buy.dataset.buy);
+  print.src = 'assets/images/top.jpg';
+  await Promise.race([print.decode ? print.decode().catch(() => {}) : 0, new Promise(r => setTimeout(r, 400))]);
+  if (isOpen) return;
+  let at = why ? 'signin' : 'details';
+  if (me.user) at = 'details';
+  else if (mustSignIn()) { if (at === 'details') why = tried ? 'failed' : ''; else if (why === 'off') why = 'failed'; at = 'signin'; }
+  else if (at === 'details' && asking) { unsure = true; $('signedAs').hidden = false; $('signedAs').classList.add('wait'); }   // its place, until the answer is in
+  sayWhy(why);
+  open(at);
+});

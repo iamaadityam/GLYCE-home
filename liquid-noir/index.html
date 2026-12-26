@@ -25,10 +25,10 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=29">
-<script src="assets/js/glass.js?v=29"></script>
-<script src="assets/js/main.js?v=29" defer></script>
-<script type="module" src="assets/js/checkout.js?v=29"></script>
+<link rel="stylesheet" href="assets/css/styles.css?v=30">
+<script src="assets/js/glass.js?v=30"></script>
+<script src="assets/js/main.js?v=30" defer></script>
+<script type="module" src="assets/js/checkout.js?v=30"></script>
 <link rel="modulepreload" href="assets/js/store/config.js">
 <link rel="modulepreload" href="assets/js/store/catalog.js">
 <link rel="modulepreload" href="assets/js/store/money.js">
@@ -162,14 +162,15 @@
 <footer class="band" id="contact">
   <div class="wrap">
     <div><a class="logo" href="/" aria-label="GLYCE home">GLYCE</a><p style="margin:0">Glass mousepads, made in India.</p></div>
-    <div><h3>Edge 2.0</h3><ul><li><a href="#buy">Pre-book</a></li><li><a href="#specs">What it's made of</a></li></ul></div>
+    <div><h3>Edge 2.0</h3><ul><li><a href="#buy">Pre-book</a></li><li><a href="#specs">What it's made of</a></li><li><a href="/account/">Your orders</a></li></ul></div>
     <div><h3>Help</h3><ul><li><a href="#faq">FAQ</a></li><li><a href="/replacement-policy/">Replacement policy</a></li><li>Shipping policy</li><li>Returns and refunds</li><li>Privacy policy</li><li>Terms of service</li></ul></div>
     <div><h3>Contact</h3><ul><li>Instagram</li><li>Email us</li><li>WhatsApp</li></ul></div>
   </div>
   <p class="legal">© 2026 GLYCE</p>
 </footer>
 
-<!-- Pre-book: a full-screen sheet of the same glass panes as the menu. Steps: order, delivery, payment, done.
+<!-- Pre-book: a full-screen sheet of the same glass panes as the menu. Steps: order, delivery, payment, done, with
+     signing in before delivery where the shop has that set up.
      checkout.js runs it; payment itself goes through store/payments (Razorpay, or a preview: see store/config.js). -->
 <div class="bag rest" id="bag" role="dialog" aria-modal="true" aria-labelledby="bTitle" aria-hidden="true">
   <div class="stairs"><i style="--o:4;--c:0"></i><i style="--o:3;--c:1"></i><i style="--o:2;--c:2"></i><i style="--o:1;--c:3"></i><i style="--o:0;--c:4"></i></div>
@@ -208,12 +209,27 @@
         </div>
       </section>
 
+      <!-- Signing in. The button follows Google's rules for it: the G in its own colours, on their dark grey. -->
+      <section class="bstep" data-step="signin" hidden>
+        <h2 class="bh fold" aria-describedby="signWhy signMsg"><span>Sign in</span></h2>
+        <p class="signwhy fold" id="signWhy" role="status" hidden></p>
+        <p class="donemsg fold" id="signMsg">Sign in with Google to place your order. You can then come back any time to see its status and tracking.</p>
+        <div class="fold" id="gWrap"><a class="gbtn" id="gBtn" href="/api/auth/google?next=%2Fliquid-noir%2F%3Fcheckout%3Ddetails"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></a></div>
+        <div class="inapp fold" id="inApp" hidden>
+          <p>Google sign-in doesn’t work inside this app’s browser. Open this page in Chrome or Safari.</p>
+          <button class="btn quiet" type="button" id="copyLink">Copy link</button>
+          <p class="copied" id="copied" role="status"></p>
+        </div>
+        <p class="bnote fold" id="gNote">Google shares your name and email address with us, never your password.</p>
+      </section>
+
       <form class="bstep" data-step="details" id="order" novalidate hidden>
         <h2 class="bh fold"><span>Delivery</span><small>Dispatched by 30 December</small></h2>
+        <p class="signed fold" id="signedAs" hidden><span>Signed in as <b></b></span><button class="rm" type="button" id="notYou">Not you?</button></p>
         <div class="fgrid">
           <label class="f fold full"><span>Full name</span><input id="fName" name="name" autocomplete="name" required><em class="ferr"></em></label>
           <label class="f fold"><span>Mobile</span><span class="pre"><i>+91</i><input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" required></span><em class="ferr"></em></label>
-          <label class="f fold"><span>Email <small>optional, for your receipt</small></span><input id="fEmail" name="email" type="email" autocomplete="email"><em class="ferr"></em></label>
+          <label class="f fold"><span>Email</span><input id="fEmail" name="email" type="email" autocomplete="email" required><em class="ferr"></em></label>
           <label class="f fold full"><span>Address</span><textarea id="fAddr" name="address" rows="2" autocomplete="street-address" placeholder="House, street, area" required></textarea><em class="ferr"></em></label>
           <label class="f fold"><span>City</span><input id="fCity" name="city" autocomplete="address-level2" required><em class="ferr"></em></label>
           <label class="f fold"><span>PIN code</span><input id="fPin" name="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" required><em class="ferr"></em></label>
@@ -235,7 +251,7 @@
         <p class="donemsg fold" id="doneMsg"></p>
         <dl class="receipt fold" id="receipt"></dl>
         <p class="donemsg fold"><strong>When your parcel arrives, film yourself opening it.</strong> If the mousepad was damaged on the way, send us the video and clear photos within 24 hours of delivery and we'll replace it. <a href="/replacement-policy/" target="_blank" rel="noopener">Replacement policy<span class="vh"> (opens in a new tab)</span></a></p>
-        <button class="btn fold" type="button" id="doneClose">Done</button>
+        <div class="doneb"><button class="btn fold" type="button" id="doneClose">Done</button><a class="btn quiet fold" id="doneTrack" href="/account/" hidden>Track your order</a></div>
       </section>
     </div>
 

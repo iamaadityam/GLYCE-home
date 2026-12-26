@@ -461,6 +461,34 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .ferr:empty{display:none}
 .bag [aria-invalid=true]{box-shadow:inset 0 0 0 1px #ff8a8a}
 
+/* Signing in: the panel before the delivery details, and the line on them that says who is signed in */
+.bh:focus{outline:0}   /* a step's title takes the focus when that step comes in by itself (checkout.js) */
+.signwhy{margin:0 0 20px;padding:12px 16px;max-width:560px;border-radius:2px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px var(--hair2);font-size:15px}
+/* Google's own button: its dark theme, a size up. Only the lettering is ours where a device hasn't got theirs. */
+.gbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:4px;background:#131314;box-shadow:inset 0 0 0 1px #8e918f;color:#e3e3e3;font:500 16px/24px "Google Sans",Roboto,Inter,sans-serif;text-decoration:none;white-space:nowrap}
+.gbtn svg{flex:none;margin-right:12px}
+@media (hover:hover){.gbtn:hover{background:#242425}}
+.gbtn:active{background:#2e2e2f}
+.gbtn:focus-visible,.inapp .btn:focus-visible{outline:2px solid var(--wh);outline-offset:-4px}   /* inside, as the steps' edge would cut it off */
+.inapp .btn:focus-visible{outline-width:1px}
+.inapp{max-width:560px}
+.inapp p{margin:0 0 16px;font-size:16px}
+.inapp .copied{margin:12px 0 0;font-size:14px;color:var(--g);overflow-wrap:anywhere}
+.inapp .btn::after{content:none}
+.signed{display:flex;flex-wrap:wrap;align-items:center;margin:-12px 0 12px;font-size:14px;color:var(--g)}
+.signed>span{margin-right:16px;overflow-wrap:anywhere}
+.signed b{font-weight:500;color:#d8d8d8}
+.signed.wait{visibility:hidden}
+/* Continue steps aside while the Google button is the way on */
+.bctas .btn.off{visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+/* A second, quieter button beside a white one: the same wipe, the other way round */
+.btn.quiet{background:var(--tile);color:var(--wh);box-shadow:inset 0 0 0 1px var(--hair2)}
+.btn.quiet::before{background:var(--wh)}
+@media (hover:hover){.btn.quiet:hover{color:var(--bk)}}
+@media (hover:none){.btn.quiet:active{color:var(--bk)}}
+.doneb{display:flex;flex-wrap:wrap;margin-bottom:-12px}
+.doneb .btn{margin:0 12px 12px 0}
+
 /* Payment */
 .shipto{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:16px 18px;margin-bottom:20px;border-radius:2px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px var(--hair)}
 .shipto b{grid-column:1;font:400 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}

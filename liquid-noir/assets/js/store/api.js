@@ -12,6 +12,15 @@ async function left() {
   } catch { return null; }
 }
 
+// Who is signed in: { login, user, details }, or null if the shop can't say just now. login is whether people sign in here at
+// all, user their { name, email }, and details what they gave with their last order.
+async function me() {
+  try {
+    const res = await fetch(STORE.api.base + STORE.api.me, { cache: 'no-store' }), data = res.ok && await res.json();
+    return data && typeof data.login === 'boolean' ? { login: data.login, user: data.user || null, details: data.details || null } : null;
+  } catch { return null; }
+}
+
 async function post(path, body) {
   let res, data = null;
   try {
@@ -23,6 +32,8 @@ async function post(path, body) {
     data = await res.json();
   } catch { /* offline, or an empty or non-JSON reply */ }
   if (res && res.ok && data) return data;
+  // signIn: the shop only takes orders from people who have signed in, and nobody is (any more)
+  if (data && data.signIn && res.status === 401) throw Object.assign(new Error(data.error), { signIn: true });
   if (data && data.error && res.status < 500) throw new Error(data.error);
   throw new Unreachable((data && data.error) || 'Could not reach the shop. Check your connection and try again.');
 }
@@ -35,5 +46,7 @@ export const api = {
   verifyPayment: payload => post(STORE.api.verifyPayment, payload),
   // → { orderId, status: 'placed', test }
   placeCodOrder: ({ items, customer, total }) => post(STORE.api.placeCodOrder, { items, customer, total }),
+  signOut: () => post(STORE.api.signOut, {}),
   left,
+  me,
 };

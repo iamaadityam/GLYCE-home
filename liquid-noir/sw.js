@@ -7,17 +7,19 @@
      cache, so the two always match.
    - Images, icons, fonts and the manifest: stale-while-revalidate (the cached copy at once, refreshed in the background).
    - Never cached: anything but GET, every other host (Razorpay Checkout, any API), and any path on this site outside
-     the files below and assets/ (an /api on the same domain, say).
+     the files below and assets/ (an /api on the same domain, say). Opening an address under api/ as a page, which is how
+     signing in with Google starts, gets the server's own answer, redirects and all, and is asked for once only.
    Paths are relative to this file, so it only ever looks after the liquid-noir folder, wherever the site is served from.
    Bump VERSION on every deploy, and the ?v= numbers in index.html with it: the new worker precaches fresh copies, takes
    over at once and deletes the old cache. */
-const VERSION = '29';
+const VERSION = '30';
 const CACHE = 'glyce-v' + VERSION;
 const ROOT = new URL('./', self.location).href;           // https://<site>/liquid-noir/
 const at = path => new URL(path, ROOT).href;
 const PAGE = at('./');                                    // index.html, as the host serves the folder
 const NOT_FOUND = at('404.html');
 const ASSETS = at('assets/');
+const API = at('api/');
 const STORE_PATHS = [new URL(PAGE).pathname, new URL('index.html', ROOT).pathname];
 const PAGE_TIMEOUT = 3000;
 const CODE_TIMEOUT = 3000;
@@ -152,7 +154,9 @@ self.addEventListener('fetch', event => {
   if (req.mode === 'navigate') {
     // Navigation preload starts the page request while this worker boots; fall back to a plain fetch without it
     const request = Promise.resolve(event.preloadResponse).then(res => res || fetch(req));
-    job = STORE_PATHS.includes(url.pathname) ? networkFirst(event, PAGE, PAGE_TIMEOUT, request) : otherPage(event, request);
+    // The API is left alone. (Not by returning early: the preload has been sent by now, and the server would be asked twice.)
+    job = url.href.startsWith(API) ? { response: request, done: request.then(() => {}, () => {}) }
+      : STORE_PATHS.includes(url.pathname) ? networkFirst(event, PAGE, PAGE_TIMEOUT, request) : otherPage(event, request);
   } else {
     if (!url.href.startsWith(ASSETS) && !PRECACHED.has(url.href)) return;     // /api and the like: never cached
     if (!CODE.has(req.destination)) job = staleWhileRevalidate(event);

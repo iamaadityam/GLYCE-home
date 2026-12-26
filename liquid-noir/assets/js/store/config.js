@@ -34,5 +34,7 @@ export const STORE = {
     verifyPayment: '/payments/verify', // POST: check that a payment is real
     placeCodOrder: '/orders/cod',    // POST: save a cash on delivery order
     prebook: '/prebook',             // GET: how many pre-orders are left
+    me: '/me',                       // GET: whether people sign in here, and who is signed in
+    signOut: '/auth/signout',        // POST: sign out
   },
 };

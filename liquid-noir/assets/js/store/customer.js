@@ -7,7 +7,7 @@ const between = (v, min, max) => v.trim().length >= min && v.trim().length <= ma
 export const RULES = {
   name: v => between(v, 2, 100) || 'Enter your full name.',
   phone: v => /^[6-9]\d{9}$/.test(digits(v)) || 'Enter a 10-digit mobile number.',
-  email: v => !v.trim() || (v.trim().length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) || 'Check your email address.',
+  email: v => !v.trim() ? 'Enter your email address.' : (v.trim().length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) || 'Check your email address.',
   address: v => v.trim().length > 250 ? 'Keep the address under 250 characters.' : v.trim().length >= 6 || 'Enter your house, street and area.',
   city: v => between(v, 2, 80) || 'Enter your city.',
   pin: v => /^[1-9]\d{5}$/.test(v.trim()) || 'Enter a 6-digit PIN code.',
