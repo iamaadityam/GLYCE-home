@@ -6,9 +6,10 @@ The whole GLYCE website, at https://www.glyceperipherals.in/, in one repository:
 |---|---|---|
 | Homepage, with the team section | `/` | `index.html`, `assets/` |
 | Edge 2.0 in Liquid Noir | `/liquid-noir/` | `liquid-noir/`, with [its own guide](liquid-noir/README.md) |
+| Your orders, for customers | `/account/` | `account/`, `assets/css/account.css`, `assets/js/account.js`, `assets/js/page.js` |
 | Transit damage replacement policy | `/replacement-policy/` | `replacement-policy/`, `assets/css/policy.css`, `assets/js/page.js` |
 
-A plain static site with a small server side for payments: no build step, no dependencies.
+A plain static site with a small server side for orders and payments: no build step, no dependencies. Payments go through Razorpay ([its guide](liquid-noir/docs/PAYMENTS.md)). Pre-orders are kept in a Supabase database, and customers sign in with Google ([the guide to orders](docs/ORDERS.md): setting it up, and looking after orders every day).
 
 ## Structure
 
@@ -17,7 +18,10 @@ index.html              The homepage
 team/index.html         Sends old links to /team/ on to the homepage's team section, /#team
 replacement-policy/     The transit damage replacement policy
 liquid-noir/            The Liquid Noir product site: page, checkout, offline support, payments guide
-api/                    The shop's server side: orders and payments through Razorpay (liquid-noir/docs/PAYMENTS.md)
+account/index.html      Your orders: a customer's pre-order, its status, tracking and order history
+api/                    The shop's server side: orders, payments, signing in (docs/ORDERS.md, liquid-noir/docs/PAYMENTS.md)
+db/schema.sql           The database's tables, to be run once in Supabase
+docs/ORDERS.md          The guide to the database, Google sign-in and looking after orders
 tools/dev.mjs           Runs the whole site on this computer: node tools/dev.mjs, then http://localhost:8766
 package.json            Only tells Node that the .js files are ES modules
 404.html                Not-found page for the whole site
@@ -25,14 +29,16 @@ favicon.svg
 robots.txt
 .nojekyll               Tells GitHub Pages to serve files as-is
 assets/
-  css/home.css          Styles for the homepage
+  css/home.css          Styles for the homepage; the orders page uses them too
+  css/account.css       What the orders page adds
   js/home.js            Smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, section reveals
+  js/account.js         The orders page: asks the server for the orders and shows them
   css/policy.css        What a policy page adds to home.css
-  js/page.js            Wheel scrolling, scrollbar, header and tiles for plain pages such as the policy
+  js/page.js            Wheel scrolling, scrollbar, header and tiles for the pages other than the homepage and Liquid Noir
   images/               The Liquid Noir print and mousepad, the landing film's first frame, icons, and the team photo in team/
   video/landing.mp4     The film behind the letters on the landing
   fonts/                Oxanium and Inter (SIL Open Font License), so nothing loads from Google
-vercel.json             Adds the closing slash to /team, /liquid-noir and /replacement-policy, connects the shop to api/, and says how long browsers may reuse files
+vercel.json             Adds the closing slash to addresses such as /account, connects the shop to api/, starts the daily check of orders, and says how long browsers may reuse files
 ```
 
 ## The landing
@@ -68,14 +74,13 @@ The pixel transition from Liquid Noir, with the same tiles and timings. `home.js
 
 - **Links to a section, and the logo**: the tiles cover the screen, the page jumps there, and they clear. The logo does this even
   when the page is at the top already.
-- **Links to `/liquid-noir/`**: the tiles cover the screen, then `home.js` leaves a note in the browser's session storage
-  and opens the page. `liquid-noir/index.html` reads the note, starts under the same tiles, and its `main.js` clears them.
-  Liquid Noir's logo opens the homepage the same way round (`glassTrip` in `glass.js`).
+- **Links to Liquid Noir and to the orders page**: the tiles cover this page, and the next one opens under the same tiles and clears
+  them. The logo brings visitors back to the homepage the same way. `glassTrip` in `glass.js` does this for every page.
 - **The team photo**, which comes in through the tiles when it scrolls into view.
 
-Both pages load `liquid-noir/assets/js/glass.js`, which draws the tiles on one canvas, so their look and timing are changed
-there, once. If the file changes, raise its `?v=` number in both `index.html` files and in `replacement-policy/index.html`, and
-`VERSION` in `liquid-noir/sw.js`, together. With reduced motion turned on, there are no tiles and links work as usual.
+Every page loads `liquid-noir/assets/js/glass.js`, which draws the tiles on one canvas, so their look and timing are changed there,
+once. If the file changes, raise its `?v=` number in every page's `index.html` and `VERSION` in `liquid-noir/sw.js`, together. With
+reduced motion turned on, there are no tiles and links work as usual.
 
 ## The scrollbar
 
@@ -128,7 +133,7 @@ node tools/dev.mjs
 ```
 
 Then open http://localhost:8766. It runs the shop's server side too. Don't use a plain file server such as Python's in this
-folder: it would hand `.env.local`, with your Razorpay test keys, to anyone on the same network.
+folder: it would hand `.env.local`, with your Razorpay, Supabase and Google keys, to anyone on the same network.
 
 ## Deploy
 
@@ -137,6 +142,8 @@ Vercel publishes every push to `main` (framework preset "Other", no build comman
 Raise the version numbers with every change, or returning visitors can keep the old copy for a day or more
 (`vercel.json` lets browsers reuse it without asking):
 
-- **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`. `replacement-policy/index.html` loads `home.css` too, so
-  raise it there as well, and the numbers on `policy.css` and `page.js` when those change.
-- **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and every `?v=` number in `liquid-noir/index.html`, all the same.
+- **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`. The orders and policy pages load `home.css` too, so raise
+  it in `account/index.html` and `replacement-policy/index.html` as well.
+- **Your orders and the policy**: the `?v=` numbers on their own styles and scripts, in their `index.html`. They share `page.js`.
+- **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and every `?v=` number in `liquid-noir/index.html`, all the same, and the one on
+  `glass.js` in the other pages.

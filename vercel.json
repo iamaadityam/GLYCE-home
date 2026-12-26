@@ -15,6 +15,11 @@
       "source": "/team",
       "destination": "/team/",
       "permanent": true
+    },
+    {
+      "source": "/account",
+      "destination": "/account/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -25,6 +30,12 @@
   ],
   "regions": [
     "bom1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/sync",
+      "schedule": "0 1 * * *"
+    }
   ],
   "headers": [
     {

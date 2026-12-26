@@ -1,0 +1,170 @@
+// The shop's database: a Supabase project that only this server talks to, through its REST API. db/schema.sql makes the tables.
+//
+// Razorpay knows what has been paid. The database is where the owner looks orders up and moves them along, and where customers see
+// theirs. It may be slow, down or not set up at all: orders are taken all the same, and the sync (shop.mjs) adds what was missed. The one
+// thing that can't be done without it is signing in, so while it is down only people who are signed in already can order.
+//
+// Environment variables, never in a file that is committed:
+//   SUPABASE_URL          https://xxxx.supabase.co
+//   SUPABASE_SECRET_KEY   secret: it opens every row (or SUPABASE_SERVICE_ROLE_KEY, the older kind)
+//
+// The database holds rupees, everything else counts in paise. This file is the only place that turns one into the other.
+
+function settings() {
+  const { SUPABASE_URL: at = '', SUPABASE_SECRET_KEY: now = '', SUPABASE_SERVICE_ROLE_KEY: older = '' } = process.env, key = now.trim() || older.trim();
+  const url = URL.canParse(at.trim()) ? new URL(at.trim()) : null;
+  return key && url && /^https?:$/.test(url.protocol) ? { url: url.origin, key } : null;
+}
+export const databaseOn = () => !!settings();
+
+// ---------- Supabase's REST API ----------
+// These errors end up in the host's logs, so they say what went wrong and never who it was about: the database's own message can
+// hold a name or an address, and the one for a malformed header holds the key.
+class DbError extends Error {
+  constructor(message, status, code) { super(message); this.status = status; this.code = code; }
+}
+const HINTS = { 42501: ', no rights to this table: run db/schema.sql', PGRST205: ', no such table: run db/schema.sql', PGRST204: ', a column is missing: run db/schema.sql on a new project' };
+
+async function call(path, { method = 'GET', body, prefer, wait = 4000 } = {}) {
+  const { url, key } = settings(), what = method + ' ' + path.split('?')[0]; let res, text, data;
+  try {
+    res = await fetch(url + '/rest/v1/' + path, {
+      method,
+      // A key of the new kind goes in apikey alone. An older one (eyJ...) is a token as well, and has to be in both.
+      headers: { apikey: key, ...(key.startsWith('sb_secret_') ? {} : { Authorization: 'Bearer ' + key }), ...(body ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}) },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(wait),
+    });
+    text = await res.text();
+  } catch (e) { throw new DbError(`The database did not answer (${what}): ${(e.cause && e.cause.code) || e.name}`, 0, ''); }
+  try { data = text ? JSON.parse(text) : null; } catch { /* a web page, if the project is paused */ }
+  if (!res.ok) {
+    const code = (/^\w{1,10}$/.exec((data && data.code) || '') || [''])[0];
+    throw new DbError(`The database refused (${what}): ${res.status} ${code}${HINTS[code] || (res.status === 401 ? ', wrong key?' : '')}`, res.status, code);
+  }
+  if (text && !data) throw new DbError(`The database answered nonsense (${what})`, 0, '');
+  return data;
+}
+// Values for a filter. They come from Razorpay and Google, so nothing in them may be read as part of the question.
+const is = value => 'eq.' + encodeURIComponent(value);
+const oneOf = values => 'in.(' + values.map(v => encodeURIComponent('"' + String(v).replace(/[\\"]/g, '\\$&') + '"')).join() + ')';
+
+// ---------- From one to the other ----------
+const rupees = paise => Math.trunc(paise / 100) + '.' + String(paise % 100).padStart(2, '0');   // 19905 → "199.05", with no fractions in between
+const paise = value => Math.round(Number(value) * 100) || 0;
+// Postgres takes no NUL and no half of a surrogate pair
+const words = v => String(v ?? '').toWellFormed().replace(/[\0-\x1f\x7f]+/g, ' ').trim() || null;
+const time = seconds => new Date(Number.isFinite(seconds) ? seconds * 1000 : Date.now()).toISOString();
+export const isId = v => typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v);
+
+// Razorpay's order → a row. Its notes hold everything about it (createOrder in shop.mjs); with no notes at all, Razorpay sends [].
+const notesOf = o => (o.notes && !Array.isArray(o.notes) ? o.notes : {});
+function rowOf(o, test) {
+  const n = notesOf(o), cod = n.payment === 'CASH ON DELIVERY';
+  const [, r = '0', p = ''] = /^₹([\d,]+)(?:\.(\d{1,2}))?/.exec(n.balance) || [];           // "₹2,100 to collect before dispatch"
+  const total = rupees(o.amount + r.replace(/,/g, '') * 100 + +p.padEnd(2, '0'));
+  return {
+    id: o.receipt, status: cod ? 'confirmed' : 'payment_started',
+    name: words(n.name), phone: words(n.phone), email: n.email === '-' ? null : words(n.email), address: words(n.address), city: words(n.city), state: words(n.state), pin: words(n.pin),
+    items: words(n.items), quantity: [...String(n.items ?? '').matchAll(/(?:^|; )(\d+) × /g)].reduce((sum, m) => sum + +m[1], 0) || null,
+    total, amount_paid: '0.00', balance: total, payment_method: cod ? 'cod' : null,
+    customer_id: isId(n.account) ? n.account : null, razorpay_order_id: o.id, test, created_at: time(o.created_at),
+  };
+}
+
+// ---------- Orders ----------
+// Which of these Razorpay orders are stored, by Razorpay's id
+export async function findOrders(ids) {
+  if (!ids.length) return new Map();
+  const rows = await call(`orders?select=id,status,total,payment_method,razorpay_order_id,razorpay_payment_id,order_events(status)&razorpay_order_id=${oneOf(ids)}`);
+  return new Map(rows.map(r => [r.razorpay_order_id, r]));
+}
+
+// Gives Razorpay's ids of the rows that were added. A row whose number is there already is left out, and the one there stays as it is.
+async function insert(rows) {
+  try {
+    const added = await call('orders?on_conflict=id&select=razorpay_order_id', { method: 'POST', body: rows, prefer: 'resolution=ignore-duplicates,return=representation' });
+    return added.map(r => r.razorpay_order_id);
+  } catch (e) {
+    if (e.status !== 400 && e.status !== 409) throw e;
+    // Something is wrong with a row, not with the database. It must not keep the others out.
+    if (rows.length > 1) { const added = []; for (const row of rows) added.push(...await insert([row])); return added; }
+    if (e.code === '23503' && rows[0].customer_id) return insert([{ ...rows[0], customer_id: null }]);   // the account has been deleted since
+    console.error('An order could not be stored', rows[0].id, e.message);
+    return [];
+  }
+}
+
+// Adds Razorpay orders. It is safe if another request is adding the same ones.
+export async function addOrders(orders, test) {
+  const rows = new Map(orders.map(o => [o.id, rowOf(o, test)])), added = new Set(await insert([...rows.values()]));
+  const left = orders.filter(o => !added.has(o.id));
+  if (!left.length) return;
+  // Someone else was quicker, or the number is taken: the four characters can come up twice in a day. Such an order gets a longer
+  // number rather than getting lost. Not so if the owner typed that row in, or if this is a payment link that carries an order's number.
+  const holder = new Map((await call(`orders?select=id,razorpay_order_id&id=${oneOf(left.map(o => o.receipt))}`)).map(r => [r.id, r.razorpay_order_id]));
+  const twice = left.filter(o => holder.get(o.receipt) && holder.get(o.receipt) !== o.id && notesOf(o).order === o.receipt);
+  if (twice.length) await insert(twice.map(o => ({ ...rows.get(o.id), id: o.receipt + '-' + o.id.slice(-4) })));
+}
+
+// The changes the server makes to a row by itself. The filter on the status is what keeps them right when two requests come at once,
+// or when the owner has just changed it by hand: only a row that is still where we saw it changes.
+export async function markPaid(row, { id, amount, method, created_at }) {
+  // The deposit never pays for all of a pre-order, whatever could be read of its balance
+  const balance = Math.max(0, paise(row.total) - amount), status = balance || row.id.startsWith('GLY-PRE-') ? 'pre_ordered' : 'confirmed';
+  await call(`orders?id=${is(row.id)}&status=eq.payment_started`, { method: 'PATCH', body: { status, amount_paid: rupees(amount), balance: rupees(balance), payment_method: words(method), razorpay_payment_id: id, paid_at: time(created_at) } });
+  return status;
+}
+export const MAY_BE_REFUNDED = ['pre_ordered', 'balance_due', 'confirmed'];
+export const markRefunded = row => call(`orders?id=${is(row.id)}&status=in.(${MAY_BE_REFUNDED})`, { method: 'PATCH', body: { status: 'refunded' } });
+// How it was paid, for when Razorpay was too slow to say so at the time
+export const addMethod = (row, method) => call(`orders?id=${is(row.id)}&payment_method=is.null`, { method: 'PATCH', body: { payment_method: words(method) } });
+
+// ---------- Customers ----------
+// By Google's id for the account, which never changes. The email address can. Gives { id, name }.
+export async function saveCustomer({ googleId, email, name }) {
+  const [row] = await call('customers?on_conflict=google_id&select=id,name', {
+    method: 'POST', prefer: 'resolution=merge-duplicates,return=representation',
+    body: { google_id: googleId, email, last_login_at: time(), ...(words(name) ? { name: words(name) } : {}) },
+  });
+  return row;
+}
+// Gives this person the orders made without an account for their address, which Google has checked is theirs. Capitals may differ, so it
+// has to be a pattern, and in those _ stands for any letter. That is escaped, and what comes back is compared once more all the same:
+// nobody may ever get the orders of an address that only looks like theirs.
+export async function claimOrders(customer, email) {
+  const found = await call(`orders?select=id,email&customer_id=is.null&email=ilike.${encodeURIComponent(email.replace(/[\\%_]/g, '\\$&'))}&limit=100`);
+  const theirs = found.filter(r => r.email.toLowerCase() === email.toLowerCase()).map(r => r.id);
+  if (theirs.length) await call(`orders?customer_id=is.null&id=${oneOf(theirs)}`, { method: 'PATCH', body: { customer_id: customer } });
+}
+// The first mobile number they order with, for the owner to find next to their name
+export const keepPhone = (customer, phone) => call(`customers?id=${is(customer)}&phone=is.null`, { method: 'PATCH', body: { phone } });
+
+const DETAILS = ['name', 'phone', 'email', 'address', 'city', 'state', 'pin'];
+const details = row => Object.fromEntries(DETAILS.map(k => [k, k === 'phone' ? (row.phone || '').replace(/^\+91/, '') : row[k] || '']));
+// What was filled in last time, or null
+export async function lastDetails(customer, test) {
+  const [row] = await call(`orders?select=${DETAILS}&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc&limit=1`, { wait: 2500 });
+  return row ? details(row) : null;
+}
+
+export const ordersOf = (customer, test) => call(`orders?select=id,status,${DETAILS},items,quantity,total,amount_paid,balance,payment_method,balance_link,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
+
+// The owner types these in. Only a real https address becomes a link on the page.
+const link = v => { const t = (v || '').trim(); return URL.canParse(t) && new URL(t).protocol === 'https:' ? new URL(t).href : null; };
+// A row → what the customer's page gets. Private notes and Razorpay's ids stay here.
+export function toOrder(row, launch) {
+  const preorder = row.id.startsWith('GLY-PRE-');
+  return {
+    id: row.id, status: row.status, createdAt: new Date(row.created_at).toISOString(), preorder, test: row.test,
+    items: (row.items || '').split('; ').filter(Boolean).map(t => { const m = /^(\d+) × (.+)$/.exec(t); return m ? { text: m[2], qty: +m[1] } : { text: t, qty: 1 }; }),
+    total: paise(row.total), paid: paise(row.amount_paid), balance: paise(row.balance), paymentMethod: row.payment_method || null,
+    deliverTo: details(row),
+    courier: (row.courier || '').trim() || null, trackingNumber: (row.tracking_number || '').trim() || null, trackingUrl: link(row.tracking_url), balanceLink: link(row.balance_link),
+    dispatchBy: preorder ? launch : null,
+    events: row.order_events.filter(e => e.status !== 'payment_started').map(e => ({ status: e.status, at: new Date(e.at).toISOString() })),
+  };
+}
+
+// A free Supabase project is switched off after a quiet week, so the daily sync always asks each table for something
+export const stayAwake = () => Promise.all(['customers', 'orders', 'order_events'].map(table => call(table + '?select=id&limit=1')));

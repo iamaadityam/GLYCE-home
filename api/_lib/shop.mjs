@@ -1,11 +1,14 @@
 // The shop's server side: prices an order, creates it in Razorpay and checks payments. The functions in api/ call it.
 //
-// Razorpay is also where orders are kept. Everything needed to send one out (what was bought, name, phone, address) is
-// saved in the notes of its Razorpay order before the shopper pays, so a paid order is complete there even if they close
-// the page the moment they have paid. Cash on delivery orders are saved the same way, and are never charged.
-// A pre-order is an order for the deposit. Its notes say how much is still to be paid.
+// Everything needed to send an order out (what was bought, name, phone, address) is saved in the notes of its Razorpay order
+// before the shopper pays, so a paid order is complete there even if they close the page the moment they have paid. Cash on
+// delivery orders are saved the same way, and are never charged. A pre-order is an order for the deposit. Its notes say how much
+// is still to be paid.
 //
-// Two environment variables, set in the host's settings and never in a file that is committed:
+// Each order is also stored in the database (db.mjs), where the owner looks after it and the customer can see it. If the
+// database isn't set up, or is down, orders are taken without it: Razorpay has it all, and the sync below catches up.
+//
+// Two environment variables, set in the host's settings and never in a file that is committed (db.mjs and auth.mjs have their own):
 //   RAZORPAY_KEY_ID       rzp_test_... or rzp_live_... (public: the browser gets it too)
 //   RAZORPAY_KEY_SECRET   secret
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
@@ -13,37 +16,51 @@ import { dueNow, PRODUCTS } from '../../liquid-noir/assets/js/store/catalog.js';
 import { STORE } from '../../liquid-noir/assets/js/store/config.js';
 import { cleanCustomer, problemWith } from '../../liquid-noir/assets/js/store/customer.js';
 import { formatMoney } from '../../liquid-noir/assets/js/store/money.js';
+import { loginOn, visitor } from './auth.mjs';
+import { addMethod, addOrders, claimOrders, databaseOn, findOrders, keepPhone, lastDetails, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, stayAwake, toOrder } from './db.mjs';
 
-// An error whose message may be shown to the shopper
+// An error whose message may be shown to the shopper. more goes into the reply next to it.
 export class ShopError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, more) { super(message); this.status = status; this.more = more; }
 }
 
 const reply = (status, data) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
-// Turns a function from request body to reply body into a POST handler
-export const endpoint = work => async request => {
+// Turns a function from request to reply body into a GET handler
+export const answer = work => async request => {
   try {
-    // Only this site's own pages may place orders
-    const origin = request.headers.get('origin'), host = request.headers.get('x-forwarded-host') || request.headers.get('host');
-    if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) throw new ShopError(403, 'Please order from the GLYCE website.');
-    const text = await request.text();
-    let body = null;
-    try { if (text.length < 1e4) body = JSON.parse(text); } catch { /* not JSON */ }
-    if (!body || typeof body !== 'object') throw new ShopError(400, 'The order could not be read. Please reload the page and try again.');
-    return reply(200, await work(body));
+    return reply(200, await work(request));
   } catch (e) {
-    if (e instanceof ShopError) return reply(e.status, { error: e.message });
+    if (e instanceof ShopError) return reply(e.status, { error: e.message, ...e.more });
     console.error(e);
     return reply(500, { error: 'Something went wrong on our side. Please try again.' });
   }
 };
 
+// Only this site's own pages may place orders, or sign someone out
+function checkOrigin(request) {
+  const origin = request.headers.get('origin'), host = request.headers.get('x-forwarded-host') || request.headers.get('host');
+  if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) throw new ShopError(403, 'Please order from the GLYCE website.');
+}
+
+// Turns a function from request body (and request) to reply body into a POST handler
+export const endpoint = work => answer(async request => {
+  checkOrigin(request);
+  const text = await request.text();
+  let body = null;
+  try { if (text.length < 1e4) body = JSON.parse(text); } catch { /* not JSON */ }
+  if (!body || typeof body !== 'object') throw new ShopError(400, 'The order could not be read. Please reload the page and try again.');
+  return work(body, request);
+});
+
 // ---------- Razorpay's API ----------
+const key = name => (process.env['RAZORPAY_KEY_' + name] || '').trim(), hasKeys = () => !!key('ID') && !!key('SECRET');
+// Orders made with a test key are marked in the database, and each server only deals with its own kind
+const isTest = () => key('ID').startsWith('rzp_test_');
 const keys = () => {
-  const id = (process.env.RAZORPAY_KEY_ID || '').trim(), secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
-  if (!id || !secret) throw new ShopError(503, 'Ordering is not open yet. Please try again later.');
-  return { id, secret, test: id.startsWith('rzp_test_') };
+  const id = key('ID'), secret = key('SECRET');
+  if (!hasKeys()) throw new ShopError(503, 'Ordering is not open yet. Please try again later.');
+  return { id, secret, test: isTest() };
 };
 
 async function razorpay(path, body) {
@@ -91,16 +108,18 @@ function priceItems(items) {
 // charged here is a multiple of the deposit, and the server sets every amount, so the amount gives the number of pads. What has been
 // refunded no longer counts, which frees its place, also when it was one pad of several.
 async function countBooked({ deposit, opens }) {
-  const seen = new Set(); let pads = 0;
+  const seen = new Set(), taken = []; let pads = 0;
   for (let skip = 0; skip < 3000; skip += 100) {
     const { items } = await razorpay(`/payments?from=${Date.parse(opens) / 1000}&count=100&skip=${skip}`);
     for (const x of items) {
       if (seen.has(x.id)) continue;            // a new payment while this is reading moves the rest down the list
       seen.add(x.id);
       if (x.order_id && (x.status === 'captured' || x.status === 'authorized') && x.amount % deposit === 0) pads += Math.ceil((x.amount - (x.amount_refunded || 0)) / deposit);
+      if (x.order_id && x.status === 'captured') taken.push(x);
     }
     if (items.length < 100) break;
   }
+  afterwards(notePaid(taken));
   return pads;
 }
 const isClosed = pre => Date.now() >= Date.parse(pre.closes);
@@ -139,21 +158,34 @@ function newOrderId(kind) {
   return 'GLY-' + kind + day + '-' + Array.from({ length: 4 }, () => set[randomInt(set.length)]).join('');
 }
 
-// Saves an order in Razorpay. total is what the shopper was shown: if the price has changed since, they must see the new one first.
-export async function createOrder({ items, customer, total }, { cod = false } = {}) {
+// Who is ordering: once signing in is set up, nobody can order without
+export function shopper(request) {
+  const user = visitor(request);
+  if (!user && loginOn()) throw new ShopError(401, 'Please sign in with Google first.', { signIn: true });
+  return user;
+}
+
+// Saves an order in Razorpay, then in the database. total is what the shopper was shown: if the price has changed since, they must
+// see the new one first.
+export async function createOrder({ items, customer, total }, { cod = false, user = null } = {}) {
   const { id: keyId, test } = keys(), { lines, text, amount, later } = priceItems(items), c = cleanCustomer(customer), problem = problemWith(c);
   if (cod && !STORE.payments.methods.includes('cod')) throw new ShopError(409, 'Cash on delivery is not available. Please reload the page and pay online.');
   if (problem) throw new ShopError(400, problem);
   if (total !== amount) throw new ShopError(409, 'The price has changed. Please reload the page and try again.');
   await checkRoom(lines);
   const orderId = newOrderId(cod ? 'COD-' : later ? 'PRE-' : '');
+  const notes = { order: orderId, payment: cod ? 'CASH ON DELIVERY' : later ? 'Pre-order: ' + formatMoney(amount) + ' deposit' : 'Online', ...(later ? { balance: formatMoney(later) + ' to collect before dispatch' } : {}), items: text, name: c.name, phone: '+91' + c.phone, email: c.email || '-', address: c.address, city: c.city, state: c.state, pin: c.pin, ...(user ? { account: user.id } : {}) };
+  // Razorpay allows 15 notes of up to 255 characters
+  for (const key in notes) notes[key] = notes[key].slice(0, 255);
   const saved = await razorpay('/orders', {
-    amount, currency: STORE.currency, receipt: orderId,
-    // Razorpay allows 15 notes of up to 256 characters
-    notes: { order: orderId, payment: cod ? 'CASH ON DELIVERY' : later ? 'Pre-order: ' + formatMoney(amount) + ' deposit' : 'Online', ...(later ? { balance: formatMoney(later) + ' to collect before dispatch' } : {}), items: text, name: c.name, phone: '+91' + c.phone, email: c.email || '-', address: c.address, city: c.city, state: c.state, pin: c.pin },
+    amount, currency: STORE.currency, receipt: orderId, notes,
     // Take the money as soon as the bank approves it. An approval that comes more than half an hour late is sent back.
     ...(cod ? {} : { payment: { capture: 'automatic', capture_options: { automatic_expiry_period: 30, manual_expiry_period: 60, refund_speed: 'normal' } } }),
   });
+  if (databaseOn()) {
+    const stored = Promise.all([addOrders([{ id: saved.id, receipt: orderId, amount, notes, created_at: saved.created_at }], test), user && keepPhone(user.id, notes.phone).catch(() => { /* only a convenience */ })]);
+    await within(4500, stored).catch(e => console.error(orderId, 'is not in the database yet.', e.message));
+  }
   return { orderId, razorpayOrderId: saved.id, amount, currency: STORE.currency, keyId, test };
 }
 
@@ -165,5 +197,115 @@ export async function verifyPayment({ razorpay_order_id: order, razorpay_payment
   // The payment is genuine. The rest is detail, so if Razorpay is slow to give it, the shopper still hears that they have paid.
   const [o, p] = await Promise.all(['/orders/' + order, '/payments/' + payment].map(path => razorpay(path).catch(() => null)));
   if (p && p.status === 'authorized') await razorpay(`/payments/${payment}/capture`, { amount: p.amount, currency: p.currency }).catch(() => { /* taken already, or Razorpay will do it */ });
+  if (databaseOn() && (o || p)) {
+    const paid = { ...(p || { amount: o.amount }), id: payment, status: p && p.status === 'refunded' ? 'refunded' : 'captured' };
+    await within(4500, record([{ ...(o || { id: order }), payments: { items: [paid] } }])).catch(e => console.error('A payment is not in the database yet', order, e.message));
+  }
   return { orderId: o && o.receipt, status: 'paid', paidBy: p && p.method, test };
 }
+
+// ---------- Keeping the database up to date ----------
+// Work the shopper need not wait for. Vercel stops a function once it has answered, unless it is told about such work.
+function afterwards(work) {
+  const done = work.catch(e => console.error('Left for the daily sync:', e.message)), vercel = globalThis[Symbol.for('@vercel/request-context')], context = vercel && vercel.get && vercel.get();
+  if (context && context.waitUntil) context.waitUntil(done);
+}
+// Gives up waiting after a while. The work itself goes on if it can.
+function within(ms, work) {
+  let timer;
+  return Promise.race([work, new Promise((_, no) => { timer = setTimeout(no, ms, new Error('It took too long')); })]).finally(() => clearTimeout(timer));
+}
+
+const paymentsOf = o => (o.payments && o.payments.items) || [];
+const isPaid = p => p.status === 'captured' || p.status === 'refunded';
+
+// Writes down what Razorpay says about these orders of its. However a payment is found out about (the shopper's browser, the count of
+// pre-orders, the sync, a customer looking at their orders) it ends here, maybe several times and at once. So a row is only ever moved on
+// from payment_started, or to refunded, once: what the owner has set by hand since stays. Gives back the orders that have no row.
+async function record(orders) {
+  const rows = await findOrders(orders.map(o => o.id)), missing = orders.filter(o => !rows.has(o.id) && String(o.receipt || '').startsWith('GLY-'));
+  if (missing.length) {
+    await addOrders(missing, isTest());
+    for (const [id, row] of await findOrders(missing.map(o => o.id))) rows.set(id, row);
+  }
+  for (const o of orders) {
+    const row = rows.get(o.id), paid = paymentsOf(o).filter(isPaid), kept = paid.filter(p => p.status === 'captured' && (p.amount_refunded || 0) < p.amount), p = kept[0] || paid[0];
+    if (!row || !p) continue;
+    if (row.status === 'payment_started') row.status = await markPaid(row, { ...p, amount: o.amount || p.amount });
+    else if (!row.payment_method && p.method && p.id === row.razorpay_payment_id) await addMethod(row, p.method);
+    if (!kept.length && MAY_BE_REFUNDED.includes(row.status) && !row.order_events.some(e => e.status === 'refunded')) await markRefunded(row);
+  }
+  return orders.filter(o => !rows.has(o.id));
+}
+
+// Counting the pre-orders turns up every payment, so someone who closed the page straight after paying is soon recorded
+const noted = new Set();
+async function notePaid(payments) {
+  const fresh = payments.filter(p => !noted.has(p.order_id)).slice(0, 100);
+  if (!databaseOn() || !fresh.length) return;
+  const lost = await record(fresh.map(p => ({ id: p.order_id, payments: { items: [p] } })));
+  // No row: made before there was a database, or while it was down. Or not an order of ours at all, such as a payment link.
+  for (const { id, payments: its } of lost.slice(0, 20)) {
+    const o = await razorpay('/orders/' + id).catch(() => null);
+    if (o) await record([{ ...o, payments: its }]);
+  }
+  for (const p of fresh) noted.add(p.order_id);    // each is looked at once: the daily sync has the rest
+}
+
+// Once a day (api/cron/sync.mjs): goes through all of Razorpay's orders since pre-booking opened, or of the last 45 days. It adds those that
+// are missing, and marks what has been paid or fully refunded. Running it again, or twice at once, changes nothing more.
+export async function syncOrders() {
+  await stayAwake();
+  if (!hasKeys()) return;
+  const pre = Object.values(PRODUCTS).map(p => p.prebook).find(Boolean), from = pre ? Date.parse(pre.opens) / 1000 : Math.floor(Date.now() / 1000) - 45 * 86400, seen = new Set();
+  for (let skip = 0; skip < 20000; skip += 100) {
+    const { items } = await razorpay(`/orders?from=${from}&count=100&skip=${skip}&expand[]=payments`);
+    const fresh = items.filter(o => !seen.has(o.id) && String(o.receipt || '').startsWith('GLY-'));    // a new order while this is reading moves the rest down the list
+    for (const o of fresh) seen.add(o.id);
+    if (fresh.length) await record(fresh);
+    if (items.length < 100) break;
+  }
+}
+
+// ---------- The customer's own page ----------
+// Who is signed in, and what to fill in for them
+export async function me(request) {
+  const login = loginOn(), user = visitor(request);
+  if (!user) return { login, user: null, details: null };
+  const details = await lastDetails(user.id, isTest()).catch(e => { console.error(e.message); return null; });
+  return { login, user: { name: user.name, email: user.email }, details };
+}
+
+export async function myOrders(request) {
+  if (!loginOn()) throw new ShopError(503, 'Signing in isn’t available just now. Please try again later.');
+  const { id, name, email } = shopper(request), list = () => ordersOf(id, isTest());
+  let rows;
+  try {
+    // Orders made without an account may have been added since they signed in (409: the owner has deleted this customer)
+    await claimOrders(id, email).catch(e => { if (e.status !== 409) throw e; });
+    rows = await list();
+  } catch (e) {
+    console.error(e.message);
+    throw new ShopError(502, 'We couldn’t load your orders just now. Please try again.');
+  }
+  // They may have paid and closed the page before the shop heard of it
+  const open = rows.filter(r => r.status === 'payment_started' && r.razorpay_order_id && Date.parse(r.created_at) > Date.now() - 2 * 864e5).slice(0, 5);
+  if (open.length && hasKeys()) {
+    let found = false;
+    const check = async r => {
+      const { items } = await razorpay(`/orders/${r.razorpay_order_id}/payments`);
+      if (items.some(isPaid)) { await record([{ id: r.razorpay_order_id, payments: { items } }]); found = true; }
+    };
+    await within(5000, Promise.allSettled(open.map(check))).catch(() => { /* next time, or the sync */ });
+    if (found) rows = await list().catch(() => rows);
+  }
+  const launch = Object.values(PRODUCTS).map(p => p.prebook && p.prebook.launch).find(Boolean) || '30 December';
+  return { user: { name, email }, orders: rows.filter(r => r.status !== 'payment_started').map(r => toOrder(r, launch)) };
+}
+
+// Turns a function from request to a cookie into a POST handler that sets it
+export const setsCookie = work => async request => {
+  const res = await answer(() => { checkOrigin(request); return { ok: true }; })(request);
+  if (res.ok) res.headers.append('Set-Cookie', work(request));
+  return res;
+};

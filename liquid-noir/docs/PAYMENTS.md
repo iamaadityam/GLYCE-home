@@ -1,8 +1,10 @@
 # Payments
 
-UPI and cards are taken through Razorpay. The pad is on pre-order until it launches on 30 December 2026: shoppers pay ₹199 now and the other ₹2,100 before dispatch. There is no database: **every order is kept in Razorpay**, with the delivery details on it.
+UPI and cards are taken through Razorpay. The pad is on pre-order until it launches on 30 December 2026: shoppers pay ₹199 now and the other ₹2,100 before dispatch. **Every order is kept in Razorpay**, with the delivery details on it. Once the database and Google sign-in are set up ([ORDERS.md](../../docs/ORDERS.md)), every order is in the database too, shoppers sign in before they order, and they can follow their order at `/account/`.
 
 ## Where to find orders
+
+Day to day, in the database's `orders` table: [ORDERS.md](../../docs/ORDERS.md) says how to look someone up, what each status means and what the customer sees. What follows is Razorpay's own list, which is there with or without the database.
 
 In the Razorpay dashboard, under **Transactions → Orders**. Open an order to see its notes: what was bought, the name, phone, email and full address.
 
@@ -19,7 +21,7 @@ The shopper sees the same order number on their confirmation.
 
 The settings are in `prebook` in `liquid-noir/assets/js/store/catalog.js`: the deposit, the limit, and when pre-booking opens and closes.
 
-**Collecting the rest.** Every shopper has been told that a payment link is coming to their mobile number. For each `GLY-PRE-…` order marked `paid`, make a link in the Razorpay dashboard under **Payment Links**: the amount in the `balance` note (₹2,100 for one pad), the name, phone and email from the notes, and the order number as the reference. Dispatch the pad once the link is paid.
+**Collecting the rest.** Every shopper has been told that a payment link is coming to their mobile number. For each `GLY-PRE-…` order marked `paid`, make a link in the Razorpay dashboard under **Payment Links**: the amount in the `balance` note (₹2,100 for one pad), the name, phone and email from the notes, and the order number as the reference. Paste the link into the order's `balance_link` in the database, so that the customer finds it on their page too. Dispatch the pad once the link is paid.
 
 **The limit of 50.** It counts pads, not people: someone who books two uses two. Only paid deposits count, so abandoned payments take no place, and refunding ₹199 gives one pad's place back, also when it was part of a larger order. The server counts them from Razorpay's list of payments each time an order is started, as every payment that is a multiple of ₹199, so don't use this Razorpay account to charge ₹199 for anything else. If several people are paying for the last place at the same time, all their payments go through: keep a spare pad or two, or refund the extra ones.
 
@@ -32,9 +34,11 @@ When all 50 are taken, the Pre-book buttons change to "Sold out" by themselves. 
 3. Change the wording that speaks of pre-booking, 30 December and ₹199: in `liquid-noir/index.html` (search for "Pre-book", "pre-order", "30 December" and "199"), in the ticker and menu at the top and middle of `liquid-noir/assets/js/main.js`, and on the homepage (`index.html`: the description, the moving line and the product card).
 4. Raise the version numbers (`liquid-noir/README.md`, "Installable app (PWA)"), or returning visitors keep the old page for a while.
 
-Send the balance links as usual afterwards: they don't depend on the site.
+Send the balance links as usual afterwards: they don't depend on the site. The pre-orders already taken stay as they are, in the database and on the customers' pages.
 
 ## Turning it on
+
+This is Razorpay only. The database and Google sign-in are in [ORDERS.md](../../docs/ORDERS.md).
 
 There are two keys. The **key id** is public. The **key secret** is a password for your money: it goes in the two places below and nowhere else, never into a file in this repository, a chat or an email.
 
@@ -72,6 +76,8 @@ While the server has a test key, the confirmation says "This was a test", so a t
 ```
 api/                              The server side: Vercel functions
   _lib/shop.mjs                   Prices orders, talks to Razorpay, checks payments
+  _lib/db.mjs  _lib/auth.mjs      The database and Google sign-in (docs/ORDERS.md)
+  auth/  me/  cron/               Their addresses (docs/ORDERS.md)
   orders/index.mjs                POST /api/orders           an online order
   orders/cod.mjs                  POST /api/orders/cod       a cash on delivery order
   prebook.mjs                     GET  /api/prebook          how many pre-orders are left
@@ -89,18 +95,18 @@ liquid-noir/assets/js/
 `config.js`, `catalog.js` and `customer.js` are used by the page **and** the server, so a price, a delivery charge or a rule is changed in one place.
 
 1. The page sends the product, quantity, delivery details and the total it is showing. The server works out the price itself, and refuses the order if the page's total is out of date.
-2. The server saves the order in Razorpay, delivery details included, and Razorpay's window opens on it. After a failed payment the window stays open for another try.
-3. Razorpay gives the page a signature for the payment. The server checks it with the secret before the shopper is told the order is paid.
+2. The server saves the order in Razorpay, delivery details included, and then in the database, and Razorpay's window opens on it. After a failed payment the window stays open for another try.
+3. Razorpay gives the page a signature for the payment. The server checks it with the secret before the shopper is told the order is paid, and marks it as paid in the database.
 
-If the shopper closes the page right after paying, nothing is lost: the order was saved before they paid, and Razorpay marks it `paid` itself. That is also why no webhook is needed. Payments are taken automatically once the bank approves them; an approval that arrives more than half an hour late is refunded.
+If the shopper closes the page right after paying, nothing is lost: the order was saved before they paid, and Razorpay marks it `paid` itself. The database hears of it when the places left are next counted, when the shopper opens their orders page, or from the daily check. That is also why no webhook is needed. If the database is down, orders and payments go ahead without it, and the daily check adds them. Payments are taken automatically once the bank approves them; an approval that arrives more than half an hour late is refunded.
 
 To go back to a checkout that charges nothing and sends nothing, set `payments.provider` to `'preview'` in `config.js`. To stop offering a method, take it out of `payments.methods` (and out of the page's text). The server refuses cash on delivery orders while it is out.
 
-## The four addresses
+## The addresses for ordering and paying
 
-All take and return JSON. A failure has a status of 400 or more and `{ "error": "message for the shopper" }`. The page calls them under `/liquid-noir/api/`, and `vercel.json` passes them on to `/api/`.
+The others, for signing in and for the customer's own page, are in [ORDERS.md](../../docs/ORDERS.md). All take and return JSON. A failure has a status of 400 or more and `{ "error": "message for the shopper" }`. The page calls them under `/liquid-noir/api/`, and `vercel.json` passes them on to `/api/`.
 
-- `POST /api/orders` with `{ items: [{ id, qty }], customer: { name, phone, email, address, city, state, pin }, total }`, the total in paise → `{ orderId, razorpayOrderId, amount, currency, keyId, test }`
+- `POST /api/orders` with `{ items: [{ id, qty }], customer: { name, phone, email, address, city, state, pin }, total }`, the total in paise → `{ orderId, razorpayOrderId, amount, currency, keyId, test }`. Once sign-in is set up, `401` with `signIn: true` if nobody is signed in
 - `POST /api/orders/cod` with the same → `{ orderId, status: "placed", test }`
 - `GET /api/prebook` → `{ left }`, the number of pre-orders left, or `null` when the pad is on normal sale. It can be up to about 40 seconds behind; an order is always checked against a fresh count
 - `POST /api/payments/verify` with `{ razorpay_order_id, razorpay_payment_id, razorpay_signature }` → `{ orderId, status: "paid", paidBy, test }`
