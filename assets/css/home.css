@@ -72,6 +72,7 @@ ul{list-style:none;margin:0;padding:0}
 /* The film itself, which home.js copies onto the canvas. A thin strip behind it, but not hidden, and as tall as the
    landing: Safari pauses films that are out of view. */
 .art video{position:absolute;left:50%;top:0;width:2px;height:100%;visibility:visible}
+.waiting .art video{visibility:hidden}   /* the page isn't to show yet (glassTrip.open in glass.js) */
 .view{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;pointer-events:none;background:var(--bk)}
 .hud{position:absolute;bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px));font:500 10px/1.5 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--g);will-change:opacity}
 .hud.bl{left:var(--pad)}
@@ -248,8 +249,8 @@ html:not(.js) .view,html:not(.js) .art video{display:none}   /* (browsers put co
 }
 
 /* ---------- Glass tiles ----------
-   The pixel transition from the Liquid Noir site: glass.js, there, draws it on a canvas in these boxes. home.js puts one over
-   the screen (.wall) for links, and one over the team photo as it comes into view. */
+   The pixel transition from the Liquid Noir site: glass.js, there, draws it on a canvas in these boxes. The one over
+   the whole screen (.wall) is for links; home.js puts another over the team photo as it comes into view. */
 .px{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none}
 .px.wall{position:fixed;z-index:50}
 

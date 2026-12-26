@@ -1,5 +1,10 @@
 // GLYCE homepage: smooth wheel scrolling, the GLYCE text-mask landing, glass tiles, and section reveals. No dependencies.
-(() => {
+(page => {
+  // Opened under another page's tiles, it starts once its own are on screen: starting takes a while, and the browser gives up on
+  // the last page's picture meanwhile, which left the screen black
+  const wall = document.querySelector('.wall');
+  if (wall && wall._shown) wall._shown.then(() => requestAnimationFrame(() => setTimeout(page))); else page();
+})(() => {
 'use strict';
 const $ = s => document.querySelector(s);
 const html = document.documentElement;
@@ -455,52 +460,38 @@ const cover = async (box, cols, sync) => {
 };
 
 // Links to a section, or to the top (the logo, even when the page is there already): the tiles cover the screen, the page changes
-// under them, and they clear. Liquid Noir opens under the same tiles and clears them itself, and so does this page when Liquid
-// Noir's logo opens it (glassTrip in glass.js).
-let arrive = async () => {}, arrived = () => {};   // put up the tiles this page was opened under, and clear them
-if (still || !window.glassTiles) document.body.style.visibility = '';
-if (!still) {
-  const wall = document.createElement('div'); wall.className = 'px wall'; wall.setAttribute('aria-hidden', 'true');
-  document.body.append(wall);
-  let late = 0;
+// under them, and they clear. Liquid Noir opens under the same tiles and clears them itself, and so does this page when a logo
+// elsewhere opens it (glassTrip in glass.js; index.html puts them up).
+let arrive = async () => {}, arrived = () => {};   // the tiles this page was opened under: up, and to be cleared
+if (!still && window.glassTiles) {
+  const wall = $('.wall');
   const cols = () => innerWidth < 700 || lite ? 10 : 15;
-  const clear = async () => { clearTimeout(late); await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
+  const clear = async () => { await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
   const frames = n => new Promise(r => { const f = () => { if (n-- > 0) requestAnimationFrame(f); else r(); }; f(); });
-  if (window.glyceTiles && window.glassTiles) {
-    busy = true; wall.style.pointerEvents = 'auto';
-    arrive = async () => {
-      // (the browser keeps Liquid Noir's tiles on screen until this page shows something, so wait a moment for their print)
-      if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]);
-      glassTiles.lay(wall, { cols: glyceTiles, print: print.complete ? print : null, lite }); document.body.style.visibility = '';
-    };
-    arrived = () => frames(2).then(clear);
+  if (wall._shown) {
+    clearTimeout(wall._late); busy = true;
+    arrive = () => wall._shown; arrived = () => frames(2).then(clear);
   }
   document.addEventListener('click', async e => {
     const a = e.target.closest && e.target.closest('a[href^="#"]:not(.skip),a[href="/liquid-noir/"]');
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const to = a.hash && $(a.hash);
-    if (a.hash ? !to : !window.glassTrip) return;
+    if (a.hash && !to) return;
     e.preventDefault();
     if (busy) return;
     busy = true; wall.style.pointerEvents = 'auto';
-    if (to) to.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; });   // on their way before the tiles are off them
-    if (!to) glassTrip.ahead(a.href, ['assets/images/top.jpg']);
-    const n = cols(); await cover(wall, n, true);
-    if (to) {
-      // As following the link does (address, keyboard focus), but at once. The top needs no name in the address.
-      html.style.scrollBehavior = 'auto';
-      if (to !== top || location.hash) { if (location.hash !== a.hash) location.hash = a.hash; }
-      else { to.tabIndex = -1; to.style.outline = 'none'; to.focus({ preventScroll: true }); to.addEventListener('blur', () => to.removeAttribute('tabindex'), { once: true }); }
-      to.scrollIntoView(); settle();
-      html.style.scrollBehavior = '';
-      frames(4).then(clear);           // once what is under them has been drawn, and a picture there has put its own tiles up
-    } else {
-      glassTrip.go(a.href, n);
-      late = setTimeout(clear, 10000);        // still here: the page never came, or loading was stopped
-    }
+    const n = cols();
+    if (!to) return glassTrip.leave(a.href, { cols: n, lite, pics: ['assets/images/top.jpg'], cover: () => cover(wall, n, true), back: () => frames(2).then(clear) });
+    to.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; });   // on their way before the tiles are off them
+    await cover(wall, n, true);
+    // As following the link does (address, keyboard focus), but at once. The top needs no name in the address.
+    html.style.scrollBehavior = 'auto';
+    if (to !== top || location.hash) { if (location.hash !== a.hash) location.hash = a.hash; }
+    else { to.tabIndex = -1; to.style.outline = 'none'; to.focus({ preventScroll: true }); to.addEventListener('blur', () => to.removeAttribute('tabindex'), { once: true }); }
+    to.scrollIntoView(); settle();
+    html.style.scrollBehavior = '';
+    frames(4).then(clear);             // once what is under them has been drawn, and a picture there has put its own tiles up
   });
-  // Back from Liquid Noir to this page as it was left, under its tiles
-  addEventListener('pageshow', e => { if (e.persisted && busy) { clearTimeout(late); frames(2).then(clear); } });
 }
 
 // The team photo comes in through the tiles: they fill its place as it arrives, wait until it is well in view (or a moment has
@@ -614,7 +605,7 @@ if (window.glassReady && !still) {
   const resting = () => busy || taping || !landed() || filming();
   let whole = false, on = false;
   const release = () => { if (!on) { on = true; arrived(); } };   // the tiles the page was opened under, whatever happens
-  arrive().catch(() => { document.body.style.visibility = ''; }).then(() => {
+  arrive().then(() => {
     const home = glassReady(['home'], { print: $('.art img') || print, wait: 4, busy: resting, now: quiet => { whole = quiet && dark; if (!whole) { dark = false; release(); } return whole; } })
       .catch(() => {}).then(() => { prepared = true; dark = false; release(); });
     // The picture may be slow to come: the tiles don't wait for it
@@ -627,4 +618,4 @@ setTimeout(() => {
   // By now the film is here, and the product's picture can follow, so that it is there however quickly the visitor gets to it
   const pad = $('.prod img'); if (pad && !(navigator.connection || {}).saveData) pad.loading = 'eager';
 }, 6000);
-})();
+});

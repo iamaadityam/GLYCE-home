@@ -18,18 +18,16 @@
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/images/landing.jpg" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/home.css?v=13">
+<link rel="stylesheet" href="assets/css/home.css?v=14">
 <script>document.documentElement.classList.add('js')</script>
-<script src="liquid-noir/assets/js/glass.js?v=28" defer></script>
-<script src="assets/js/home.js?v=11" defer></script>
+<script src="liquid-noir/assets/js/glass.js?v=29"></script>
+<script src="assets/js/home.js?v=12" defer></script>
 </head>
 <body>
-<script>
-// Opened from Liquid Noir, which covered itself with the glass tiles first and left a note saying so: nothing shows until home.js has
-// put the same tiles up (or 4 seconds, in case it never comes), and then it clears them
-try{const[at,cols]=JSON.parse(sessionStorage.getItem('glyce.tiles'));sessionStorage.removeItem('glyce.tiles');
-  if(Date.now()-at<2e4){window.glyceTiles=cols;document.body.style.visibility='hidden';setTimeout(()=>{document.body.style.visibility=''},4000)}}catch(e){}
-</script>
+<!-- The glass tiles that cover the screen for links. Opened from Liquid Noir, which covered itself with them first, the page starts under
+     the same ones, and home.js clears them (glassTrip in glass.js). -->
+<div class="px wall" aria-hidden="true"></div>
+<script>if(window.glassTrip)glassTrip.open(document.querySelector('.wall'),'assets/images/liquid-noir.jpg')</script>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sbar" id="sbar" aria-hidden="true"><i><b><span></span></b></i></div>
 

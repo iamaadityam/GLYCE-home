@@ -41,24 +41,20 @@ if (still || !window.glassTiles || !window.glassTrip) return;
 const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 const wall = document.createElement('div'), print = new Image();
 wall.className = 'px wall'; wall.setAttribute('aria-hidden', 'true'); document.body.append(wall);
-let busy = false, late = 0;
+let busy = false;
 // The print on the tiles. The scrollbar has it already; phones and tablets have none, so there it waits for a finger on a link.
 const draw = () => { if (!print.src) print.src = '/assets/images/liquid-noir.jpg'; };
 if (matchMedia('(pointer:fine)').matches) draw(); else document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('a')) draw(); });
-const clear = async () => { clearTimeout(late); await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
-document.addEventListener('click', async e => {
+const cover = async cols => { if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]); return glassTiles.cover(wall, { cols, print, lite, sync: true }); };
+const clear = async () => { await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
+document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a[href="/"],a[href="/liquid-noir/"]');
   if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   if (busy) return;
   busy = true; wall.style.pointerEvents = 'auto'; draw();
-  glassTrip.ahead(a.href, a.pathname === '/' ? ['assets/images/landing.jpg'] : ['assets/images/top.jpg']);
   const cols = innerWidth < 700 || lite ? 10 : 15;
-  if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]);
-  await glassTiles.cover(wall, { cols, print, lite, sync: true });
-  glassTrip.go(a.href, cols);
-  late = setTimeout(clear, 10000);        // still here: the page never came, or loading was stopped
+  glassTrip.leave(a.href, { cols, lite, pics: [a.pathname === '/' ? 'assets/images/landing.jpg' : 'assets/images/top.jpg'], cover: () => cover(cols),
+    back: () => requestAnimationFrame(() => requestAnimationFrame(clear)) });
 });
-// Back to this page as it was left, under its tiles
-addEventListener('pageshow', e => { if (e.persisted && busy) requestAnimationFrame(() => requestAnimationFrame(clear)); });
 })();

@@ -136,20 +136,59 @@ window.glassTiles = (() => {
 })();
 
 // ---------- From page to page under the tiles ----------
-// The homepage and Liquid Noir open each other under the tiles: the one being left covers itself and leaves a note saying so, and the
-// other reads it (at the top of its index.html), starts under the same tiles, and clears them.
-window.glassTrip = {
-  // The other page, what it needs to open and these pictures of its start loading as the tiles come in, so that they needn't stay long
-  async ahead(url, pics) {
+// The homepage and Liquid Noir open each other under the tiles, and so do the plain pages' links to them. The page being left covers
+// itself and leaves a note saying so; the other one starts under the same tiles, and clears them once it is ready.
+//   glassTrip.leave(url, {cols, lite, pics, cover, back})   leaves this page for that one. cover() brings the tiles in and resolves
+//       once they are; back() takes them off again: the other page never opened, or the visitor came back to this one. pics: pictures
+//       the other page starts with, from its own address
+//   glassTrip.open(box, print)   at the top of a page's <body>: if it was opened that way, puts the tiles up in the box at once. The box
+//       gets _shown, which resolves once they are up, and _late, a timer that takes them off if no script ever comes to do so (stop it)
+window.glassTrip = (() => {
+  const NOTE = 'glyce.tiles';
+  let trip = null, late = 0;
+  const stay = () => {
+    if (!trip) return;
+    const { back } = trip; trip = null; clearTimeout(late);
+    try { sessionStorage.removeItem(NOTE); } catch (e) { /* there is none, then */ }
+    back();
+  };
+  // Back again, to the page as it was left; or the other page was given up before it came, by Back or by Escape
+  addEventListener('pageshow', e => { if (e.persisted) stay(); });
+  addEventListener('popstate', stay);
+  addEventListener('keydown', e => { if (e.key === 'Escape') stay(); });
+  // An installed app opens the other page in the browser, and stays as it is: seen again, and still here a moment later
+  document.addEventListener('visibilitychange', () => { const t = trip; if (t && !document.hidden) setTimeout(() => { if (trip === t) stay(); }, 2000); });
+  // The other page, what it needs to open and the pictures of its start load as the tiles come in, so that they needn't stay long
+  const ahead = async (url, pics) => {
     const get = u => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = new URL(u, url).href; document.head.append(l); };
     pics.forEach(get);
-    try { for (const m of (await (await fetch(url)).text()).matchAll(/(?:href|src)="((?:liquid-noir\/)?assets\/(?:css|js)\/[^"]+)"/g)) get(m[1]); } catch (e) { /* they load when it opens, then */ }
-  },
-  go(url, cols) {
-    try { sessionStorage.setItem('glyce.tiles', JSON.stringify([Date.now(), cols])); } catch (e) { /* it opens without the tiles */ }
-    location.href = url;
-  }
-};
+    try { for (const m of (await (await fetch(url)).text()).matchAll(/(?:href|src)="(\/?(?:liquid-noir\/)?assets\/(?:css|js)\/[^"]+)"/g)) get(m[1]); } catch (e) { /* they load when it opens, then */ }
+  };
+  return {
+    async leave(url, { cols, lite, pics, cover, back }) {
+      const mine = trip = { back };
+      ahead(url, pics); await cover();
+      if (trip !== mine) return;             // given up, and the tiles are leaving already
+      try { sessionStorage.setItem(NOTE, JSON.stringify([Date.now(), cols, lite])); } catch (e) { /* it opens without the tiles */ }
+      late = setTimeout(stay, 10000);        // still here by then: it never came
+      location.href = url;
+    },
+    open(box, src) {
+      let note = null; try { note = JSON.parse(sessionStorage.getItem(NOTE)); sessionStorage.removeItem(NOTE); } catch (e) { /* opened another way */ }
+      if (!note || !(Date.now() - note[0] < 2e4) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // Browsers keep the last page on screen until this one has something to show, for about half a second. So nothing shows, not even
+      // the background, until the tiles' print can be drawn (a moment, as the last page has loaded it already); otherwise the screen
+      // would go dark on the way over.
+      const print = new Image(), { body, documentElement: html } = document;
+      print.src = src; box.style.pointerEvents = 'auto'; body.style.visibility = 'hidden'; html.style.background = body.style.background = 'none'; html.classList.add('waiting');
+      box._shown = Promise.race([print.decode ? print.decode().catch(() => {}) : 0, new Promise(r => setTimeout(r, 400))]).then(() => {
+        try { glassTiles.lay(box, { cols: note[1], lite: note[2], print: print.complete ? print : null }); } catch (e) { /* no canvas here: the page as it is */ }
+        body.style.visibility = html.style.background = body.style.background = ''; html.classList.remove('waiting');
+      });
+      box._late = setTimeout(() => { glassTiles.clear(box); box.style.pointerEvents = ''; }, 8000);
+    }
+  };
+})();
 
 // ---------- Getting ready ----------
 // The first time a page shows a kind of effect (a gradient, a blur, a tilted picture, a rounded cut, and most mixes of them),

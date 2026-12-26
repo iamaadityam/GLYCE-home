@@ -123,18 +123,14 @@ async function go(hash){
   'scrollBehavior' in document.documentElement.style?t.scrollIntoView({behavior:'instant'}):t.scrollIntoView();
   await uncover();
 }
-// The logo opens the homepage under the tiles, and the homepage clears them (glassTrip in glass.js). Back again by the Back button, or
-// still here after a while because it never opened: clear them here.
-let leaving=0;const stay=()=>{if(!leaving)return;clearTimeout(leaving);leaving=0;uncover()};
-document.querySelectorAll('a.logo').forEach(a=>a.addEventListener('click',async e=>{
+// The logo opens the homepage under the tiles, and the homepage clears them. uncover() here is for when this page stays after all, or
+// is opened again by the Back button (glassTrip in glass.js).
+document.querySelectorAll('a.logo').forEach(a=>a.addEventListener('click',e=>{
   if(still||!window.glassTrip||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();if(going)return;going=true;
   const pxc=$('pxc'),cols=tileCols();pxc.style.pointerEvents='auto';
-  glassTrip.ahead(a.href,['assets/images/landing.jpg','assets/images/liquid-noir.jpg']);
-  await cover(pxc,cols,true);
-  leaving=setTimeout(stay,10000);glassTrip.go(a.href,cols);
+  glassTrip.leave(a.href,{cols,lite,pics:['assets/images/landing.jpg','assets/images/liquid-noir.jpg'],cover:()=>cover(pxc,cols,true),back:uncover});
 }));
-addEventListener('pageshow',e=>{if(e.persisted)stay()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)stay()});
 const links=[['Pre-book','#buy','₹199 now, launches 30 December','EDGE 2.0  ·  LIQUID NOIR'],['Anatomy','#specs','Nano-etched glass, print and base','LAYER BY LAYER'],['FAQ','#faq','Care, replacements, ordering','QUESTIONS ANSWERED'],['Contact','#contact','Instagram, email, WhatsApp','SAY HELLO']];
 const rep=s=>Array(4).fill('<span>'+s+'</span><img src="assets/images/top.jpg" alt="">').join('');
 $('mlinks').innerHTML=links.map(([l,h,s,loop],i)=>'<div class="ml"><a href="'+h+'" style="--i:'+i+'"><span>'+l+'</span><small>'+s+'</small><div class="sl" aria-hidden="true"><div class="loop">'+rep(loop)+'</div><div class="loop">'+rep(loop)+'</div></div></a></div>').join('');
