@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your shop · GLYCE</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/images/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- For the shop's owner only, and linked from nowhere. It is built like the orders page (/account/): home.css and page.js have what the
+     pages share, account.css the order cards, rows and sign-in, and admin.css and admin.js only what this page adds. -->
+<link rel="stylesheet" href="/assets/css/home.css?v=15">
+<link rel="stylesheet" href="/assets/css/account.css?v=1">
+<link rel="stylesheet" href="/assets/css/admin.css?v=1">
+<script>document.documentElement.classList.add('js')</script>
+<script src="/liquid-noir/assets/js/glass.js?v=30"></script>
+<script src="/assets/js/page.js?v=2" defer></script>
+<script src="/assets/js/admin.js?v=1" defer></script>
+</head>
+<body>
+<!-- The glass tiles that cover the screen for links (glassTrip in glass.js) -->
+<div class="px wall" aria-hidden="true"></div>
+<script>if(window.glassTrip)glassTrip.open(document.querySelector('.wall'),'/assets/images/liquid-noir.jpg')</script>
+<a class="skip" href="#main">Skip to content</a>
+<div class="sbar" id="sbar" aria-hidden="true"><i><b><span></span></b></i></div>
+<i class="peak" id="peak" aria-hidden="true"></i>
+
+<header class="hdr">
+  <a class="logo" href="/" aria-label="GLYCE home">GLYCE</a>
+  <button class="btn" type="button" id="fresh" hidden>Refresh</button>
+</header>
+
+<!-- Everything is built by admin.js from what the server says, and the server only says it to the owner -->
+<main class="yours desk" id="main" tabindex="-1">
+  <p class="hello" id="hello">For the owner</p>
+  <h1 id="title" tabindex="-1">Your shop</h1>
+  <noscript><p class="plain">This page needs JavaScript.</p></noscript>
+  <div id="orders"></div>
+  <p class="sr" id="say" role="status"></p>
+</main>
+
+<footer class="end">
+  <p>© 2026 GLYCE</p>
+  <ul><li><a href="/">Home</a></li><li></li><li><a href="/account/">Your orders</a></li></ul>
+</footer>
+</body>
+</html>

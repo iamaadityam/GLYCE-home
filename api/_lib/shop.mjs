@@ -18,7 +18,7 @@ import { cleanCustomer, problemWith } from '../../liquid-noir/assets/js/store/cu
 import { expectedFor } from '../../liquid-noir/assets/js/store/delivery.js';
 import { formatMoney } from '../../liquid-noir/assets/js/store/money.js';
 import { loginOn, visitor } from './auth.mjs';
-import { addMethod, addOrders, claimMail, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, mailsDue, mailSent, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, saveRating, stayAwake, toOrder } from './db.mjs';
+import { addMethod, addOrders, claimMail, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, linkPaid, linksOpen, mailsDue, mailSent, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, saveRating, stayAwake, toOrder } from './db.mjs';
 import { confirmationMail, deliveredMail, mailOn, sendMail } from './mail.mjs';
 
 // An error whose message may be shown to the shopper. more goes into the reply next to it.
@@ -56,16 +56,17 @@ export const endpoint = work => answer(async request => {
 });
 
 // ---------- Razorpay's API ----------
-const key = name => (process.env['RAZORPAY_KEY_' + name] || '').trim(), hasKeys = () => !!key('ID') && !!key('SECRET');
+const key = name => (process.env['RAZORPAY_KEY_' + name] || '').trim();
+export const hasKeys = () => !!key('ID') && !!key('SECRET');
 // Orders made with a test key are marked in the database, and each server only deals with its own kind
-const isTest = () => key('ID').startsWith('rzp_test_');
+export const isTest = () => key('ID').startsWith('rzp_test_');
 const keys = () => {
   const id = key('ID'), secret = key('SECRET');
   if (!hasKeys()) throw new ShopError(503, 'Ordering is not open yet. Please try again later.');
   return { id, secret, test: isTest() };
 };
 
-async function razorpay(path, body) {
+export async function razorpay(path, body) {
   const { id, secret } = keys();
   let res;
   try {
@@ -153,10 +154,11 @@ async function countBooked({ deposit, opens }) {
   afterwards(notePaid(taken));
   return pads;
 }
-const countLeft = async pre => Math.max(0, pre.limit - await countBooked(pre));
+export const countLeft = async pre => Math.max(0, pre.limit - await countBooked(pre));
 
 async function checkRoom(lines) {
   for (const { p, qty } of lines) {
+    if (p.soldOut) throw new ShopError(409, 'It’s sold out just now. You have not been charged.');
     const pre = prebookOf(p);
     if (!pre) continue;
     const left = await countLeft(pre);
@@ -244,7 +246,7 @@ function afterwards(work) {
   if (context && context.waitUntil) context.waitUntil(done);
 }
 // Gives up waiting after a while. The work itself goes on if it can.
-function within(ms, work) {
+export function within(ms, work) {
   let timer;
   return Promise.race([work, new Promise((_, no) => { timer = setTimeout(no, ms, new Error('It took too long')); })]).finally(() => clearTimeout(timer));
 }
@@ -273,6 +275,16 @@ async function record(orders) {
   return orders.filter(o => !rows.has(o.id));
 }
 
+// Has the balance of these orders been paid, by the payment links that the owner's page made (owner.mjs)? Those are then paid in full.
+export async function checkLinks(rows) {
+  let paid = 0;
+  await Promise.allSettled(rows.slice(0, 10).map(async row => {
+    if ((await razorpay('/payment_links/' + encodeURIComponent(row.balance_link_id))).status !== 'paid') return;
+    await linkPaid(row); paid++;
+  }));
+  return paid;
+}
+
 // Sends the emails that are due (mail.mjs writes them), for these orders or for all. Whatever doesn't go out is tried again later.
 export async function sendMails(ids) {
   if (!mailOn() || !databaseOn()) return;
@@ -292,6 +304,7 @@ const tidyUp = () => { if (databaseOn() && hasKeys() && Date.now() - tidied > 3e
 async function tidy() {
   // While pre-booking, the count of what is left turns up new payments. Afterwards they are looked for here.
   if (!Object.values(PRODUCTS).some(prebookOf)) await notePaid((await razorpay(`/payments?from=${Math.floor(Date.now() / 1000) - 2 * 86400}&count=100`)).items.filter(p => p.order_id && p.status === 'captured'));
+  await checkLinks(await linksOpen(isTest()));
   await sendMails();
 }
 
@@ -309,12 +322,12 @@ async function notePaid(payments) {
   for (const p of fresh) noted.add(p.order_id);    // each is looked at once: the daily sync has the rest
 }
 
-// Once a day (api/cron/sync.mjs): goes through all of Razorpay's orders since pre-booking opened, or of the last 45 days. It adds those that
+// Once a day (api/cron/sync.mjs): goes through Razorpay's orders of the last 45 days, but none from before pre-booking opened. It adds those that
 // are missing, and marks what has been paid or fully refunded. Running it again, or twice at once, changes nothing more.
 export async function syncOrders() {
   await stayAwake();
   if (!hasKeys()) return;
-  const pre = Object.values(PRODUCTS).map(p => p.prebook).find(Boolean), from = pre ? Date.parse(pre.opens) / 1000 : Math.floor(Date.now() / 1000) - 45 * 86400, seen = new Set();
+  const pre = Object.values(PRODUCTS).map(p => p.prebook).find(Boolean), from = Math.max(pre ? Date.parse(pre.opens) / 1000 : 0, Math.floor(Date.now() / 1000) - 45 * 86400), seen = new Set();
   for (let skip = 0; skip < 20000; skip += 100) {
     const { items } = await razorpay(`/orders?from=${from}&count=100&skip=${skip}&expand[]=payments`);
     const fresh = items.filter(o => !seen.has(o.id) && String(o.receipt || '').startsWith('GLY-'));    // a new order while this is reading moves the rest down the list
@@ -322,6 +335,8 @@ export async function syncOrders() {
     if (fresh.length) await record(fresh);
     if (items.length < 100) break;
   }
+  const links = await linksOpen(isTest());
+  for (let i = 0; i < links.length; i += 10) await checkLinks(links.slice(i, i + 10));
   await sendMails();
 }
 
@@ -346,15 +361,16 @@ export async function myOrders(request) {
     console.error(e.message);
     throw new ShopError(502, 'We couldn’t load your orders just now. Please try again.');
   }
-  // They may have paid and closed the page before the shop heard of it
+  // They may have paid and closed the page before the shop heard of it, or have just paid the balance
+  const links = rows.filter(r => r.status === 'balance_due' && r.balance_link_id).slice(0, 5);
   const open = rows.filter(r => r.status === 'payment_started' && r.razorpay_order_id && Date.parse(r.created_at) > Date.now() - 2 * 864e5).slice(0, 5);
-  if (open.length && hasKeys()) {
+  if (open.length + links.length && hasKeys()) {
     let found = false;
     const check = async r => {
       const { items } = await razorpay(`/orders/${r.razorpay_order_id}/payments`);
       if (items.some(isPaid)) { await record([{ id: r.razorpay_order_id, payments: { items } }]); found = true; }
     };
-    await within(5000, Promise.allSettled(open.map(check))).catch(() => { /* next time, or the sync */ });
+    await within(5000, Promise.allSettled([...open.map(check), checkLinks(links).then(n => { if (n) found = true; })])).catch(() => { /* next time, or the sync */ });
     if (found) rows = await list().catch(() => rows);
   }
   return { user: { name, email }, orders: rows.filter(r => r.status !== 'payment_started').map(toOrder) };

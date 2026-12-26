@@ -20,6 +20,11 @@
       "source": "/account",
       "destination": "/account/",
       "permanent": true
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/",
+      "permanent": true
     }
   ],
   "rewrites": [

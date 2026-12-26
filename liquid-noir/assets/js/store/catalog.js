@@ -2,6 +2,7 @@
 // compareAt is the original price, shown struck through next to the price the customer pays.
 // prebook means the product isn't out yet: the shopper pays the deposit now, and the rest of the price later, by a payment
 // link sent before the pad is dispatched. When it closes, the product goes on normal sale by itself (docs/PAYMENTS.md, "When it launches").
+// soldOut: true takes the product off sale until it is taken out again.
 // The page shows these prices, and the server (api/_lib/shop.mjs) charges them from its own copy of this file, so there is
 // one place to change a price and nobody can change the amount from the browser.
 

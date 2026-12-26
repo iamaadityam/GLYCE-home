@@ -1,0 +1,190 @@
+/* GLYCE "Your shop" (/admin/), for the owner. Loaded after home.css and account.css, which have the buttons, order cards, rows and fields.
+   A working tool: smaller, closer and quieter than the pages for customers. admin.js builds it. */
+.desk{--in:clamp(18px,2.3vw,28px);padding-top:clamp(92px,12vh,116px)}
+.desk #orders{margin-top:22px}
+.any{overflow-wrap:anywhere;font-weight:400}
+.hdr .btn[hidden]{display:none}
+
+/* ---------- How things stand ---------- */
+.sums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(2,minmax(0,1.25fr));background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair)}
+.sums>*{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;margin:0;padding:16px 18px 15px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+.sums>*+*{border-left:1px solid var(--hair)}
+.sums b{font:300 clamp(24px,2.3vw,30px)/1.2 var(--display);letter-spacing:.02em;white-space:nowrap}
+.sums span,.sums small{font-size:13px;line-height:1.45}
+.sums span{margin-top:4px;color:#cfcfcf}
+.sums small{color:var(--g)}
+.sums button{cursor:pointer;transition:background .25s}
+.sums button:focus-visible,.tabs button:focus-visible{outline-offset:-4px}
+@media (hover:hover){.sums button:hover{background:#141414}}
+
+/* ---------- Orders, ratings, coupons; and which orders ---------- */
+.views{display:flex;margin:30px 0 0 -14px}
+.views button,.tabs button{position:relative;flex:none;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:0;background:none;color:var(--g);font:500 13px/1.2 var(--display);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:color .25s}
+.views button{font-weight:300;font-size:clamp(17px,1.7vw,21px);letter-spacing:.06em}
+.views [aria-pressed=true],.tabs [aria-pressed=true]{color:var(--wh)}
+.views button::after,.tabs button::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:1px;background:var(--wh);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s var(--ease)}
+.views [aria-pressed=true]::after,.tabs [aria-pressed=true]::after{transform:none}
+@media (hover:hover){.views button:hover,.tabs button:hover{color:var(--wh)}}
+.part{margin-top:18px}
+.part>.field{max-width:440px;height:48px;-webkit-appearance:none;appearance:none}
+.field::placeholder{color:var(--g)}
+.tabs{position:relative;display:flex;flex-wrap:wrap;margin:10px 0 0 -14px}
+.tabs small{margin-left:4px;font:400 12px/1 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--g)}
+.tabs .apart{letter-spacing:0;text-transform:none;font:400 14px/1.2 Inter,system-ui,sans-serif}
+
+/* ---------- The list ---------- */
+.desk .history{margin-top:0}
+.desk .history>ul{margin-top:0}
+.over{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:14px 0 12px;font-size:14px;color:var(--g)}
+.over p{margin:4px 16px 4px 0}
+.desk .tiny{margin:4px 0}
+.desk .history button[aria-controls]{grid-template-columns:minmax(0,1.5fr) minmax(0,1.35fr) minmax(0,1.25fr) minmax(0,.55fr) minmax(0,.95fr) minmax(0,1fr);grid-column-gap:16px;padding:14px 34px 14px 0;font-size:14px}
+.desk .history button b{font:400 15px/1.5 Inter,system-ui,sans-serif;letter-spacing:0}
+.id{font:400 13px/1.5 var(--display);letter-spacing:.06em;color:var(--g);overflow-wrap:anywhere}
+.where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk .test{margin-left:3px}
+.desk .history .state{letter-spacing:.1em}
+.is-confirmed .state{color:var(--wh)}
+.desk .history .off b,.desk .history .off .sum{color:#cfcfcf}
+.history>.btn{margin-top:22px}
+.desk .fold .order{margin-bottom:22px}
+
+/* ---------- An order, opened ---------- */
+.step{padding:24px var(--in) 26px}
+.desk .step .line{outline:0}
+.step .text{margin-top:8px}
+.desk .act{margin:0 0 0 -14px;align-items:center}
+.desk .act>*{margin:16px 0 0 14px}
+.step .pay{margin-right:14px}
+.step .pay b{margin-right:12px;font:400 16px/1.5 Inter,system-ui,sans-serif;letter-spacing:0}
+.desk .facts a,.step .pay a,.asks a,.told a,.tell a{text-underline-offset:4px;transition:color .3s}
+.desk .tell{flex:1 1 200px;font-size:14px;line-height:1.5;color:#cfcfcf}
+.desk .tell:empty{display:none}
+.step>.tell{margin-top:14px}
+.desk .tell.bad{color:#ff8a8a}
+/* The question before anything changes */
+.asks{margin-top:18px;padding:16px 18px 18px;border-radius:2px;background:#111;box-shadow:inset 0 0 0 1px var(--hair2);outline:0;animation:come .35s var(--glide)}
+.asks p{max-width:66ch;font-size:15px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px;margin-top:16px}
+.entry{display:block}
+.entry>span{display:block;margin-bottom:7px;font-size:13px;line-height:1.45;color:var(--g)}
+.desk input.field,.desk select.field{height:46px;padding-top:0;padding-bottom:0}
+.desk input[type=date]{-webkit-appearance:none;appearance:none}
+.desk .field[aria-invalid]{box-shadow:inset 0 0 0 1px #ff8a8a}
+select.field{-webkit-appearance:none;appearance:none;padding-right:40px;cursor:pointer;text-overflow:ellipsis;background:rgba(255,255,255,.03) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f4f4f2' stroke-width='1.2'/%3E%3C/svg%3E") right 14px center no-repeat}
+select.field option{background:#0a0a0a;color:var(--wh)}
+
+.desk .facts section,.edits section{padding-top:20px;padding-bottom:24px}
+.desk h5{margin:0 0 9px;font:400 11px/1.5 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.desk *+h5{margin-top:22px}
+.desk .facts address a{overflow-wrap:anywhere}
+.desk .facts address+.tiny{margin-top:12px}
+.items{margin-bottom:14px;font-size:15px;overflow-wrap:anywhere}
+.ref{margin-top:12px;font-size:13px;color:var(--g);overflow-wrap:anywhere}
+.ref span{margin-right:8px}
+.facts .log li{display:flex;flex-wrap:wrap;justify-content:space-between;margin:0;font-size:14px;line-height:1.75}
+.facts .log span,.facts .log time{display:block;font-size:14px;color:#cfcfcf}
+.facts .log li>:last-child,.facts .log li>:last-child time{color:var(--g)}
+.desk .facts .none{margin:0;font-size:14px}
+.desk .star{width:18px;height:18px;margin:0 5px 0 0}
+.desk .stars{display:flex;margin:0}
+.quote{margin-top:8px;font-size:15px;color:#cfcfcf;white-space:pre-line;overflow-wrap:anywhere}
+
+.edits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--hair)}
+.edits section{padding-left:var(--in);padding-right:var(--in)}
+.edits section:first-child:nth-last-child(3){grid-column:1/-1;border-bottom:1px solid var(--hair)}
+.edits section+section:last-child{border-left:1px solid var(--hair)}
+.edits section:only-child{grid-column:1/-1}
+.edits .fields{margin-top:0}
+.edits section>.tell{margin-top:12px}
+
+/* ---------- Ratings ---------- */
+.mean{display:flex;align-items:baseline;margin:22px 0 20px;color:var(--g);font-size:15px}
+.mean b{margin-right:14px;font:300 44px/1 var(--display);color:var(--wh)}
+.said ul,.codes{border-top:1px solid var(--hair)}
+.said li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-column-gap:22px;align-items:start;padding:16px 0;border-bottom:1px solid var(--hair)}
+.said .stars{padding-top:3px}
+.said .quote{margin:0 0 4px;color:var(--wh)}
+.by{font-size:14px;color:var(--g);overflow-wrap:anywhere}
+
+/* ---------- Coupons ---------- */
+.codes li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.3fr) auto;grid-column-gap:18px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair);font-size:15px;color:#cfcfcf}
+.codes b{font:400 15px/1.5 var(--display);letter-spacing:.08em;color:var(--wh);overflow-wrap:anywhere}
+.codes .less{color:var(--wh)}
+.codes .off b,.codes .off .less,.codes .off>span{color:var(--g)}
+.codes .quote,.codes .tell{grid-column:1/-1;margin:0 0 6px;font-size:14px}
+.codes .quote{color:var(--g)}
+.switch{display:flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;color:#cfcfcf;font:400 14px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.switch span{width:32px;text-align:left}
+.switch i{position:relative;width:42px;height:24px;margin-right:12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--hair2);transition:box-shadow .25s}
+.switch i::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:12px;background:var(--wh);opacity:0;transition:opacity .25s}
+.switch i::after{content:"";position:absolute;top:5px;left:5px;width:14px;height:14px;border-radius:50%;background:var(--g);transition:transform .3s var(--ease),background .2s}
+.switch[aria-checked=true] i::before{opacity:1}
+.switch[aria-checked=true] i::after{background:var(--bk);transform:translateX(18px)}
+.switch[aria-disabled]{opacity:.5}
+.adding{margin-top:40px}
+.adding h2{font-size:clamp(18px,1.7vw,21px)}
+.adding .btn{margin-top:18px}
+
+.stale{max-width:none;margin:0 0 20px}
+.trial{max-width:none;margin:0 0 20px}
+.desk .mine{margin-top:clamp(48px,8vh,80px)}
+
+/* ---------- While it loads ---------- */
+.desk .ghost .field{box-shadow:inset 0 0 0 1px var(--hair)}
+.desk .ghost button::after{display:none}
+
+/* ---------- Smaller screens ---------- */
+@media (max-width:900px){
+  .sums{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sums>:nth-child(5){grid-column:span 2;border-left:0}
+  .sums>.wide{grid-column:span 2}
+  .sums>.wide:nth-child(5){grid-column:1/-1}
+  .sums>:nth-child(n+5){border-top:1px solid var(--hair)}
+  .desk .history button[aria-controls]{grid-template-columns:minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,.5fr) minmax(0,.95fr) minmax(0,1fr)}
+  .where{display:none}
+}
+@media (max-width:700px){
+  .sums>*{padding:13px 10px 12px 12px}
+  .sums b{font-size:22px}
+  .sums span,.sums small{font-size:12px}
+  /* The tabs are pushed along with a finger, out to the edges of the screen */
+  .tabs{flex-wrap:nowrap;margin:8px calc(var(--pad)*-1) 0;padding:0 calc(var(--pad) - 14px);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .part>.field{max-width:none}
+  .fields,.edits{grid-template-columns:minmax(0,1fr)}
+  .edits section+section:last-child{border-left:0;border-top:1px solid var(--hair)}
+  .edits section:first-child:nth-last-child(3)+section{border-top:0}
+  .desk .facts section,.edits section{padding-top:18px;padding-bottom:20px}
+  .said li{grid-template-columns:minmax(0,1fr) auto;grid-row-gap:10px}
+  .said li>div{grid-column:1/-1;grid-row:2}
+  .codes li{grid-template-columns:minmax(0,1fr) auto;padding:12px 0}
+  .codes li>*{grid-column:1}
+  .codes .switch{grid-column:2;grid-row:1/span 2}
+}
+@media (max-width:560px){
+  /* Name and money, then number and where it is. The day is in the number. */
+  .desk .history button[aria-controls]{grid-template-columns:minmax(0,1fr) auto;grid-column-gap:12px;grid-row-gap:3px;padding:12px 28px 12px 0}
+  .desk .history button time{display:none}
+  .desk .history .sum{grid-column:2;grid-row:1}
+  .desk .history .id{grid-column:1;grid-row:2}
+  .desk .history .state{grid-column:2;grid-row:2;text-align:right}
+  .desk .act .pair{flex:1 1 100%}
+  .desk .act>.btn{flex:1 1 auto}
+}
+@media (max-width:360px){
+  .sums>*{padding-left:9px;padding-right:4px}
+  .desk .history .id{font-size:12px;letter-spacing:.02em}
+  .desk .history .state{letter-spacing:.04em}
+  .views{margin-left:-10px}
+  .views button{padding:0 10px;font-size:16px}
+  .views button::after{left:10px;right:10px}
+}
+@media (min-width:401px) and (max-width:700px){
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fields .courier,.fields .trackingNumber,.fields .trackingUrl,.adding .entry:last-child{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){
+  .asks{animation:none}
+  .sums button,.views button,.tabs button,.views button::after,.tabs button::after,.switch i,.switch i::before,.switch i::after{transition:none}
+}

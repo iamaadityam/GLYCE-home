@@ -45,7 +45,7 @@ export function visitor(request) {
 
 // ---------- Addresses ----------
 // Where this site is being visited. The host comes with the request, so only our own names count: Google sends people back to this address.
-function siteOf(request) {
+export function siteOf(request) {
   const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').toLowerCase();
   if (/^localhost(:\d{1,5})?$/.test(host)) return 'http://' + host;
   return /^((www\.)?glyceperipherals\.in|([a-z0-9-]+\.)+vercel\.app)$/.test(host) ? 'https://' + host : null;

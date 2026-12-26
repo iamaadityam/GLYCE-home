@@ -135,6 +135,51 @@ export async function findCoupon(code, test) {
 }
 const UNUSED = ['payment_started', 'cancelled', 'refunded'];     // orders that don't count as having used their coupon
 
+// ---------- Payment links ----------
+// Orders with a link for the balance that wasn't paid when we last looked
+export const linksOpen = test => call(`orders?select=id,status,total,balance_link_id&balance_link_id=not.is.null&balance=gt.0&status=in.(balance_due,dispatched,delivered)&test=is.${test}&order=updated_at.desc&limit=50`);
+export const linkPaid = row => call(`orders?id=${is(row.id)}&status=eq.${row.status}&balance=gt.0`, { method: 'PATCH', body: { amount_paid: row.total, balance: 0, ...(row.status === 'balance_due' ? { status: 'confirmed' } : {}) } });
+
+// ---------- The owner's page ----------
+const ALL = 'orders?select=*,order_events(status,at),ratings(stars,comment,status,rated_at)&order_events.order=at.asc,id.asc';
+export async function allOrders(test) {
+  const rows = [];
+  for (let from = 0; from < 2e4; from += 1000) {           // Supabase gives a thousand at a time
+    const part = await call(`${ALL}&test=is.${test}&order=created_at.desc,id.desc&limit=1000&offset=${from}`, { wait: 9000 });
+    rows.push(...part);
+    if (part.length < 1000) break;
+  }
+  return rows;
+}
+export const oneOrder = async (id, test) => (await call(`${ALL}&id=${is(id)}&test=is.${test}`))[0] || null;
+export const allCoupons = () => call('coupons?select=*&order=created_at.desc,code.asc');
+export const saveCoupon = ({ code, off, active, endsAt, maxUses, note }) => call('coupons?on_conflict=code', { method: 'POST', body: { code, amount_off: rupees(off), active, ends_at: endsAt, max_uses: maxUses, note: words(note) }, prefer: 'resolution=merge-duplicates' });
+// What the owner has changed about an order, by the names the page has for things. Anything that isn't given stays.
+export function changeOrder(row, { status, courier, trackingNumber, trackingUrl, notes, expected: when, link: made }) {
+  const set = {}, given = (key, v) => { if (v !== undefined) set[key] = words(v); };
+  given('courier', courier); given('tracking_number', trackingNumber); given('tracking_url', trackingUrl);
+  if (notes !== undefined) set.private_notes = String(notes ?? '').toWellFormed().replace(/[\0-\x08\x0b-\x1f\x7f]+/g, '').trim() || null;     // these may have several lines
+  if (when !== undefined) Object.assign(set, { expected_from: (when && when.from) || null, expected_to: (when && when.to) || null });
+  if (made) Object.assign(set, { balance_link: made.short_url, balance_link_id: made.id });
+  if (status !== undefined) set.status = status;
+  // Moved on to "paid in full" by hand: then the balance has been paid, whichever way that was
+  if (status === 'confirmed' && paise(row.balance) > 0 && row.payment_method !== 'cod') Object.assign(set, { amount_paid: row.total, balance: 0 });
+  return Object.keys(set).length ? call(`orders?id=${is(row.id)}`, { method: 'PATCH', body: set }) : null;
+}
+const iso = v => (v ? new Date(v).toISOString() : null);
+export function toAdmin(row) {
+  return {
+    id: row.id, status: row.status, createdAt: iso(row.created_at), paidAt: iso(row.paid_at), test: row.test, ...Object.fromEntries(DETAILS.map(k => [k, row[k] || ''])),
+    items: row.items || '', quantity: row.quantity || 0, total: paise(row.total), paid: paise(row.amount_paid), balance: paise(row.balance), discount: paise(row.discount), coupon: row.coupon || null, paymentMethod: row.payment_method || null,
+    courier: row.courier || '', trackingNumber: row.tracking_number || '', trackingUrl: row.tracking_url || '', balanceLink: link(row.balance_link), notes: row.private_notes || '',
+    expected: row.expected_from ? { from: row.expected_from, to: row.expected_to } : null, payment: row.razorpay_payment_id || null,
+    mailed: { confirmation: iso(row.confirmation_mailed_at), delivered: iso(row.delivered_mailed_at) }, rating: ratingOf(row),
+    events: row.order_events.map(e => ({ status: e.status, at: iso(e.at) })),
+  };
+}
+export const toRating = row => { const [r] = [row.ratings || []].flat(); return r ? { orderId: row.id, name: row.name || '', stars: r.stars, comment: r.comment, status: r.status, at: iso(r.rated_at) } : null; };
+export const toCoupon = (row, orders) => ({ code: row.code, off: paise(row.amount_off), active: row.active, endsAt: iso(row.ends_at), maxUses: row.max_uses, note: row.note || '', used: orders.filter(o => o.coupon === row.code && !UNUSED.includes(o.status)).length });
+
 // ---------- Emails ----------
 // An order can get two: when it is confirmed and when it has been delivered. Orders whose email is still to go out, or with ids, only those of
 // them. Not those of more than three days ago: when emails are set up later on, nobody should hear about something long past.
@@ -192,7 +237,7 @@ export async function lastDetails(customer, test) {
 }
 
 // What the customer may see, on the orders page and in emails
-const SHOWN = `id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,expected_from,expected_to,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at),ratings(stars,comment)`;
+const SHOWN = `id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,balance_link_id,expected_from,expected_to,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at),ratings(stars,comment)`;
 export const ordersOf = (customer, test) => call(`orders?select=${SHOWN}&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
 
 // The owner types these in. Only a real https address becomes a link on the page.

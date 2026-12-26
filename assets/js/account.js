@@ -35,7 +35,7 @@ const G = [
 ];
 
 const str = v => (v == null ? '' : String(v).trim()), num = v => (Number.isFinite(+v) ? +v : 0);
-const money = paise => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: paise % 100 ? 2 : 0 });
+const money = paise => { const n = paise % 100 ? 2 : 0; return '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: n, maximumFractionDigits: n }); };
 // Dates are the shop's: India's, wherever the page is opened
 const day = (at, year) => {
   const d = new Date(at); if (!at || isNaN(d)) return '';

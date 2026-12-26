@@ -55,6 +55,7 @@ create table if not exists public.orders (
   payment_method text,
   paid_at timestamptz,
   balance_link text,
+  balance_link_id text,
   expected_from date,
   expected_to date,
   courier text,
@@ -107,6 +108,7 @@ comment on column public.orders.balance is 'Rupees still to pay';
 comment on column public.orders.coupon is 'The coupon code used, if any';
 comment on column public.orders.discount is 'Rupees that the coupon took off';
 comment on column public.orders.balance_link is 'Payment link for the balance. Starts with https://';
+comment on column public.orders.balance_link_id is 'For the shop itself: Razorpay''s number for that link, to notice when it has been paid';
 comment on column public.orders.expected_from is 'Estimated delivery: the first day. The shop fills it in; change it when you know better';
 comment on column public.orders.expected_to is 'Estimated delivery: the last day. Empty: just the first day';
 comment on column public.orders.tracking_url is 'The courier''s tracking page. Starts with https://';
