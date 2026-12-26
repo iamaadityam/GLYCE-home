@@ -1,5 +1,5 @@
-// GLYCE's plain pages (/replacement-policy/): the homepage's smooth wheel, scrollbar and header, and the glass tiles on the logo and the
-// links to Liquid Noir. The text needs none of this: without scripts the page reads, scrolls and links as usual. No dependencies.
+// What GLYCE's other pages (/account/, /replacement-policy/) share with the homepage: the smooth wheel, the scrollbar, the header, and the
+// glass tiles on links between them. Nothing needs this: without it they read, scroll and link as usual. No dependencies.
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -39,22 +39,23 @@ else hdr.classList.add('solid');
 // They cover the screen, and the other page opens under them and clears them (glassTrip in glass.js)
 if (still || !window.glassTiles || !window.glassTrip) return;
 const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-const wall = document.createElement('div'), print = new Image();
-wall.className = 'px wall'; wall.setAttribute('aria-hidden', 'true'); document.body.append(wall);
-let busy = false;
+let wall = $('.wall'), busy = false;
+if (!wall) { wall = document.createElement('div'); wall.className = 'px wall'; wall.setAttribute('aria-hidden', 'true'); document.body.append(wall); }
+const print = new Image();
 // The print on the tiles. The scrollbar has it already; phones and tablets have none, so there it waits for a finger on a link.
 const draw = () => { if (!print.src) print.src = '/assets/images/liquid-noir.jpg'; };
 if (matchMedia('(pointer:fine)').matches) draw(); else document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('a')) draw(); });
 const cover = async cols => { if (print.decode) await Promise.race([print.decode().catch(() => {}), pause(400)]); return glassTiles.cover(wall, { cols, print, lite, sync: true }); };
 const clear = async () => { await glassTiles.clear(wall, { sync: true }); wall.style.pointerEvents = ''; busy = false; };
+const uncover = () => requestAnimationFrame(() => requestAnimationFrame(clear));
+if (wall._shown) { clearTimeout(wall._late); busy = true; wall._shown.then(uncover); }   // opened under another page's
 document.addEventListener('click', e => {
-  const a = e.target.closest && e.target.closest('a[href="/"],a[href="/liquid-noir/"]');
-  if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest('a[href="/"],a[href="/liquid-noir/"],a[href="/account/"]');
+  if (!a || a.pathname === location.pathname || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   if (busy) return;
   busy = true; wall.style.pointerEvents = 'auto'; draw();
   const cols = innerWidth < 700 || lite ? 10 : 15;
-  glassTrip.leave(a.href, { cols, lite, pics: [a.pathname === '/' ? 'assets/images/landing.jpg' : 'assets/images/top.jpg'], cover: () => cover(cols),
-    back: () => requestAnimationFrame(() => requestAnimationFrame(clear)) });
+  glassTrip.leave(a.href, { cols, lite, pics: { '/': ['assets/images/landing.jpg'], '/liquid-noir/': ['assets/images/top.jpg'] }[a.pathname] || [], cover: () => cover(cols), back: uncover });
 });
 })();

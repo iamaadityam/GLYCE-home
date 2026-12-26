@@ -59,6 +59,13 @@ ul{list-style:none;margin:0;padding:0}
 /* Over the landing's solid black there is nothing to blur; home.js says when. This filter gives the same black for a fraction of the work. */
 .hdr.bare .btn{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 @media (max-width:700px){.hdr nav a:not(.btn){display:none}}
+/* Your orders: words where there is room, and a small figure in their place where there isn't, phones included */
+.acct svg{display:none}
+@media (max-width:760px){
+  .hdr nav a.acct{position:relative;display:block;padding:12px;margin:-12px}
+  .acct svg{display:block}
+  .acct span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+}
 
 /* ---------- Landing: the text mask ----------
    .intro is the scroll track; .stage sticks for its length. home.js paints the film on the canvas with black
