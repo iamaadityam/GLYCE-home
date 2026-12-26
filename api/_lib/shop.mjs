@@ -18,7 +18,7 @@ import { cleanCustomer, problemWith } from '../../liquid-noir/assets/js/store/cu
 import { expectedFor } from '../../liquid-noir/assets/js/store/delivery.js';
 import { formatMoney } from '../../liquid-noir/assets/js/store/money.js';
 import { loginOn, visitor } from './auth.mjs';
-import { addMethod, addOrders, claimMail, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, linkPaid, linksOpen, mailsDue, mailSent, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, saveRating, stayAwake, toOrder } from './db.mjs';
+import { addMethod, addOrders, claimMail, claimOrders, databaseOn, findCoupon, findOrders, heldWith, keepPhone, lastDetails, linkPaid, linksOpen, madeToday, mailsDue, mailSent, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, saveRating, stayAwake, toOrder } from './db.mjs';
 import { confirmationMail, deliveredMail, mailOn, sendMail } from './mail.mjs';
 
 // An error whose message may be shown to the shopper. more goes into the reply next to it.
@@ -95,7 +95,7 @@ function priceItems(items, off = 0) {
   if (!Array.isArray(items) || !items.length || items.length > 10) throw new ShopError(400, 'Your order is empty.');
   const seen = new Set();
   const lines = items.map(item => {
-    const { id, qty } = item || {}, p = Object.hasOwn(PRODUCTS, id) ? PRODUCTS[id] : null;
+    const { id, qty } = item || {}, p = typeof id === 'string' && Object.hasOwn(PRODUCTS, id) ? PRODUCTS[id] : null;
     if (!p || seen.has(id)) throw new ShopError(400, 'That product is not available. Please reload the page and try again.');
     if (!Number.isInteger(qty) || qty < 1 || qty > STORE.maxQty) throw new ShopError(400, `You can order 1 to ${STORE.maxQty} at a time.`);
     seen.add(id);
@@ -125,7 +125,7 @@ async function couponOf(code) {
   if (!c || !c.active) throw no('That code isn’t valid.');
   if (c.endsAt && Date.now() >= c.endsAt) throw no('That code has ended.');
   if (c.left <= 0) throw no('That code has been used up.');
-  return { code: clean, off: c.off };
+  return { code: clean, off: c.off, limited: c.left !== Infinity };
 }
 // What a code takes off this order, for the page to show
 export async function quote({ items, code }) {
@@ -198,6 +198,7 @@ export function shopper(request) {
   return user;
 }
 
+const MOST = 30;       // orders that one customer can start in a day, paid or not
 // Saves an order in Razorpay, then in the database. total is what the shopper was shown: if the price has changed since, they must
 // see the new one first. The same goes for a coupon that is no good any more.
 export async function createOrder({ items, customer, total, method, code }, user = null) {
@@ -207,7 +208,9 @@ export async function createOrder({ items, customer, total, method, code }, user
   if (cod && !STORE.payments.methods.includes('cod')) throw new ShopError(409, 'Cash on delivery is not available. Please reload the page and pay online.');
   if (problem) throw new ShopError(400, problem);
   if (total !== amount) throw new ShopError(409, 'The price has changed. Please reload the page and try again.');
-  await checkRoom(lines);
+  // Nobody needs more than MOST in a day, and each one costs the shop calls to Razorpay and a row
+  const [made] = await Promise.all([user && databaseOn() ? madeToday(user.id, test, MOST).catch(() => 0) : 0, checkRoom(lines)]);
+  if (made >= MOST) throw new ShopError(429, 'That’s a lot of orders for one day. Please try again tomorrow.');
   const orderId = newOrderId(cod ? 'COD-' : later ? 'PRE-' : '');
   const notes = { order: orderId, payment: cod ? 'CASH ON DELIVERY' : later ? 'Pre-order: ' + formatMoney(amount) + ' deposit' : 'Online', ...(later ? { balance: formatMoney(later) + ' to collect before dispatch' } : {}), ...(coupon ? { coupon: `${coupon.code}: ${formatMoney(off)} off` } : {}), items: text, name: c.name, phone: '+91' + c.phone, email: c.email || '-', address: c.address, city: c.city, state: c.state, pin: c.pin, ...(user ? { account: user.id } : {}) };
   // Razorpay allows 15 notes of up to 255 characters
@@ -220,6 +223,9 @@ export async function createOrder({ items, customer, total, method, code }, user
   if (databaseOn()) {
     const stored = Promise.all([addOrders([{ id: saved.id, receipt: orderId, amount, notes, created_at: saved.created_at }], test), user && keepPhone(user.id, notes.phone).catch(() => { /* only a convenience */ })]);
     await within(4500, stored).then(() => cod && afterwards(sendMails([orderId])), e => console.error(orderId, 'is not in the database yet.', e.message));
+    // Only a paid order uses up a code with a limit, so that closing the payment window costs nothing. But then nobody may begin any number of
+    // orders with it and pay for them all: three at a time.
+    if (user && coupon && coupon.limited && await heldWith(coupon.code, user.id, test, 4).catch(() => 0) > 3) throw new ShopError(409, 'That code has been used up.', { coupon: true });
   }
   return { orderId, razorpayOrderId: saved.id, amount, currency: STORE.currency, keyId, test, off, expected: expectedFor(lines[0].p) };
 }
@@ -269,7 +275,10 @@ async function record(orders) {
     if (!row || !p) continue;
     if (row.status === 'payment_started') { row.status = await markPaid(row, { ...p, amount: o.amount || p.amount }); if (kept.length) sold.push(row.id); }
     else if (!row.payment_method && p.method && p.id === row.razorpay_payment_id) await addMethod(row, p.method);
-    if (!kept.length && MAY_BE_REFUNDED.includes(row.status) && !row.order_events.some(e => e.status === 'refunded')) await markRefunded(row);
+    // Given back. Not if more has been paid than this: the balance came by a payment link, and the shop still has that.
+    if (!kept.length && MAY_BE_REFUNDED.includes(row.status) && !row.order_events.some(e => e.status === 'refunded') && Math.round(row.amount_paid * 100) <= (o.amount || p.amount)) {
+      try { if (!row.balance_link_id || !await closeLink(row)) await markRefunded(row); } catch (e) { console.error(row.id, 'has been refunded. The daily check will write it down.', e.message); }
+    }
   }
   if (sold.length) afterwards(sendMails(sold));
   return orders.filter(o => !rows.has(o.id));
@@ -285,14 +294,28 @@ export async function checkLinks(rows) {
   return paid;
 }
 
+export async function checkAllLinks() {
+  const links = await linksOpen(isTest());
+  for (let i = 0; i < links.length; i += 10) await checkLinks(links.slice(i, i + 10));
+}
+// The order is off, or the balance came some other way: closes its link, so that nobody can pay by it any more. If somebody has already,
+// that is written down instead. Gives back whether they had.
+export async function closeLink(row) {
+  const at = '/payment_links/' + encodeURIComponent(row.balance_link_id), { status } = await razorpay(at);
+  if (status === 'paid') await linkPaid(row);
+  else if (status !== 'cancelled' && status !== 'expired') await razorpay(at + '/cancel', {});
+  return status === 'paid';
+}
+
 // Sends the emails that are due (mail.mjs writes them), for these orders or for all. Whatever doesn't go out is tried again later.
 export async function sendMails(ids) {
   if (!mailOn() || !databaseOn()) return;
   for (const [kind, write] of [['confirmation', confirmationMail], ['delivered', deliveredMail]]) for (const row of await mailsDue(kind, isTest(), ids)) {
-    if (!await claimMail(row.id)) continue;
+    if (!await claimMail(row.id, kind)) continue;
     try { await sendMail({ to: row.email, ...write(toOrder(row)) }); } catch (e) {
       console.error(`The ${kind} email for ${row.id} did not go out:`, e.message);
-      if (!e.unsure) continue;           // it may have gone out all the same: rather none than two
+      if (e.code >= 550 || /customer’s email address/.test(e.message)) continue;     // this address is no good, but others may be
+      if (!e.unsure) return;             // the mail server isn't having any: all of them later. unsure: it may have gone out, so rather none than two
     }
     await mailSent(row.id, kind);
   }
@@ -304,7 +327,7 @@ const tidyUp = () => { if (databaseOn() && hasKeys() && Date.now() - tidied > 3e
 async function tidy() {
   // While pre-booking, the count of what is left turns up new payments. Afterwards they are looked for here.
   if (!Object.values(PRODUCTS).some(prebookOf)) await notePaid((await razorpay(`/payments?from=${Math.floor(Date.now() / 1000) - 2 * 86400}&count=100`)).items.filter(p => p.order_id && p.status === 'captured'));
-  await checkLinks(await linksOpen(isTest()));
+  await checkAllLinks();
   await sendMails();
 }
 
@@ -335,8 +358,7 @@ export async function syncOrders() {
     if (fresh.length) await record(fresh);
     if (items.length < 100) break;
   }
-  const links = await linksOpen(isTest());
-  for (let i = 0; i < links.length; i += 10) await checkLinks(links.slice(i, i + 10));
+  await checkAllLinks();
   await sendMails();
 }
 

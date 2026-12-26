@@ -81,7 +81,7 @@ function rowOf(o, test) {
 // Which of these Razorpay orders are stored, by Razorpay's id
 export async function findOrders(ids) {
   if (!ids.length) return new Map();
-  const rows = await call(`orders?select=id,status,total,payment_method,razorpay_order_id,razorpay_payment_id,order_events(status)&razorpay_order_id=${oneOf(ids)}`);
+  const rows = await call(`orders?select=id,status,total,amount_paid,payment_method,balance_link_id,razorpay_order_id,razorpay_payment_id,order_events(status)&razorpay_order_id=${oneOf(ids)}`);
   return new Map(rows.map(r => [r.razorpay_order_id, r]));
 }
 
@@ -122,6 +122,8 @@ export async function markPaid(row, { id, amount, method, created_at }) {
 }
 export const MAY_BE_REFUNDED = ['pre_ordered', 'balance_due', 'confirmed'];
 export const markRefunded = row => call(`orders?id=${is(row.id)}&status=in.(${MAY_BE_REFUNDED})`, { method: 'PATCH', body: { status: 'refunded' } });
+// How many orders this customer has started in the last day, up to max
+export const madeToday = async (customer, test, max) => (await call(`orders?select=id&customer_id=${is(customer)}&test=is.${test}&created_at=gt.${encodeURIComponent(new Date(Date.now() - 864e5).toISOString())}&limit=${max}`, { wait: 1200 })).length;
 // How it was paid, for when Razorpay was too slow to say so at the time
 export const addMethod = (row, method) => call(`orders?id=${is(row.id)}&payment_method=is.null`, { method: 'PATCH', body: { payment_method: words(method) } });
 
@@ -134,6 +136,8 @@ export async function findCoupon(code, test) {
   return { off: paise(row.amount_off), active: row.active, endsAt: row.ends_at && Date.parse(row.ends_at), left: row.max_uses === null ? Infinity : row.max_uses - used };
 }
 const UNUSED = ['payment_started', 'cancelled', 'refunded'];     // orders that don't count as having used their coupon
+// How many orders this customer has begun with a code and not paid, up to max
+export const heldWith = async (code, customer, test, max) => (await call(`orders?select=id&coupon=${is(code)}&customer_id=${is(customer)}&test=is.${test}&status=eq.payment_started&limit=${max}`, { wait: 2500 })).length;
 
 // ---------- Payment links ----------
 // Orders with a link for the balance that wasn't paid when we last looked
@@ -160,11 +164,17 @@ export function changeOrder(row, { status, courier, trackingNumber, trackingUrl,
   given('courier', courier); given('tracking_number', trackingNumber); given('tracking_url', trackingUrl);
   if (notes !== undefined) set.private_notes = String(notes ?? '').toWellFormed().replace(/[\0-\x08\x0b-\x1f\x7f]+/g, '').trim() || null;     // these may have several lines
   if (when !== undefined) Object.assign(set, { expected_from: (when && when.from) || null, expected_to: (when && when.to) || null });
-  if (made) Object.assign(set, { balance_link: made.short_url, balance_link_id: made.id });
+  if (made !== undefined) Object.assign(set, { balance_link: made && made.short_url, balance_link_id: made && made.id });
   if (status !== undefined) set.status = status;
   // Moved on to "paid in full" by hand: then the balance has been paid, whichever way that was
   if (status === 'confirmed' && paise(row.balance) > 0 && row.payment_method !== 'cod') Object.assign(set, { amount_paid: row.total, balance: 0 });
-  return Object.keys(set).length ? call(`orders?id=${is(row.id)}`, { method: 'PATCH', body: set }) : null;
+  // And back again, when that was a mistake: the balance is what is left after the deposit
+  if (['pre_ordered', 'balance_due'].includes(status) && preBooked(row.id) && launch && row.quantity && !paise(row.balance)) {
+    const deposit = Math.min(paise(row.total), row.quantity * launch.deposit);
+    Object.assign(set, { amount_paid: rupees(deposit), balance: rupees(paise(row.total) - deposit) });
+  }
+  // The customer may be paying by the link at this very moment: an order that has moved on by itself isn't put back
+  return Object.keys(set).length ? call(`orders?id=${is(row.id)}${made ? '&status=in.(pre_ordered,balance_due)' : ''}`, { method: 'PATCH', body: set }) : null;
 }
 const iso = v => (v ? new Date(v).toISOString() : null);
 export function toAdmin(row) {
@@ -190,9 +200,9 @@ export async function mailsDue(kind, test, ids) {
 }
 // Before an email goes out, the order is marked, and only whoever marks it sends it: two requests may be at it at once. If it then doesn't go
 // out, it may be tried again after ten minutes.
-export async function claimMail(id) {
+export async function claimMail(id, kind) {
   const ago = new Date(Date.now() - 6e5).toISOString();
-  return (await call(`orders?id=${is(id)}&mail_tried_at=lt.${encodeURIComponent(ago)}&select=id`, { method: 'PATCH', body: { mail_tried_at: time() }, prefer: 'return=representation' })).length > 0;
+  return (await call(`orders?id=${is(id)}&${kind}_mailed_at=is.null&mail_tried_at=lt.${encodeURIComponent(ago)}&select=id`, { method: 'PATCH', body: { mail_tried_at: time() }, prefer: 'return=representation' })).length > 0;
 }
 export const mailSent = (id, kind) => call(`orders?id=${is(id)}`, { method: 'PATCH', body: { [kind + '_mailed_at']: time(), mail_tried_at: new Date(0).toISOString() } });
 
@@ -221,7 +231,7 @@ export async function saveCustomer({ googleId, email, name }) {
 // has to be a pattern, and in those _ stands for any letter. That is escaped, and what comes back is compared once more all the same:
 // nobody may ever get the orders of an address that only looks like theirs.
 export async function claimOrders(customer, email) {
-  const found = await call(`orders?select=id,email&customer_id=is.null&email=ilike.${encodeURIComponent(email.replace(/[\\%_]/g, '\\$&'))}&limit=100`);
+  const found = await call(`orders?select=id,email&customer_id=is.null&status=neq.payment_started&email=ilike.${encodeURIComponent(email.replace(/[\\%_]/g, '\\$&'))}&limit=100`);
   const theirs = found.filter(r => r.email.toLowerCase() === email.toLowerCase()).map(r => r.id);
   if (theirs.length) await call(`orders?customer_id=is.null&id=${oneOf(theirs)}`, { method: 'PATCH', body: { customer_id: customer } });
 }

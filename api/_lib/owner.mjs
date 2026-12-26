@@ -1,9 +1,9 @@
 // What the owner's page (/admin/) can see and do. Only for people who have signed in with Google with one of the addresses in the environment
 // variable OWNER_EMAILS (several, with commas between them). It is looked at every time, so taking an address out works at once.
 import { loginOn, siteOf, visitor } from './auth.mjs';
-import { allCoupons, allOrders, changeOrder, linkPaid, linksOpen, oneOrder, saveCoupon, toAdmin, toCoupon, toRating } from './db.mjs';
+import { allCoupons, allOrders, changeOrder, linkPaid, oneOrder, saveCoupon, toAdmin, toCoupon, toRating } from './db.mjs';
 import { mailOn } from './mail.mjs';
-import { checkLinks, countLeft, hasKeys, isTest, razorpay, sendMails, ShopError, within } from './shop.mjs';
+import { checkAllLinks, closeLink, countLeft, hasKeys, isTest, razorpay, sendMails, ShopError, within } from './shop.mjs';
 import { prebookOf, PRODUCTS } from '../../liquid-noir/assets/js/store/catalog.js';
 import { STORE } from '../../liquid-noir/assets/js/store/config.js';
 
@@ -22,7 +22,7 @@ const stored = async work => { try { return await work; } catch (e) { console.er
 export async function adminHome(request) {
   const { name, email } = owner(request), test = isTest(), pre = Object.values(PRODUCTS).map(prebookOf).find(Boolean);
   const [, left] = await Promise.all([
-    hasKeys() ? within(4000, linksOpen(test).then(checkLinks)).catch(e => console.error('The payment links could not be checked.', e.message)) : null,
+    hasKeys() ? within(4000, checkAllLinks()).catch(e => console.error('The payment links could not be checked.', e.message)) : null,
     pre ? within(4000, countLeft(pre)).catch(() => null) : null,
   ]);
   const [rows, coupons] = await stored(Promise.all([allOrders(test), allCoupons()]));
@@ -47,8 +47,14 @@ async function save({ id, set }) {
   for (const [v, max] of [[courier, 80], [trackingNumber, 80], [trackingUrl, 500], [notes, 2000]]) if (v !== undefined && (typeof v !== 'string' || v.length > max)) throw oops(`Please keep it under ${max} characters.`);
   if (trackingUrl && trackingUrl.trim() && !(URL.canParse(trackingUrl.trim()) && new URL(trackingUrl.trim()).protocol === 'https:')) throw oops('The tracking link has to start with https://');
   if (when !== undefined && when !== null && !(isDay(when.from) && (!when.to || (isDay(when.to) && when.to >= when.from)))) throw oops('Check the delivery dates: the last day can’t be before the first.');
-  const row = await orderOf(id);
-  await stored(changeOrder(row, { status, courier, trackingNumber, trackingUrl, notes, expected: when }));
+  let row = await orderOf(id), made;
+  if (status !== undefined && row.status === 'payment_started') throw oops('Nothing has been paid for this order yet. Once it has, the shop moves it on by itself.');
+  // It is off, or has been paid some other way: the link must not take any more money. If it has already, the order says so.
+  if (['confirmed', 'cancelled', 'refunded'].includes(status) && status !== row.status && row.balance_link_id && toAdmin(row).balance) {
+    const paid = await closeLink(row).catch(() => { throw new ShopError(502, 'Razorpay isn’t answering, so its payment link is still open. Nothing has changed: please try again.'); });
+    if (paid) row = await orderOf(id); else made = null;
+  }
+  await stored(changeOrder(row, { status, courier, trackingNumber, trackingUrl, notes, expected: when, link: made }));
   // The email goes out now, so that the page can say whether it has
   if (status === 'delivered' && row.status !== 'delivered') await within(14000, sendMails([row.id])).catch(e => console.error('An email will have to wait:', e.message));
   return { order: toAdmin(await orderOf(id)) };
@@ -63,7 +69,9 @@ async function link({ id }, request) {
   let made = null;
   for (let n = 1; n <= 9 && !made; n++) {
     const reference_id = `Balance ${row.id}${n > 1 ? ' ' + n : ''}`, [old] = (await razorpay('/payment_links?reference_id=' + encodeURIComponent(reference_id))).payment_links || [];
-    if (old && ['expired', 'cancelled'].includes(old.status)) continue;              // that one is over: make another
+    const wrong = old && old.status === 'created' && old.amount !== amount;           // the balance has been corrected since
+    if (wrong) await razorpay(`/payment_links/${encodeURIComponent(old.id)}/cancel`, {});
+    if (wrong || (old && ['expired', 'cancelled'].includes(old.status))) continue;    // that one is over: make another
     made = old || await razorpay('/payment_links', {
       amount, currency: STORE.currency, accept_partial: false, reference_id, description: `The rest of your pre-order ${row.id}: ${row.items || 'GLYCE'}`.slice(0, 2000),
       customer: { name: row.name || 'Customer', ...(row.phone ? { contact: row.phone } : {}), ...(row.email ? { email: row.email } : {}) },

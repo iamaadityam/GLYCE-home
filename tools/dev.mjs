@@ -24,7 +24,7 @@ createServer(async (req, res) => {
   const send = (status, headers, body) => { res.writeHead(status, { 'Cache-Control': 'no-cache', ...headers }); res.end(body); };
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost')), path = decodeURIComponent(url.pathname);
-    if (path.includes('\0') || /(^|[\\/])\./.test(path)) return send(404, {}, 'Not found');
+    if (path.includes('\0') || /(^|[\\/])\.|~\d/.test(path)) return send(404, {}, 'Not found');
 
     // The functions in api/, at the two addresses vercel.json gives them
     const fn = path.match(/^(?:\/liquid-noir)?\/api\/([a-z/]+)$/);
