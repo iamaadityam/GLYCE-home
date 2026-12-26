@@ -47,6 +47,9 @@ export const api = {
   createOrder: ({ items, customer, method, total, code }) => post(STORE.api.createOrder, { items, customer, method, total, code }),
   // → { orderId, status: 'paid', paidBy, test }
   verifyPayment: payload => post(STORE.api.verifyPayment, payload),
+  // What the person signed in thought of ordering: stars 1 to 5, and a comment, which may be empty. Doing it again replaces the first.
+  // → { rating: { stars, comment } }
+  rate: ({ id, stars, comment }) => post(STORE.api.myOrders, { id, stars, comment }),
   signOut: () => post(STORE.api.signOut, {}),
   left,
   me,

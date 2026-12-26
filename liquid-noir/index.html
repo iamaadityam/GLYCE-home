@@ -262,6 +262,18 @@
         <dl class="receipt fold" id="receipt"></dl>
         <p class="donemsg fold"><strong>When your parcel arrives, film yourself opening it.</strong> If the mousepad was damaged on the way, send us the video and clear photos within 24 hours of delivery and we'll replace it. <a href="/replacement-policy/" target="_blank" rel="noopener">Replacement policy<span class="vh"> (opens in a new tab)</span></a></p>
         <div class="doneb"><button class="btn fold" type="button" id="doneClose">Done</button><a class="btn quiet fold" id="doneTrack" href="/account/" hidden>Track your order</a></div>
+        <!-- For someone signed in whose order was really placed (checkout.js, which draws the stars). Last, so that it is in nobody's way. -->
+        <form class="rate fold" id="rate" novalidate hidden>
+          <h3>How was ordering?</h3>
+          <fieldset class="stars" id="stars"><legend class="vh">Your rating</legend></fieldset>
+          <div class="more" id="rateMore" hidden>
+            <label for="rateSay">Anything to add? (optional)</label>
+            <textarea id="rateSay" rows="2" maxlength="1000"></textarea>
+            <button class="btn" id="rateSend">Send</button>
+          </div>
+          <p class="ratesays" id="rateSays" role="status"></p>
+          <button class="rm" type="button" id="rateAgain" hidden>Change<span class="vh"> your rating</span></button>
+        </form>
       </section>
     </div>
 

@@ -18,7 +18,7 @@ import { cleanCustomer, problemWith } from '../../liquid-noir/assets/js/store/cu
 import { expectedFor } from '../../liquid-noir/assets/js/store/delivery.js';
 import { formatMoney } from '../../liquid-noir/assets/js/store/money.js';
 import { loginOn, visitor } from './auth.mjs';
-import { addMethod, addOrders, claimMail, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, mailsDue, mailSent, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, stayAwake, toOrder } from './db.mjs';
+import { addMethod, addOrders, claimMail, claimOrders, databaseOn, findCoupon, findOrders, keepPhone, lastDetails, mailsDue, mailSent, markPaid, markRefunded, MAY_BE_REFUNDED, ordersOf, saveRating, stayAwake, toOrder } from './db.mjs';
 import { confirmationMail, deliveredMail, mailOn, sendMail } from './mail.mjs';
 
 // An error whose message may be shown to the shopper. more goes into the reply next to it.
@@ -358,6 +358,22 @@ export async function myOrders(request) {
     if (found) rows = await list().catch(() => rows);
   }
   return { user: { name, email }, orders: rows.filter(r => r.status !== 'payment_started').map(toOrder) };
+}
+
+// What the customer thought of an order of theirs. Only the shop's owner gets to see it.
+export async function rate({ id, stars, comment }, request) {
+  if (!loginOn()) throw new ShopError(503, 'Ratings can’t be saved just now. Please try again later.');
+  const user = shopper(request);
+  if (typeof id !== 'string' || id.length > 60 || !Number.isInteger(stars) || stars < 1 || stars > 5) throw new ShopError(400, 'Please choose from one to five stars.');
+  const text = typeof comment === 'string' ? comment.trim() : '';
+  if (text.length > 1000) throw new ShopError(400, 'Please keep the comment under 1,000 characters.');
+  let rating;
+  try { rating = await saveRating(user.id, isTest(), id, { stars, comment: text }); } catch (e) {
+    console.error(e.message);
+    throw new ShopError(502, 'We couldn’t save your rating just now. Please try again.');
+  }
+  if (!rating) throw new ShopError(404, 'We couldn’t find that order in your account.');
+  return { rating };
 }
 
 // Turns a function from request to a cookie into a POST handler that sets it

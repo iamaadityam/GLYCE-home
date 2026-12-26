@@ -151,6 +151,18 @@ export async function claimMail(id) {
 }
 export const mailSent = (id, kind) => call(`orders?id=${is(id)}`, { method: 'PATCH', body: { [kind + '_mailed_at']: time(), mail_tried_at: new Date(0).toISOString() } });
 
+// ---------- Ratings ----------
+// One for each order: rating it again replaces the first. The order must be this customer's own. Gives null if it isn't, or can't be rated.
+const RATED = ['pre_ordered', 'balance_due', 'confirmed', 'dispatched', 'delivered'];
+export async function saveRating(customer, test, id, { stars, comment }) {
+  const [order] = await call(`orders?select=id,status&id=${is(id)}&customer_id=${is(customer)}&test=is.${test}`);
+  if (!order || !RATED.includes(order.status)) return null;
+  const [row] = await call('ratings?on_conflict=order_id&select=stars,comment', { method: 'POST', body: { order_id: order.id, stars, comment: words(comment) || '', status: order.status, rated_at: time() }, prefer: 'resolution=merge-duplicates,return=representation' });
+  return row;
+}
+// The database gives the one rating of an order as itself, or in a list, depending on its version
+export const ratingOf = row => { const [r] = [row.ratings || []].flat(); return r ? { stars: r.stars, comment: r.comment } : null; };
+
 // ---------- Customers ----------
 // By Google's id for the account, which never changes. The email address can. Gives { id, name }.
 export async function saveCustomer({ googleId, email, name }) {
@@ -180,7 +192,7 @@ export async function lastDetails(customer, test) {
 }
 
 // What the customer may see, on the orders page and in emails
-const SHOWN = `id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,expected_from,expected_to,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at)`;
+const SHOWN = `id,status,${DETAILS},items,quantity,total,amount_paid,balance,coupon,discount,payment_method,balance_link,expected_from,expected_to,courier,tracking_number,tracking_url,test,created_at,razorpay_order_id,order_events(status,at),ratings(stars,comment)`;
 export const ordersOf = (customer, test) => call(`orders?select=${SHOWN}&customer_id=${is(customer)}&test=is.${test}&order=created_at.desc,id.desc&limit=200&order_events.order=at.asc,id.asc`);
 
 // The owner types these in. Only a real https address becomes a link on the page.
@@ -195,9 +207,10 @@ export function toOrder(row) {
     deliverTo: details(row),
     courier: (row.courier || '').trim() || null, trackingNumber: (row.tracking_number || '').trim() || null, trackingUrl: link(row.tracking_url), balanceLink: link(row.balance_link),
     dispatchBy: preorder && launch ? launch.launch : null, expected: row.expected_from && !there ? { from: row.expected_from, to: row.expected_to } : null,
+    rating: ratingOf(row), canRate: RATED.includes(row.status),
     events: row.order_events.filter(e => e.status !== 'payment_started').map(e => ({ status: e.status, at: new Date(e.at).toISOString() })),
   };
 }
 
 // A free Supabase project is switched off after a quiet week, so the daily sync always asks each table for something
-export const stayAwake = () => Promise.all([['customers', 'id'], ['orders', 'id'], ['order_events', 'id'], ['coupons', 'code']].map(([table, key]) => call(`${table}?select=${key}&limit=1`)));
+export const stayAwake = () => Promise.all([['customers', 'id'], ['orders', 'id'], ['order_events', 'id'], ['coupons', 'code'], ['ratings', 'order_id']].map(([table, key]) => call(`${table}?select=${key}&limit=1`)));

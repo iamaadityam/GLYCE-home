@@ -90,6 +90,32 @@ button.btn{border-radius:0;background:none;color:inherit;cursor:pointer;-webkit-
 .facts address{font-style:normal}
 .facts address span:first-child{color:var(--wh)}
 
+/* ---------- "How was it?" ---------- */
+.field{display:block;width:100%;margin:0;padding:12px 14px;border:0;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2);background:rgba(255,255,255,.03);color:var(--wh);font:16px/1.5 Inter,system-ui,sans-serif;transition:box-shadow .2s}
+.field:focus{outline:0;box-shadow:inset 0 0 0 1px var(--wh)}
+textarea.field{resize:vertical;min-height:76px}
+.rate{padding:28px var(--in) 30px;border-top:1px solid var(--hair)}
+.rate h3{font-size:20px;line-height:1.3;letter-spacing:.05em;outline:0}
+.rate>*{display:grid;grid-template-columns:auto minmax(0,1fr);grid-column-gap:clamp(24px,3.4vw,48px);align-items:center;min-height:107px}
+.rate .oops{grid-column:2;margin-top:12px}
+/* Each star is 44 pixels to a finger. They start where the words do, so the first one's room hangs out to the left. */
+.stars{display:flex;margin:6px 0 0 -9px;padding:0;border:0}
+.stars label{position:relative;width:44px;height:44px;cursor:pointer}
+.stars input{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.star{display:block;width:26px;height:26px;margin:9px;fill:none;stroke:var(--g);stroke-width:1;overflow:visible;pointer-events:none;transition:stroke .2s}
+.star path+path{fill:var(--wh);opacity:0;transform:scale(.3);transform-origin:12px 12px;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .15s;transition-delay:calc(var(--i,0)*30ms)}
+.star.on{stroke:var(--wh)}
+.star.on path+path{opacity:1;transform:none}
+.stars input:focus-visible+.star{outline:1px solid var(--wh);outline-offset:5px}
+.more{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-column-gap:14px;align-items:end}
+.more[hidden]{display:none}
+.more.in{animation:come .45s var(--glide)}
+.more label>span{display:block;margin-bottom:8px;font:400 11px/1.5 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g)}
+.btn[aria-disabled]{opacity:.5;pointer-events:none}
+.gave .text{margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere}
+.gave .tiny{margin:0}
+.lost{max-width:none;margin:0 0 24px}
+
 /* ---------- Order history ---------- */
 .history,.mine{margin-top:clamp(56px,9vh,96px)}
 .history h2,.mine h2{font-size:clamp(20px,2vw,26px)}
@@ -152,7 +178,7 @@ button.btn{border-radius:0;background:none;color:inherit;cursor:pointer;-webkit-
 .ghost{pointer-events:none;-webkit-user-select:none;user-select:none;animation:ghost 1.8s ease-in-out .1s infinite alternate both}
 @keyframes ghost{0%{opacity:0}30%{opacity:.75}to{opacity:1}}
 .ghost s{color:transparent;text-decoration:none;background:#1c1c1c;border-radius:2px}
-.ghost .pimg img,.ghost .tick,.ghost .g{visibility:hidden}
+.ghost .pimg img,.ghost .star,.ghost .tick,.ghost .g{visibility:hidden}
 .ghost .btn,.ghost .google{background:none;border-color:var(--hair)}
 .ghost .tiny,.ghost .test{box-shadow:none}
 .ghost .track .done::before{background:#1c1c1c;box-shadow:none}
@@ -194,6 +220,10 @@ button.btn{border-radius:0;background:none;color:inherit;cursor:pointer;-webkit-
   .facts{grid-template-columns:minmax(0,1fr)}
   .facts section,.facts section:first-child,.facts section:last-child{padding:24px var(--in) 26px}
   .facts section+section{border-left:0;border-top:1px solid var(--hair)}
+  .rate>*{grid-template-columns:minmax(0,1fr);min-height:0}
+  .rate .oops{grid-column:1}
+  .gave{margin-top:14px}
+  .more{margin-top:16px}
   .facts .seen{grid-template-columns:76px minmax(0,1fr);grid-column-gap:16px}
   .facts .seen .pimg{display:block}
   .mine .btn{margin-left:40px}
@@ -204,10 +234,11 @@ button.btn{border-radius:0;background:none;color:inherit;cursor:pointer;-webkit-
   .history .state{grid-column:1;grid-row:2}
   .history button time{grid-column:2;grid-row:2;font-size:14px;text-align:right}
   .history .sum{grid-column:2;grid-row:1;text-align:right}
-  .act .btn,.act .google{width:100%;justify-content:center}
+  .more{grid-template-columns:minmax(0,1fr);grid-row-gap:14px}
+  .act .btn,.more .btn,.act .google{width:100%;justify-content:center}
   .mine .btn{width:100%;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){
   .ghost{animation:none}
-  .btn,.btn::before,.btn i,.tiny,.google,.fold,.open .fold,.history button i::after,.pimg img{transition:none}
+  .star,.star path+path,.field,.btn,.btn::before,.btn i,.tiny,.google,.fold,.open .fold,.history button i::after,.pimg img{transition:none}
 }

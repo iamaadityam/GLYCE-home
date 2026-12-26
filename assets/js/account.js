@@ -25,6 +25,7 @@ const svg = (cls, size, ...paths) => {
   return s;
 };
 const TICK = [['M20 1.5a18.5 18.5 0 1 1 0 37 18.5 18.5 0 0 1 0-37z'], ['M12.5 20.5l5.2 5.2 10-11']];
+const STAR = ['M12 2.9l2.56 6.48 6.95.43-5.37 4.44 1.74 6.74L12 17.25 6.12 20.99l1.74-6.74-5.37-4.44 6.95-.43z'];
 // Google's own G, in its own colours, as its rules for sign-in buttons ask
 const G = [
   ['M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z', '#EA4335'],
@@ -88,12 +89,13 @@ const LABEL = { pre_ordered: 'Pre-ordered', balance_due: 'Balance due', confirme
 const label = o => (o.status === 'confirmed' && o.cod ? 'Order placed' : LABEL[o.status] || 'Received');
 
 // What the server sent, with nothing missing
+const gave = r => (r && r.stars >= 1 ? { stars: Math.min(5, Math.round(r.stars)), comment: str(r.comment) } : null);
 const tidy = raw => {
   const to = raw.deliverTo || {}, o = {
     id: str(raw.id), status: str(raw.status), at: raw.createdAt, pre: !!raw.preorder && raw.paymentMethod !== 'cod', test: !!raw.test, cod: raw.paymentMethod === 'cod', by: PAID_BY[raw.paymentMethod] || '',
     // ("1 × Glyce Edge 2.0, Liquid Noir": the number is shown on its own)
     items: (Array.isArray(raw.items) ? raw.items : []).map(i => ({ text: str(i && i.text).replace(/^\d+\s*[×x]\s*/, ''), qty: num(i && i.qty) || 1 })).filter(i => i.text),
-    total: num(raw.total), paid: num(raw.paid), left: num(raw.balance), coupon: str(raw.coupon), saved: num(raw.discount), launch: str(raw.dispatchBy), due: days(raw.expected),
+    total: num(raw.total), paid: num(raw.paid), left: num(raw.balance), coupon: str(raw.coupon), saved: num(raw.discount), launch: str(raw.dispatchBy), due: days(raw.expected), rating: gave(raw.rating), rate: raw.canRate === true,
     to: { name: str(to.name), phone: mobile(str(to.phone)), email: str(to.email), address: str(to.address), city: str(to.city), state: str(to.state), pin: str(to.pin) },
     courier: str(raw.courier), number: str(raw.trackingNumber), track: https(raw.trackingUrl), pay: https(raw.balanceLink),
     events: (Array.isArray(raw.events) ? raw.events : []).filter(e => e && e.at),
@@ -171,9 +173,55 @@ const order = (o, head, id) => {
     if (o.status === 'balance_due' && o.pay) act.push(away(o.pay, 'Pay the balance', 'pay ' + o.id));
     if (o.track) act.push(away(o.track, 'Track parcel', 'track ' + o.id, o.status === 'delivered' ? '' : undefined));
   }
-  return [news({ ...story(o), head, id, more: film(o), act }), track(o), facts(o)].filter(Boolean);
+  return [news({ ...story(o), head, id, more: film(o), act }), track(o), facts(o), rating(o)].filter(Boolean);
 };
 const test = o => o.test && el('span.test', null, 'Test');
+
+// ---------- "How was it?" ----------
+// Five stars, which are ordinary radio buttons, then a few words if they like, and Send. Once it is sent, what they gave and a way to
+// change it. drafts: what isn't sent yet, by order number, so that it is still there when the page is brought up to date.
+const drafts = {};
+let sending = 0;
+const star = on => { const s = svg('star', 24, STAR, STAR); if (on) s.classList.add('on'); return s; };
+const rating = o => {
+  if (!o.rate) return null;
+  const head = el('h3', { tabindex: '-1' }), sec = el('section.rate', { 'data-rate': o.id });
+  const fill = (tag, title, stars, ...parts) => { const all = el(tag, null, el('div', null, head, stars), ...parts); head.textContent = title; sec.textContent = ''; sec.append(all); return all; };
+  const given = title => {
+    const { stars, comment } = o.rating, b = el('button.tiny', { type: 'button', 'data-k': 'rate ' + o.id, 'aria-label': 'Change your rating' }, 'Change');
+    b.addEventListener('click', () => { drafts[o.id] = { ...o.rating }; ask(); sec.querySelector('input:checked').focus(); });
+    fill('div', title, el('p.stars', { role: 'img', 'aria-label': stars + ' out of 5 stars' }, ...[1, 2, 3, 4, 5].map(n => star(n <= stars))), el('div.gave', null, comment && el('p.text', null, comment), b));
+  };
+  const ask = () => {
+    const now = drafts[o.id] || { stars: 0, comment: '' }, oops = el('p.oops', { role: 'alert' }), send = el('button.btn.solid', { type: 'submit', 'data-k': 'send ' + o.id }, 'Send');
+    const words = el('textarea.field', { rows: '2', maxlength: '1000', 'data-k': 'say ' + o.id }), more = el('div.more', { hidden: now.stars ? null : '' }, el('label', null, el('span', null, 'Anything to add? (optional)'), words), send);
+    const stars = [1, 2, 3, 4, 5].map(n => {
+      const i = el('input', { type: 'radio', name: 'stars ' + o.id, value: n, 'data-k': `star ${n} ${o.id}` }); i.checked = n === now.stars;
+      i.addEventListener('change', () => {
+        now.stars = n; drafts[o.id] = now; paint(n);
+        if (more.hidden) { more.hidden = false; if (!still) more.classList.add('in'); }
+      });
+      return el('label', { style: '--i:' + (n - 1) }, i, star(n <= now.stars), el('span.sr', null, n + (n > 1 ? ' stars' : ' star')));
+    });
+    const paint = n => stars.forEach((l, i) => l.querySelector('svg').classList.toggle('on', i < n));
+    // With a mouse, the stars up to the one it is on light up
+    stars.forEach((l, i) => l.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') paint(i + 1); }));
+    const group = el('fieldset.stars', null, el('legend.sr', null, 'Your rating'), ...stars), form = fill('form', 'How was it?', group, more, oops);
+    group.addEventListener('pointerleave', () => paint(now.stars));
+    words.value = now.comment; words.addEventListener('input', () => { now.comment = words.value; drafts[o.id] = now; });
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); if (sending || !now.stars) return;
+      sending = 1; oops.textContent = ''; send.textContent = 'Sending…'; send.setAttribute('aria-disabled', 'true');
+      const { status, text } = await get('/api/me/orders', { id: o.id, stars: now.stars, comment: now.comment.trim() }), data = read(text), got = status === 200 && gave(data.rating);
+      sending = 0;
+      if (got) { delete drafts[o.id]; o.rating = got; given('Thank you'); head.focus({ preventScroll: true }); say('Thank you. Your rating has been sent.'); return; }
+      send.textContent = 'Send'; send.removeAttribute('aria-disabled');
+      oops.append(status === 401 ? 'You’ve been signed out. Please sign in again, then send it.' : (status >= 400 && str(data.error)) || 'That didn’t go through. Please try again.');
+    });
+  };
+  if (o.rating && !drafts[o.id]) given('Your rating'); else ask();
+  return sec;
+};
 
 // The latest order, open and large
 const latest = o => el('section.order' + (o.off ? '.off' : ''), { 'aria-labelledby': 'line' },
@@ -207,13 +255,13 @@ const UA = navigator.userAgent;
 const inApp = /Instagram|FBA[NV]|FB_IAB|FBIOS|Messenger|Snapchat|Twitter|LinkedInApp|Pinterest|MicroMessenger|musical_ly|Bytedance|TikTok|Telegram|\bLine\/|; wv\)/i.test(UA)
   || (/iP(hone|ad|od)/.test(UA) && !/Safari\//.test(UA) && !navigator.standalone);
 const guest = told => {
-  const link = location.origin + '/account/';
+  const path = '/account/' + (wanted && '?rate=' + encodeURIComponent(wanted)), link = location.origin + path;
   return [plain('guest', {
     line: 'Sign in', text: 'See your order, where it is and what you’ve ordered before. Use the email address you ordered with.',
     more: told && el('p.told', null, told),
     act: inApp ? [el('p.inapp', null, el('b', null, 'Google sign-in doesn’t work inside this app’s browser. Open this page in Chrome or Safari.'), ' ', el('span', null, link.replace(/^https?:\/\//, ''))),
       copier(el('button.btn.solid', { type: 'button' }, 'Copy link'), link, 'Link')]
-      : [el('a.google', { href: '/api/auth/google?next=/account/', 'data-k': 'in' }, svg('g', 48, ...G), 'Continue with Google')],
+      : [el('a.google', { href: '/api/auth/google?next=' + encodeURIComponent(path), 'data-k': 'in' }, svg('g', 48, ...G), 'Continue with Google')],
   })];
 };
 const nothing = user => [plain('empty', {
@@ -221,17 +269,28 @@ const nothing = user => [plain('empty', {
   act: [el('a.btn.solid', { href: '/liquid-noir/', 'data-k': 'noir' }, 'See Liquid Noir ', el('i', { 'aria-hidden': 'true' }, '→'))],
 }), mine(user)];
 const sorry = (line, text) => [plain('sorry', { line, text, act: [button('Try again', () => load(true), 'again')] })];
-const all = (user, list) => [latest(list[0]), before(list.slice(1)), mine(user)];
+const all = (user, list) => [wanted && !list.some(o => o.id === wanted) && el('p.told.lost', null, `The order you want to rate isn’t under ${user.email || 'this account'}. Sign out below, then sign in with the email address you ordered with.`),
+  latest(list[0]), before(list.slice(1)), mine(user)].filter(Boolean);
 
 // Puts one of these on the page. Coming in, its parts rise one after another; a page that is only being brought up to date changes in
 // place: the rows that were open stay open, and the keyboard stays where it was.
 const put = (parts, quiet) => {
-  const open = quiet ? [...box.querySelectorAll('.open')].map(x => x.getAttribute('data-id')) : [], on = document.activeElement, key = quiet && on && on.getAttribute('data-k');
+  const open = quiet ? [...box.querySelectorAll('.open')].map(x => x.getAttribute('data-id')) : [], on = document.activeElement, key = quiet && on && on.getAttribute('data-k'), caret = key && on.selectionStart;
   box.textContent = ''; box.className = quiet || still ? '' : 'come';
   parts.forEach((p, i) => p.style.setProperty('--i', i));
   box.append(...parts); box.removeAttribute('aria-busy');
   box.querySelectorAll('.history li').forEach(li => { if (open.includes(li.getAttribute('data-id'))) li.open(true); });
-  if (key) { const k = [...box.querySelectorAll('[data-k]')].find(x => x.getAttribute('data-k') === key); if (k) k.focus({ preventScroll: true }); }
+  if (key) { const k = [...box.querySelectorAll('[data-k]')].find(x => x.getAttribute('data-k') === key); if (k) { k.focus({ preventScroll: true }); if (caret != null) k.setSelectionRange(caret, caret); } }
+};
+// From the email that asks how it was (?rate=<order number>): straight to that order's stars
+const goRate = () => {
+  const id = wanted, by = (sel, key) => [...box.querySelectorAll(sel)].find(x => x.getAttribute(key) === id), row = by('.history li', 'data-id');
+  wanted = ''; asked.delete('rate'); tidyUrl();
+  if (row) row.open(true);
+  const at = by('.rate', 'data-rate') || row;
+  if (!at) return;
+  at.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  (at.querySelector('h3[tabindex],button')).focus({ preventScroll: true });
 };
 
 // While it loads: the page itself, made of example words, with a bar in place of each. So it is as tall as what comes, on any
@@ -242,13 +301,13 @@ const wait = told => {
   let was = ''; try { was = localStorage.getItem('glyce.account'); } catch (e) { /* likewise */ }
   if (!was) was = /\/liquid-noir\/|google/.test(document.referrer) ? 'orders' : 'guest';
   const like = was === 'guest' || told ? guest(told) : was === 'empty' ? nothing({ email: 'name@example.com' }) : all({ name: 'Name Surname', email: 'name@example.com' }, [tidy({
-    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 249900, paid: 19900, balance: 230000, paymentMethod: 'upi', dispatchBy: '30 December', expected: { from: '2027-01-02', to: '2027-01-06' },
+    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 249900, paid: 19900, balance: 230000, paymentMethod: 'upi', dispatchBy: '30 December', expected: { from: '2027-01-02', to: '2027-01-06' }, canRate: true,
     deliverTo: { name: 'Name Surname', phone: '9000000000', address: 'House, street and area', city: 'City', state: 'State', pin: '000000' } })]);
   const ghost = el('div.ghost', { 'aria-hidden': 'true' }, ...like), words = document.createTreeWalker(ghost, NodeFilter.SHOW_TEXT), texts = [];
   ghost.inert = true;
   while (words.nextNode()) if (words.currentNode.data.trim()) texts.push(words.currentNode);
   texts.forEach(t => { const s = el('s'); t.replaceWith(s); s.append(t); });
-  ghost.querySelectorAll('a,button').forEach(b => b.setAttribute('tabindex', '-1'));
+  ghost.querySelectorAll('a,button,input').forEach(b => b.setAttribute('tabindex', '-1'));
   ghost.querySelectorAll('[id]').forEach(b => b.removeAttribute('id'));
   box.textContent = ''; box.className = ''; box.append(ghost); box.setAttribute('aria-busy', 'true');
 };
@@ -257,13 +316,14 @@ const wait = told => {
 // ?signin= says how signing in went, if it didn't; it leaves the address so that a refresh doesn't say it again
 const TOLD = { cancelled: 'You cancelled signing in. You can try again whenever you like.', failed: 'Signing in didn’t work. Please try again.', off: 'Signing in isn’t available at the moment. Please try again later.' };
 const asked = new URLSearchParams(location.search);
-let told = TOLD[asked.get('signin')] || '';
-if (asked.has('signin')) { asked.delete('signin'); history.replaceState(null, '', location.pathname + (asked.toString() && '?' + asked) + location.hash); }
+const tidyUrl = () => history.replaceState(null, '', location.pathname + (asked.toString() && '?' + asked) + location.hash);
+let told = TOLD[asked.get('signin')] || '', wanted = str(asked.get('rate')).slice(0, 60);     // the order to rate: goRate
+if (asked.has('signin')) { asked.delete('signin'); tidyUrl(); }
 
 let turn = 0, shown = '', since = 0;         // which request counts, what it said, and when
-const get = async url => {
+const get = async (url, body) => {           // with a body, it is sent
   const stop = window.AbortController && new AbortController(), late = stop && setTimeout(() => stop.abort(), 20000);
-  try { const r = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: stop ? stop.signal : undefined }); return { status: r.status, text: await r.text() }; }
+  try { const r = await fetch(url, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }) }, cache: 'no-store', signal: stop ? stop.signal : undefined }); return { status: r.status, text: await r.text() }; }
   catch (e) { return { status: 0, text: '' }; } finally { clearTimeout(late); }
 };
 const read = text => { try { return JSON.parse(text) || {}; } catch (e) { return {}; } };
@@ -276,11 +336,12 @@ const load = async (again, quiet) => {
   if (n !== turn) return;
   if (status === 200 && Array.isArray(data.orders)) {
     since = Date.now(); told = '';
-    if (text === shown) return;
+    if (text === shown || (quiet && sending)) return;
     const user = { name: str(data.user && data.user.name), email: str(data.user && data.user.email) };
     const list = data.orders.filter(o => o && o.id && o.status !== 'payment_started').map(tidy).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
     hello.textContent = user.name ? 'Hello, ' + user.name.split(/\s+/)[0] : 'Hello';
     put(list.length ? all(user, list) : nothing(user), quiet);
+    if (wanted && list.length) goRate();
     shown = text; remember(list.length ? 'orders' : 'empty');
     say(!list.length ? 'You have no orders yet.' : quiet ? 'Your orders have been updated.' : `${story(list[0]).line}. ${list.length} order${list.length > 1 ? 's' : ''}.`);
   } else if (status === 401) {

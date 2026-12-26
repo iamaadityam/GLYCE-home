@@ -513,6 +513,7 @@ async function placeOrder() {
       d.querySelector('dt').textContent = rows[i][0];
       const dd = d.querySelector('dd'); dd.textContent = rows[i][1]; dd.style.whiteSpace = 'pre-line';
     });
+    askRating(me.user && api.rate && !isPreview() && !res.unconfirmed ? res.orderId : '');
     try { await show('done'); } catch { /* the order is placed, whatever happens to the page */ }
     cart.clear();                            // only now, or the summary would show an empty order on its way out
     $('doneClose').focus({ preventScroll: true });
@@ -524,6 +525,51 @@ async function placeOrder() {
     setBusy(false);
   }
 }
+
+// ---------- "How was ordering?" ----------
+// After an order, for someone signed in: five stars (ordinary radio buttons), then a few words if they like, and Send. They can do it
+// again as often as they want, here or on their orders page. Drawn like the ones there.
+const STAR = '<path d="M12 2.9l2.56 6.48 6.95.43-5.37 4.44 1.74 6.74L12 17.25 6.12 20.99l1.74-6.74-5.37-4.44 6.95-.43z"/>';
+$('stars').insertAdjacentHTML('beforeend', [1, 2, 3, 4, 5].map(n =>
+  `<label style="--i:${n - 1}"><input type="radio" name="stars" value="${n}"><svg class="star" viewBox="0 0 24 24" aria-hidden="true">${STAR}${STAR}</svg><span class="vh">${n} star${n > 1 ? 's' : ''}</span></label>`).join(''));
+const stars = [...$('stars').querySelectorAll('label')], starred = () => +($('rate').querySelector('input:checked') || { value: 0 }).value;
+const paint = n => stars.forEach((l, i) => l.querySelector('svg').classList.toggle('on', i < n));
+let rating = '', sending = false;            // rating: the number of the order that the stars are for
+// The whole of it into view: what unfolds under the stars would be below the edge of a phone
+const seeRating = () => requestAnimationFrame(() => $('rate').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }));
+function sayRating(msg, bad = false) { $('rateSays').textContent = msg; $('rateSays').classList.toggle('bad', bad); if (msg) seeRating(); }
+
+function askRating(id) {
+  rating = id;
+  $('rate').hidden = !id;
+  $('rate').reset(); paint(0); sayRating('');
+  $('rateMore').hidden = $('rateAgain').hidden = true;
+}
+function openRating() {
+  sayRating(''); $('rateAgain').hidden = true;
+  if (!$('rateMore').hidden) return;
+  $('rateMore').hidden = false;
+  seeRating();
+}
+$('stars').addEventListener('change', () => { paint(starred()); openRating(); });
+// With a mouse, the stars up to the one it is on light up
+stars.forEach((l, i) => l.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && !sending) paint(i + 1); }));
+$('stars').addEventListener('pointerleave', () => paint(starred()));
+$('rateAgain').addEventListener('click', () => { openRating(); $('rate').querySelector('input:checked').focus({ preventScroll: true }); });
+$('rate').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (sending || !starred()) return;
+  const id = rating, send = $('rateSend');
+  sending = true; sayRating(''); $('stars').disabled = true; send.textContent = 'Sending…'; send.setAttribute('aria-disabled', 'true');
+  let failed = '';
+  try { await api.rate({ id, stars: starred(), comment: $('rateSay').value.trim() }); } catch (x) { failed = x.message; }
+  sending = false; $('stars').disabled = false; send.textContent = 'Send'; send.removeAttribute('aria-disabled');
+  if (id !== rating) return;                 // closed meanwhile, and on to another order
+  if (failed) { sayRating(failed, true); return; }
+  $('rateMore').hidden = true; $('rateAgain').hidden = false;
+  sayRating('Thank you. That helps us.');
+  if (isOpen) $('rateAgain').focus({ preventScroll: true });
+});
 
 // ---------- Wiring ----------
 next.addEventListener('click', () => {

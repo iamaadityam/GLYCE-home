@@ -5,6 +5,7 @@
 -- orders         one row for each order
 -- order_events   when an order's status changed, written by the database itself
 -- coupons        the codes that take something off
+-- ratings        what customers thought of an order, one for each
 -- Amounts are in rupees. Only the shop's server can reach any of it.
 
 -- What can be chosen in an order's status column
@@ -90,6 +91,14 @@ create table if not exists public.coupons (
 );
 insert into public.coupons (code, amount_off) values ('ADI200', 200) on conflict (code) do nothing;
 
+create table if not exists public.ratings (
+  order_id text primary key references public.orders (id) on delete cascade,
+  stars smallint not null check (stars between 1 and 5),
+  comment text not null default '',
+  status public.order_status not null,
+  rated_at timestamptz not null default now()
+);
+
 -- Shown next to the columns in the table editor
 comment on column public.orders.status is 'What the customer sees. Change it by hand as the order moves on.';
 comment on column public.orders.total is 'Rupees, for the whole order, with the coupon taken off';
@@ -106,6 +115,7 @@ comment on column public.orders.confirmation_mailed_at is 'When the shop emailed
 comment on column public.orders.delivered_mailed_at is 'When the shop emailed the customer that it has been delivered';
 comment on column public.orders.mail_tried_at is 'For the shop itself: keeps an email from going out twice';
 comment on column public.orders.test is 'Made with Razorpay''s test keys: not a real order';
+comment on column public.ratings.status is 'How far the order was when it was rated: before delivery, it is about ordering';
 comment on column public.coupons.code is 'Capitals, digits and hyphens. Shoppers may type it in small letters';
 comment on column public.coupons.amount_off is 'Rupees off the whole order';
 comment on column public.coupons.active is 'Untick it to stop the code. Orders that have used it keep their price';
@@ -158,12 +168,13 @@ alter table public.customers enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_events enable row level security;
 alter table public.coupons enable row level security;
+alter table public.ratings enable row level security;
 
-revoke all on table public.customers, public.orders, public.order_events, public.coupons from public, anon, authenticated;
+revoke all on table public.customers, public.orders, public.order_events, public.coupons, public.ratings from public, anon, authenticated;
 revoke all on function public.orders_before_save(), public.orders_after_save() from public, anon, authenticated;
 
 -- New Supabase projects give the server's key (service_role) no rights to a new table until they are written down
-grant select, insert, update on table public.customers, public.orders, public.coupons to service_role;
+grant select, insert, update on table public.customers, public.orders, public.coupons, public.ratings to service_role;
 grant select, insert on table public.order_events to service_role;
 
 -- Tells the REST API that there are new tables
