@@ -1,5 +1,7 @@
 # GLYCE
 
+[![Checks](https://github.com/iamaadityam/GLYCE-home/actions/workflows/checks.yml/badge.svg)](https://github.com/iamaadityam/GLYCE-home/actions/workflows/checks.yml)
+
 The whole GLYCE website, at https://www.glyceperipherals.in/, in one repository:
 
 | Page | Address | Files |
