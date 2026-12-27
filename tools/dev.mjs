@@ -18,10 +18,12 @@ const readKeys = () => { if (existsSync(ENV)) for (const [k, v] of Object.entrie
 readKeys();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.xml': 'application/xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
+// What vercel.json sends with every answer, so that this computer behaves like the live site
+const ALWAYS = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).headers.filter(h => h.source === '/(.*)').flatMap(h => h.headers.map(x => [x.key, x.value])));
 const isFile = async p => { try { return (await stat(p)).isFile(); } catch { return false; } };
 
 createServer(async (req, res) => {
-  const send = (status, headers, body) => { res.writeHead(status, { 'Cache-Control': 'no-cache', ...headers }); res.end(body); };
+  const send = (status, headers, body) => { res.writeHead(status, { ...ALWAYS, 'Cache-Control': 'no-cache', ...headers }); res.end(body); };
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost')), path = decodeURIComponent(url.pathname);
     if (path.includes('\0') || /(^|[\\/])\.|~\d/.test(path)) return send(404, {}, 'Not found');
@@ -36,7 +38,7 @@ createServer(async (req, res) => {
       const chunks = []; for await (const c of req) chunks.push(c);
       const out = await handler(new Request(url, { method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined }));
       // Each cookie needs a header of its own
-      const headers = { 'cache-control': 'no-cache', ...Object.fromEntries(out.headers) }, cookies = out.headers.getSetCookie();
+      const headers = { ...ALWAYS, 'cache-control': 'no-cache', ...Object.fromEntries(out.headers) }, cookies = out.headers.getSetCookie();
       if (cookies.length) headers['set-cookie'] = cookies;
       res.writeHead(out.status, headers);
       return res.end(Buffer.from(await out.arrayBuffer()));
