@@ -1,5 +1,7 @@
 # Only for working on the site on this computer
 tools/
+tests/
+.github/
 
 # Read on GitHub, not on the site: how the database is made, and the guides (in any folder)
 /db/

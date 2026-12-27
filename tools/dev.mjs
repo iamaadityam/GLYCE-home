@@ -48,7 +48,7 @@ createServer(async (req, res) => {
     if (file !== ROOT && !file.startsWith(ROOT + sep)) return send(404, {}, 'Not found');
     if (!path.endsWith('/') && await isFile(join(file, 'index.html'))) return send(308, { Location: path + '/' + url.search }, '');
     if (path.endsWith('/')) file = join(file, 'index.html');
-    const found = await isFile(file) && !/^[\\/]+(tools|api|db|docs|liquid-noir[\\/]+docs)[\\/]/i.test(path);   // the live site doesn't have these either
+    const found = await isFile(file) && !/^[\\/]+(tools|tests|api|db|docs|liquid-noir[\\/]+docs)[\\/]/i.test(path);   // the live site doesn't have these either
     const type = { 'Content-Type': found ? TYPES[extname(file)] || 'application/octet-stream' : TYPES['.html'], 'Accept-Ranges': 'bytes' }, body = await readFile(found ? file : join(ROOT, '404.html'));
     // Browsers ask for films in parts, and can only start them over if they get them
     const part = found && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');

@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node tools/dev.mjs"
+    "dev": "node tools/dev.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
   }
 }

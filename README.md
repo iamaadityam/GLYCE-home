@@ -25,7 +25,8 @@ api/                    The shop's server side: orders, payments, signing in (do
 db/schema.sql           The database's tables, to be run once in Supabase
 docs/ORDERS.md          The guide to the database, Google sign-in and looking after orders
 tools/dev.mjs           Runs the whole site on this computer: node tools/dev.mjs, then http://localhost:8766
-package.json            Only tells Node that the .js files are ES modules
+tests/                  Checks of the shop's rules, the server and the pages: npm test
+package.json            Tells Node that the .js files are ES modules, and names the two commands: npm run dev and npm test
 404.html                Not-found page for the whole site
 favicon.svg
 robots.txt
@@ -143,6 +144,21 @@ node tools/dev.mjs
 
 Then open http://localhost:8766. It runs the shop's server side too. Don't use a plain file server such as Python's in this
 folder: it would hand `.env.local`, with your Razorpay, Supabase and Google keys, to anyone on the same network.
+
+## Tests
+
+```
+npm test
+```
+
+They need Node 22 or newer, and git, in a clone of this repository: no packages, no keys, and nothing is sent anywhere (Razorpay is played by a stand-in).
+
+- `tests/orders.test.mjs`: the server. What is charged, coupons, the limit on pre-orders, and that changed prices and forged payments are refused.
+- `tests/rules.test.mjs`: money, delivery dates, delivery details, and the change to the normal price on launch day.
+- `tests/pages.test.mjs`: that prices, launch day and version numbers are the same everywhere they are written, that the files the pages name
+  are there, that every script can be read, and that no key of a kind that can be recognised is in the repository.
+
+GitHub runs them on every push to `main` and on every pull request (`.github/workflows/checks.yml`). A failure there doesn't stop Vercel from publishing, so run them before you push.
 
 ## Deploy
 
