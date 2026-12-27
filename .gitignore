@@ -17,5 +17,14 @@ desktop.ini
 .env.*
 node_modules/
 
+# Orders downloaded from the owner's page hold customers' names, numbers and addresses, and this repository is public.
+# The site itself has no spreadsheets or documents, so none is ever committed.
+*.csv
+*.xls
+*.xlsx
+*.pdf
+*.doc
+*.docx
+
 # Local tooling
 .claude/
