@@ -118,6 +118,12 @@ The full text is in `replacement-policy/index.html`. Liquid Noir has short versi
 its care page, and on the payment step and the last step of the checkout. If a rule changes, change those too, and the date at the end
 of the policy. The page uses `home.css` for everything it shares with the homepage.
 
+## When a page is shared
+
+Chats and social networks show the picture named in `og:image`: `assets/images/share.jpg` for the homepage and the policy,
+`liquid-noir/assets/images/share.jpg` for Liquid Noir, both 1200 × 630. There is no price or date in them, so they don't go out of date.
+Those networks keep a picture for days, so give a new one a new name.
+
 ## Product sites
 
 Each product has its own folder, served under its name. Its paths are all relative, so nothing in it depends on where it
