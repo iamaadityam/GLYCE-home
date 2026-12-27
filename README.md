@@ -29,6 +29,7 @@ package.json            Only tells Node that the .js files are ES modules
 404.html                Not-found page for the whole site
 favicon.svg
 robots.txt
+sitemap.xml             The pages that search engines should list
 .nojekyll               Tells GitHub Pages to serve files as-is
 assets/
   css/home.css          Styles for the homepage; the orders page uses them too

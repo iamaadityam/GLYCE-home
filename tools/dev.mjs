@@ -17,7 +17,7 @@ const ENV = join(ROOT, '.env.local');
 const readKeys = () => { if (existsSync(ENV)) for (const [k, v] of Object.entries(parseEnv(readFileSync(ENV, 'utf8')))) if (v) process.env[k] = v; };
 readKeys();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
+  '.svg': 'image/svg+xml', '.xml': 'application/xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
 const isFile = async p => { try { return (await stat(p)).isFile(); } catch { return false; } };
 
 createServer(async (req, res) => {
