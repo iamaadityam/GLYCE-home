@@ -446,7 +446,10 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .qty{display:flex;align-items:center;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2);background:rgba(0,0,0,.35)}
 .qty button{width:44px;height:44px;background:none;border:0;color:inherit;font:300 20px var(--display);cursor:pointer}
 .qty button:disabled{color:var(--g2);cursor:default}
-.qty output{min-width:28px;text-align:center;font:400 15px var(--display)}
+.qty output{min-width:28px;text-align:center;font:400 15px var(--display);overflow:hidden}
+.qty output i{display:block;font-style:normal}
+.qty .up i{animation:roll .28s var(--glide)}.qty .down i{animation:roll .28s var(--glide);--from:-18px}
+@keyframes roll{from{opacity:0;transform:translateY(var(--from,18px))}}
 .rm{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0;font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 @media (hover:hover){.rm:hover{color:var(--wh)}.qty button:not(:disabled):hover{background:rgba(255,255,255,.08)}}
 
@@ -489,6 +492,15 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 /* Continue steps aside while the Google button is the way on */
 .bctas .btn.off{visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
 /* A second, quieter button beside a white one: the same fill, the other way round */
+/* What a button says back. Busy: three squares where the arrow was. Done: a tick. Something is missing: a short shake. */
+.btn.load::after,.crow .btn.load::after,.inapp .btn.ok::after{content:""}
+.btn.load::after{width:26px;height:6px;margin-left:12px;background:linear-gradient(90deg,currentColor 6px,transparent 6px 10px,currentColor 10px 16px,transparent 16px 20px,currentColor 20px);animation:load .9s steps(4,jump-none) infinite}
+.btn.ok::after,.inapp .btn.ok::after{content:"";width:6px;height:11px;margin:-3px 3px 0 15px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);animation:tick .3s var(--glide) backwards}
+.btn.load,.btn.ok{gap:0}.btn.ok:disabled{opacity:1}
+.btn.no{animation:no .36s linear}
+@keyframes load{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes tick{from{opacity:0;transform:rotate(45deg) scale(.2)}}
+@keyframes no{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .btn.quiet{background:var(--tile);color:var(--wh);box-shadow:inset 0 0 0 1px var(--hair2)}
 .btn.quiet::before{background:var(--wh)}
 @media (hover:hover){.btn.quiet:hover{color:var(--bk)}}

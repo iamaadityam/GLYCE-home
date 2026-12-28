@@ -20,6 +20,9 @@ let step = 'order', to = step, busy = false, isOpen = false, lastFocus = null, s
 
 // ---------- Money ----------
 const fee = () => (cart.count() ? STORE.deliveryFee || 0 : 0);
+// A button that can't do what was asked shakes its head
+function no(b) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
+bag.addEventListener('animationend', e => { if (e.animationName === 'no') e.target.classList.remove('no'); });
 const listTotal = () => cart.lines().reduce((n, l) => n + (l.product.compareAt || l.product.price) * l.qty, 0);
 let coupon = null;                           // { code, off }: a code the shop has said is good, and what it takes off the whole order
 const off = () => (coupon && cart.count() ? coupon.off : 0);
@@ -46,6 +49,9 @@ function renderPayNote() {
 $('payProvider').textContent = isPreview() ? 'Preview' : 'Secured by Razorpay';
 
 // ---------- Rendering ----------
+// The quantity rolls up or down to its new number, once
+let counts = {};
+const rolled = l => { const was = counts[l.id]; return !was || was === l.qty ? '' : ` class="${l.qty > was ? 'up' : 'down'}"`; };
 function renderOrder() {
   const lines = cart.lines();
   // Keep focus on the button that was pressed when the lines are redrawn
@@ -55,9 +61,10 @@ function renderOrder() {
       <div class="binfo"><strong>${l.product.name}</strong><span>${l.product.variant}${l.product.spec ? ' · ' + l.product.spec : ''}</span></div>
       ${priceHtml(l.product.price * l.qty, (l.product.compareAt || 0) * l.qty)}
       <div class="bctl">
-        <div class="qty" role="group" aria-label="Quantity"><button type="button" data-act="dec" aria-label="One fewer"${l.qty <= 1 ? ' disabled' : ''}>−</button><output aria-live="polite">${l.qty}</output><button type="button" data-act="inc" aria-label="One more"${l.qty >= most ? ' disabled' : ''}>+</button></div>
+        <div class="qty" role="group" aria-label="Quantity"><button type="button" data-act="dec" aria-label="One fewer"${l.qty <= 1 ? ' disabled' : ''}>−</button><output aria-live="polite"${rolled(l)}><i>${l.qty}</i></output><button type="button" data-act="inc" aria-label="One more"${l.qty >= most ? ' disabled' : ''}>+</button></div>
       </div>
     </div>`).join('');
+  counts = Object.fromEntries(lines.map(l => [l.id, l.qty]));
   if (keep) {
     const b = $('lines').querySelector(`.bline[data-id="${keep[0]}"] [data-act="${keep[1]}"]`);
     (b && !b.disabled ? b : $('bclose')).focus({ preventScroll: true });
@@ -106,6 +113,7 @@ function renderSummary() {
 
 function renderCta() {
   if (busy) return;
+  next.classList.remove('load', 'ok');
   next.disabled = step !== 'done' && (!cart.count() || !!full);
   next.classList.toggle('off', step === 'signin' && mustSignIn());   // the way on is the Google button
   // The amount drops out of "Place order" on the narrowest phones (the total sits just above the button)
@@ -260,7 +268,7 @@ const readCustomer = () => cleanCustomer(Object.fromEntries(Object.entries(FIELD
 function detailsOk() {
   let first = null;
   for (const key in FIELDS) if (!check(key, true) && !first) first = $(FIELDS[key]);
-  if (first) { first.focus(); return false; }
+  if (first) { first.focus(); no(next); return false; }
   return true;
 }
 
@@ -285,7 +293,8 @@ function renderCoupon() {
   if (coupon) cIn.value = coupon.code;
   cIn.readOnly = !!(coupon || applying);
   $('coup').classList.toggle('on', !!coupon);
-  cBtn.innerHTML = applying ? 'Checking…' : (coupon ? 'Remove' : 'Apply') + '<span class="vh"> coupon</span>';
+  cBtn.classList.toggle('load', !!applying);
+  cBtn.innerHTML = applying ? 'Checking' : (coupon ? 'Remove' : 'Apply') + '<span class="vh"> coupon</span>';
 }
 // What it does to the amounts: during pre-booking nothing changes about what is paid now, so say where the money comes off
 const couponWords = () => `${formatMoney(off())} off. ` + (dueLater() ? `${formatMoney(dueNow())} now, ${formatMoney(dueLater())} before dispatch.` : `You pay ${formatMoney(dueNow())}.`);
@@ -294,7 +303,7 @@ const couponWords = () => `${formatMoney(off())} off. ` + (dueLater() ? `${forma
 function applyCoupon() {
   if (applying) return applying;
   const code = cIn.value.trim();
-  if (!code) { sayCoupon('Type your code first.', true); cIn.focus(); return Promise.resolve(false); }
+  if (!code) { sayCoupon('Type your code first.', true); no(cBtn); cIn.focus(); return Promise.resolve(false); }
   sayCoupon('');
   asks++;
   applying = (api.quote ? api.quote({ items: cart.items(), code }) : Promise.reject(new Error('Please reload the page to use a code.'))).then(c => {
@@ -303,7 +312,7 @@ function applyCoupon() {
     // On a phone, put the keyboard away: the amounts are under it
     if (document.activeElement === cIn && matchMedia('(pointer:coarse)').matches) cIn.blur();
     return true;
-  }, x => { applying = null; refused = x.coupon ? code : ''; renderCoupon(); sayCoupon(x.message, true); return false; });
+  }, x => { applying = null; refused = x.coupon ? code : ''; renderCoupon(); sayCoupon(x.message, true); no(cBtn); return false; });
   renderCoupon();
   return applying;
 }
@@ -463,6 +472,11 @@ $('copyLink').addEventListener('click', async () => {
     try { ok = document.execCommand('copy'); } catch { ok = false; }
     t.remove(); $('copyLink').focus({ preventScroll: true });
   }
+  if (ok) {
+    const b = $('copyLink');
+    b.textContent = 'Copied'; b.classList.add('ok');
+    clearTimeout(b.back); b.back = setTimeout(() => { b.textContent = 'Copy link'; b.classList.remove('ok'); }, 2400);
+  }
   $('copied').textContent = ok ? 'Link copied. Paste it into Chrome or Safari.' : 'The link couldn’t be copied. The address is ' + link;
 });
 
@@ -471,7 +485,7 @@ function setBusy(on) {
   busy = on;
   next.disabled = on; back.disabled = on; $('bclose').disabled = on;
   bag.querySelectorAll('input,textarea,select,.qty button,.rm,#cBtn').forEach(el => { el.disabled = on; });
-  if (on) next.textContent = 'Processing…'; else { renderOrder(); renderCta(); }
+  if (on) { next.textContent = 'Processing'; next.classList.add('load'); } else { renderOrder(); renderCta(); }
 }
 
 async function placeOrder() {
@@ -514,6 +528,7 @@ async function placeOrder() {
       const dd = d.querySelector('dd'); dd.textContent = rows[i][1]; dd.style.whiteSpace = 'pre-line';
     });
     askRating(me.user && api.rate && !isPreview() && !res.unconfirmed ? res.orderId : '');
+    next.textContent = paid ? 'Paid' : 'Placed'; next.classList.replace('load', 'ok');
     try { await show('done'); } catch { /* the order is placed, whatever happens to the page */ }
     cart.clear();                            // only now, or the summary would show an empty order on its way out
     $('doneClose').focus({ preventScroll: true });
@@ -565,12 +580,12 @@ $('rate').addEventListener('submit', async e => {
   e.preventDefault();
   if (sending || !starred()) return;
   const id = rating, send = $('rateSend');
-  sending = true; sayRating(''); $('stars').disabled = true; send.textContent = 'Sending…'; send.setAttribute('aria-disabled', 'true');
+  sending = true; sayRating(''); $('stars').disabled = true; send.textContent = 'Sending'; send.classList.add('load'); send.setAttribute('aria-disabled', 'true');
   let failed = '';
   try { await api.rate({ id, stars: starred(), comment: $('rateSay').value.trim() }); } catch (x) { failed = x.message; }
-  sending = false; $('stars').disabled = false; send.textContent = 'Send'; send.removeAttribute('aria-disabled');
+  sending = false; $('stars').disabled = false; send.textContent = 'Send'; send.classList.remove('load'); send.removeAttribute('aria-disabled');
   if (id !== rating) return;                 // closed meanwhile, and on to another order
-  if (failed) { sayRating(failed, true); return; }
+  if (failed) { sayRating(failed, true); no(send); return; }
   $('rateMore').hidden = true; $('rateAgain').hidden = false;
   sayRating('Thank you. That helps us.');
   if (isOpen) $('rateAgain').focus({ preventScroll: true });
