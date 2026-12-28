@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GLYCE · Glass mousepads, made in India</title>
-<meta name="description" content="GLYCE makes glass mousepads in India. Meet Edge 2.0 in Liquid Noir: 3.5 mm glass with a nano-etched surface, UV-printed, on a full anti-slip base. ₹2,499, by UPI or card.">
+<meta name="description" content="GLYCE makes glass mousepads in India. See why glass and not cloth, and meet Edge 2.0 in Liquid Noir: 3.5 mm glass with a nano-etched surface, UV-printed, on a full anti-slip base.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://www.glyceperipherals.in/">
@@ -23,12 +23,12 @@
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/images/landing.jpg" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/home.css?v=17">
+<link rel="stylesheet" href="assets/css/home.css?v=18">
 <!-- Launch day, as in liquid-noir/assets/js/store/catalog.js (closes). From then on .live is on the page before it is first drawn, and
      home.css shows what is marked if-live instead of if-pre. home.js puts it right if this clock is wrong. -->
 <script>document.documentElement.classList.add('js');window.glyceLaunch=Date.parse('2026-12-31T00:00:00+05:30');if(Date.now()>=glyceLaunch)document.documentElement.classList.add('live')</script>
 <script src="liquid-noir/assets/js/glass.js?v=35"></script>
-<script src="assets/js/home.js?v=14" defer></script>
+<script src="assets/js/home.js?v=15" defer></script>
 </head>
 <body>
 <!-- The glass tiles that cover the screen for links. Opened from Liquid Noir, which covered itself with them first, the page starts under
@@ -42,8 +42,8 @@
 <header class="hdr">
   <a class="logo" href="#top" aria-label="GLYCE, back to top">GLYCE</a>
   <nav aria-label="Main">
-    <a href="#collection">Collection</a>
     <a href="#why">Why glass</a>
+    <a href="#collection">Collection</a>
     <a href="#team">Team</a>
     <a class="acct" href="/account/"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="6.5" r="3.5"/><path d="M3 18.5c0-4 3-6 7-6s7 2 7 6"/></svg><span>Your orders</span></a>
     <a class="btn" href="/liquid-noir/">Liquid Noir <i aria-hidden="true">→</i></a>
@@ -75,11 +75,48 @@
     </div>
   </section>
 
+  <!-- The page is told as a story, and the price comes last: most visitors have never used a glass pad. What cloth does over time, why
+       glass, what makes GLYCE's different, and only then the pad and what it costs. -->
   <section class="band lead" id="about" aria-labelledby="aboutTitle">
     <div class="wrap">
       <p class="eyebrow rv">GLYCE</p>
-      <h2 class="rv" id="aboutTitle">Glass mousepads, made in India.</h2>
-      <p class="lede rv">Every GLYCE pad is 3.5 mm of glass with a nano-etched surface and the design UV-printed into it, on a full anti-slip foam base. The print doesn't rub off, and the pad glides the same on day five hundred as on day one.</p>
+      <h2 class="rv" id="aboutTitle">A mousepad made of glass.</h2>
+      <p class="lede rv">Never used one? Most people haven't. So before anything else: what happens to a cloth pad, why we chose glass, and what makes ours different.</p>
+    </div>
+  </section>
+
+  <!-- Two pads, five hundred days each. The section stays on screen while the page scrolls through it: the days count up, the cloth pad
+       wears, turns to glass tile by tile, and the days count up again. home.js draws the pads on the canvas and picks the words. Without
+       scripts, or with reduced motion, the four parts simply stand side by side. -->
+  <section class="tale" id="why" aria-labelledby="whyTitle">
+    <div class="tstage">
+      <div class="wrap">
+        <div class="tsay">
+          <h2 class="eyebrow" id="whyTitle">Why glass, and not cloth</h2>
+          <ol class="beats">
+            <li><h3>This is cloth</h3><p>Thousands of woven fibres. While it's new, your mouse moves over them nicely.</p></li>
+            <li><h3>Cloth wears</h3><p>The fibres flatten where you play most. Sweat and dust soak in, the edges can fray, and the glide you got used to slowly changes.</p></li>
+            <li><h3>This is glass</h3><p>One solid sheet: 3.5 mm of tempered glass with a nano-etched surface. No fibres to flatten, and nothing to soak in.</p></li>
+            <li><h3>Same glide, every day</h3><p>Day five hundred feels like day one. Sweat, dust and fingerprints come off with a microfibre cloth. No washing, no drying.</p></li>
+          </ol>
+        </div>
+        <div class="tshow" aria-hidden="true">
+          <p class="thud"><span class="tkind">Cloth</span><span>Day <b class="tday">001</b></span></p>
+          <canvas width="530" height="480"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band diff" id="different" aria-labelledby="diffTitle">
+    <div class="wrap">
+      <div class="head"><p class="eyebrow rv">Why GLYCE</p><h2 class="rv" id="diffTitle">What makes ours different</h2></div>
+      <div class="cols">
+        <div class="rv rv-f rv-lt"><b>01</b><h3>Made in India</h3><p>Every GLYCE pad is made here, and you can <a href="#team">see who's behind it</a>.</p></div>
+        <div class="rv rv-f rv-lt"><b>02</b><h3>The design is in the glass</h3><p>It's UV-printed and cured in, so it never rubs off.</p></div>
+        <div class="rv rv-f rv-lt"><b>03</b><h3>It stays put</h3><p>A full anti-slip foam base grips your desk edge to edge, and keeps the glass from rattling.</p></div>
+        <div class="rv rv-f rv-lt"><b>04</b><h3>Ready to play</h3><p>10 PTFE mouse skates and a microfibre cloth are in the box. If it's damaged on its way to you, <a href="/replacement-policy/">we replace it</a>.</p></div>
+      </div>
     </div>
   </section>
 
@@ -118,18 +155,6 @@
           <p class="eyebrow">Next</p>
           <h3>More designs on the way</h3>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band why" id="why" aria-labelledby="whyTitle">
-    <div class="wrap">
-      <div class="head"><p class="eyebrow rv">Why glass</p><h2 class="rv" id="whyTitle">Why glass beats cloth</h2></div>
-      <div class="cols">
-        <div class="rv rv-f rv-lt"><b>01</b><h3>Nano-etched surface</h3><p>3.5 mm of tempered glass.</p></div>
-        <div class="rv rv-f rv-lt"><b>02</b><h3>Same glide, every day</h3><p>Glass doesn't fray, pill or slow down. Day one feels like day five hundred.</p></div>
-        <div class="rv rv-f rv-lt"><b>03</b><h3>One wipe, back to new</h3><p>Sweat, dust and fingerprints come off with a microfibre cloth. No washing, no drying.</p></div>
-        <div class="rv rv-f rv-lt"><b>04</b><h3>A print that stays</h3><p>The design is UV-cured into the glass, so it never rubs off.</p></div>
       </div>
     </div>
   </section>

@@ -103,6 +103,16 @@ third of a second while the graphics card prepares. So as each page opens, or la
 a few frames, or up to a second on someone's first visit. When you add a new kind of effect to a page, add
 a sample of it there.
 
+## The order of the homepage
+
+The page is told as a story, and the price comes last, because most visitors have never used a glass pad: what a glass mousepad is, what
+happens to a cloth one and why glass (`.tale`), what makes GLYCE's different, and then the pad with its price. Liquid Noir keeps the price
+off its first screen too, and links to the story just before the price. A test in `tests/pages.test.mjs` checks the order.
+
+`.tale` stays on screen while its track (340svh, in `home.css`) scrolls by. `home.js` shows three pictures on one canvas: `cloth.jpg` and
+`cloth-worn.jpg` (drawn, not photographed; 1060 × 960, with the pad 900 × 800 in the middle), and the product card's picture. The words are the four parts of the list in `index.html`; when each one
+shows is set in `say()`. With reduced motion, or without scripts, the four parts stand side by side.
+
 ## The mousepad picture
 
 `assets/images/liquid-noir-pad.webp`, on the product card, is the print with the pad's rounded corners, glass edge and shadow

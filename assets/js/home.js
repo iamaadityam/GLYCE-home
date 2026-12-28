@@ -23,6 +23,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().the
 // A refresh starts from the very top (the landing), not wherever the page was left, unless the address names a section
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 if (!location.hash) scrollTo(0, 0);
+// An address that names a section goes there at once: gliding, the page would rush past everything above it, perhaps as the tiles it was
+// opened under are clearing
+else { const s = document.getElementById(location.hash.slice(1)); if (s && s.id !== 'top') { html.style.scrollBehavior = 'auto'; s.scrollIntoView(); html.style.scrollBehavior = ''; } }
 
 let busy = false;                    // while a link's tiles are over the screen
 let taping = false;                  // while the tape of words runs past
@@ -515,6 +518,134 @@ if (!still && window.glassTiles) {
     html.style.scrollBehavior = '';
     frames(4).then(clear);             // once what is under them has been drawn, and a picture there has put its own tiles up
   });
+}
+
+// ---------- Why glass: a cloth pad and a glass one, five hundred days each ----------
+// The section stays on screen while its track scrolls by. The days count up and the cloth pad wears where the mouse goes, it turns
+// to glass tile by tile, and the days count up again. One solid canvas shows it all: two or three pictures and a mouse, painted only
+// while the page is moving through the section.
+const tale = $('.tale'), tv = tale && tale.querySelector('canvas'), tg = tv && tv.getContext && tv.getContext('2d', { alpha: false });
+if (tg && !still) {
+  const beats = [...tale.querySelectorAll('.beats li')], kind = tale.querySelector('.tkind'), day = tale.querySelector('.tday');
+  // The canvas in millimetres: the pad is 450 by 400, with 40 around it for the fringe
+  const MW = 530, MH = 480, M = 40, PW = 450, PH = 400, TAU = Math.PI * 2;
+  const seg = (p, a, b) => clamp((p - a) / (b - a)), soft = t => t * t * (3 - 2 * t);
+  const box = (x, l, t, w, h, r) => { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); };
+
+  // The pads are pictures: the cloth one new and worn out, each filling the canvas, and the glass one from the product's card further
+  // down, which shows the pad 310 of its 422 units across. (Drawing the cloth here, with its weave, stains and fringe, held the page up
+  // for up to half a second the first time, just as the landing scrolled away.) at: the part of the picture the canvas shows.
+  const pads = ['cloth.jpg', 'cloth-worn.jpg', 'liquid-noir-pad.webp'].map(file => ({ file, img: null, at: [0, 0, 1, 1] }));
+  const [fresh, worn, glass] = pads;
+  // Until a picture is here, or if it never comes, a plain dark pad stands in: with the print, if it is to be the glass one
+  const standIn = n => {
+    tg.save(); tg.setTransform(tv.width / MW, 0, 0, tv.width / MW, 0, 0); box(tg, M, M, PW, PH, 12); tg.clip(); tg.fillStyle = n === glass ? '#0a0a0a' : '#1f1f20'; tg.fillRect(M, M, PW, PH);
+    if (n === glass && print.complete && print.naturalWidth) tg.drawImage(print, M, M, PW, PH);
+    tg.restore();
+  };
+  // A pad, or just the part of it in x0, y0 to x1, y1, in canvas pixels
+  const lay = (n, x0 = 0, y0 = 0, x1 = tv.width, y1 = tv.height) => {
+    if (!n.img) { tg.save(); tg.beginPath(); tg.rect(x0, y0, x1 - x0, y1 - y0); tg.clip(); standIn(n); tg.restore(); return; }
+    const [l, t, w, h] = n.at, iw = n.img.width, ih = n.img.height, sx = w * iw / tv.width, sy = h * ih / tv.height;
+    tg.drawImage(n.img, l * iw + x0 * sx, t * ih + y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy, x0, y0, x1 - x0, y1 - y0);
+  };
+
+  // Where the mouse is after a share a of the days: loops round the middle, as in play
+  const spot = a => [M + PW / 2 + 118 * Math.sin(a * TAU * 1.5 + .5), M + PH / 2 - 4 + 74 * Math.sin(a * TAU * 2.5 + 1.1)];
+  const mouse = (a, light) => {
+    // Its trail, from oldest to newest; on the print it lies in a dark groove, or it would be lost among the lines
+    const trail = (colour, width, strong) => {
+      tg.strokeStyle = colour; tg.lineWidth = width;
+      for (let i = 26; i > 0; i--) {
+        const b = a - i * .009, c = b + .009; if (c <= 0) continue;
+        const [x0, y0] = spot(Math.max(0, b)), [x1, y1] = spot(c);
+        tg.globalAlpha = (1 - i / 27) * strong; tg.beginPath(); tg.moveTo(x0, y0); tg.lineTo(x1, y1); tg.stroke();
+      }
+    };
+    tg.lineCap = 'butt'; if (light) trail('#000', 13, .95); trail('#fff', light ? 3 : 1.8, light ? 1 : .5);
+    tg.globalAlpha = 1;
+    const [x, y] = spot(a), hair = 1.4 * MW / (tv.clientWidth || MW);
+    tg.save(); tg.translate(x, y); tg.rotate(-.12);
+    tg.beginPath(); tg.moveTo(0, -56); tg.bezierCurveTo(24, -56, 31, -40, 30, -14); tg.bezierCurveTo(29, 4, 34, 18, 32, 34); tg.bezierCurveTo(30, 52, 16, 60, 0, 60);
+    tg.bezierCurveTo(-16, 60, -30, 52, -32, 34); tg.bezierCurveTo(-34, 18, -29, 4, -30, -14); tg.bezierCurveTo(-31, -40, -24, -56, 0, -56); tg.closePath();
+    tg.fillStyle = '#050505'; tg.fill(); tg.lineWidth = hair; tg.strokeStyle = '#f4f4f2'; tg.stroke();
+    tg.beginPath(); tg.moveTo(0, -56); tg.lineTo(0, -44); tg.moveTo(0, -24); tg.lineTo(0, -8); tg.moveTo(-30, -8); tg.quadraticCurveTo(0, 0, 30, -8); tg.strokeStyle = 'rgba(244,244,242,.5)'; tg.stroke();
+    box(tg, -3.6, -44, 7.2, 20, 3.6); tg.strokeStyle = '#f4f4f2'; tg.stroke();
+    tg.restore();
+  };
+
+  // The tiles the glass comes in with, from the lower left to the upper right, each a little early or late, the same way every time
+  const NX = 10, NY = 9, tiles = [], FLIP = [.45, .63];
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) tiles.push([i, j, (i + NY - 1 - j) / (NX + NY - 2) * .55 + (i * 37 + j * 71 + i * j * 13) % 17 / 100]);
+  const paint = p => {
+    const w = tv.width, h = tv.height, first = soft(seg(p, .06, .42)), flip = seg(p, ...FLIP), second = soft(seg(p, .67, .95)), light = flip >= 1;
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalAlpha = 1; tg.fillStyle = '#000'; tg.fillRect(0, 0, w, h);
+    if (light) lay(glass);
+    else {
+      if (first < 1) lay(fresh);
+      if (first > 0) { tg.globalAlpha = first; lay(worn); tg.globalAlpha = 1; }
+      if (flip > 0) tiles.forEach(([i, j, late]) => {
+        const t = clamp((flip - late) / .28); if (!t) return;
+        const e = 1 - Math.pow(1 - t, 3), l = i * w / NX, u = j * h / NY, a = w / NX * e / 2, b = h / NY * e / 2, x = l + w / NX / 2, y = u + h / NY / 2;
+        const x0 = Math.round(x - a), y0 = Math.round(y - b), x1 = Math.round(x + a), y1 = Math.round(y + b);
+        if (x1 <= x0 || y1 <= y0) return;
+        tg.fillStyle = '#000'; tg.fillRect(x0, y0, x1 - x0, y1 - y0); lay(glass, x0, y0, x1, y1);
+      });
+    }
+    tg.setTransform(w / MW, 0, 0, w / MW, 0, 0); mouse(flip < .5 ? first : second, light);
+    const n = String(1 + Math.round(499 * (flip < .5 ? first : second))).padStart(3, '0'), what = flip < .5 ? 'Cloth' : 'Glass';
+    if (day.textContent !== n) day.textContent = n;
+    if (kind.textContent !== what) kind.textContent = what;
+  };
+
+  let near = false, cur = null, target = 0, raf = 0, last = 0, on = -1;
+  const say = (p, seen) => {
+    const n = !seen ? -1 : p < .2 ? 0 : p < .5 ? 1 : p < .73 ? 2 : 3; if (n === on) return; on = n;
+    beats.forEach((el, i) => { el.classList.toggle('on', i === n); el.classList.toggle('gone', i < n); });
+  };
+  const tick = now => {
+    raf = 0; if (!near) { last = 0; return; }
+    const dt = last ? Math.min(64, now - last) : 16.7; last = now;
+    cur = cur === null ? target : cur + (target - cur) * (1 - Math.pow(1 - (SMOOTH ? .2 : .12), dt / 16.7));
+    if (Math.abs(target - cur) < .0004) cur = target;
+    paint(cur); if (cur !== target) soon(); else last = 0;
+  };
+  function soon() { if (!raf && near) raf = requestAnimationFrame(tick); }
+  const look = () => {
+    if (!near) return;
+    const r = tale.getBoundingClientRect(), len = r.height - innerHeight, p = len > 0 ? clamp(-r.top / len) : 0;
+    say(p, r.top < innerHeight * .55); if (p !== target || cur === null) { target = p; soon(); }
+  };
+  // As sharp as the screen, and painted again at once, before the page is next drawn: a new size empties the canvas
+  const size = () => {
+    const w = Math.round(tv.clientWidth * Math.min(lite ? 1.5 : 2, devicePixelRatio || 1)); if (!w || w === tv.width) return;
+    tv.width = w; tv.height = Math.round(w * MH / MW); look(); cur = target; if (near) paint(cur);
+  };
+  // The pictures are fetched and unpacked at the first scroll, or once the page has been open for a while, and never later than when the
+  // section is a screen away
+  let asked = false;
+  const unpack = async src => {
+    // As a bitmap it is unpacked away from the page, once; an image could be unpacked again as it is painted, with the page waiting
+    if (window.createImageBitmap && window.fetch) try { const res = await fetch(src); if (res.ok) return await createImageBitmap(await res.blob()); } catch (e) { /* an older browser: as an image, then */ }
+    const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = src; }); return img;
+  };
+  const ahead = () => {
+    if (asked) return; asked = true;
+    pads.forEach(async n => {
+      let img; try { img = await unpack('assets/images/' + n.file); } catch (e) { return; }   // the stand-in stays
+      if (n === glass) { const u = 310 / PW, h = 422 * img.height / img.width; n.at = [(56.4 - M * u) / 422, (80.9 - M * u) / h, MW * u / 422, MH * u / h]; }
+      n.img = img; soon();
+    });
+  };
+  if (!(navigator.connection || {}).saveData) { addEventListener('scroll', ahead, { passive: true, once: true }); setTimeout(ahead, 6000); }
+  addEventListener('scroll', look, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(size).observe(tv); else { size(); addEventListener('resize', size); }
+  // A link here lands on the right picture at once, instead of easing to it
+  const before = settle; settle = () => { before(); near = true; cur = null; ahead(); look(); };
+  const come = () => { ahead(); size(); cur = null; look(); };
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) come(); }, { rootMargin: '100% 0px' }).observe(tale);
+  else { near = true; come(); }
+  tv.addEventListener('contextrestored', soon);
 }
 
 // The team photo comes in through the tiles: they fill its place as it arrives, wait until it is well in view (or a moment has

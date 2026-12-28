@@ -156,6 +156,57 @@ html:not(.live) .if-live,.live .if-pre{display:none!important}
 @media (max-width:980px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.cols{grid-template-columns:1fr}}
 
+.cols a{color:var(--wh);text-decoration-color:var(--hair2);text-underline-offset:4px}
+@media (hover:hover){.cols a:hover{text-decoration-color:currentColor}}
+
+/* ---------- Why glass: a cloth pad and a glass one, five hundred days each ----------
+   .tale is the scroll track; .tstage stays on screen for its length (home.js draws the pad and sets .on). --th is the header's height. */
+.tale{position:relative;height:340vh;height:340svh;scroll-margin-top:-90px;--th:76px}
+.tstage{position:-webkit-sticky;position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;align-items:center;padding:var(--th) 0 24px}
+.tstage .wrap{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(24px,5vw,76px);align-items:center}
+.tale .eyebrow{line-height:1.6}
+/* The four parts lie on top of one another, and one shows at a time: it comes up from below as the last one leaves upwards */
+.beats{list-style:none;margin:clamp(10px,2vh,22px) 0 0;padding:0;display:grid}
+.beats li{grid-area:1/1}
+.beats h3{font-size:clamp(28px,3.9vw,58px);max-width:11ch}
+.beats p{margin-top:clamp(12px,2.2vh,22px);max-width:38ch;color:var(--g);font-size:clamp(15px,1.25vw,17px)}
+.js .beats li{opacity:0;transform:translate3d(0,26px,0);transition:opacity .22s ease,transform .5s var(--ease)}
+.js .beats li.gone{transform:translate3d(0,-26px,0)}
+.js .beats li.on{opacity:1;transform:none;transition:opacity .45s ease .12s,transform .7s var(--glide) .08s}
+/* The pad is as big as its column and the screen's height allow, and reaches past the text's margin on wide screens */
+.tshow{margin-right:clamp(-150px,calc((1240px - 100vw)/2),0px)}
+.tshow>*{width:100%;width:min(100%,calc((100vh - var(--th) - 74px)*1.104));width:min(100%,calc((100svh - var(--th) - 74px)*1.104));margin-left:auto;margin-right:auto}
+.tshow canvas{display:block;max-width:100%;height:auto;aspect-ratio:530/480;background:var(--bk)}
+.thud{display:flex;justify-content:space-between;padding:0 7.5%;font:500 11px/1.5 var(--display);letter-spacing:.28em;text-transform:uppercase;color:var(--g)}
+.thud b{display:inline-block;min-width:3.1em;text-align:right;font-weight:500;color:var(--wh);font-variant-numeric:tabular-nums}
+@media (max-width:1100px) and (orientation:portrait){
+  .tale{--th:78px}
+  .tstage{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  .tstage .wrap{grid-template-columns:1fr;gap:clamp(8px,2.6vh,28px)}
+  .tshow{order:-1;margin:0 calc(var(--pad)*-1)}
+  .thud{padding:0 var(--pad)}
+  .tshow>*{width:min(100%,calc((100vh - var(--th) - 290px)*1.104));width:min(100%,calc((100svh - var(--th) - 290px)*1.104))}
+  .beats h3{max-width:none}
+}
+@media (max-height:480px){.tale{--th:56px}.tstage{padding-bottom:10px}.tshow>*{width:min(100%,calc((100vh - 96px)*1.104));width:min(100%,calc((100svh - 96px)*1.104))}.beats h3{font-size:24px}.beats p{font-size:14px;line-height:1.5}}
+/* Without scripts, or with reduced motion: no track and no pads, just the four parts side by side */
+html:not(.js) .tale{height:auto;scroll-margin-top:0}
+html:not(.js) .tstage{position:static;height:auto;display:block;padding:clamp(56px,10vh,110px) 0}
+html:not(.js) .tstage .wrap{display:block}
+html:not(.js) .tshow{display:none}
+html:not(.js) .beats{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:40px clamp(20px,3vw,40px);margin-top:28px}
+html:not(.js) .beats li{grid-area:auto}
+html:not(.js) .beats h3{font-size:clamp(17px,1.5vw,21px);max-width:none}
+@media (prefers-reduced-motion:reduce){
+  .tale{height:auto;scroll-margin-top:0}
+  .tstage{position:static;height:auto;display:block;padding:clamp(56px,10vh,110px) 0}
+  .tstage .wrap{display:block}
+  .tshow{display:none}
+  .beats{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:40px clamp(20px,3vw,40px);margin-top:28px}
+  .js .beats li{grid-area:auto;opacity:1;transform:none;transition:none}
+  .beats h3{font-size:clamp(17px,1.5vw,21px);max-width:none}
+}
+
 /* ---------- Footer ---------- */
 .foot{border-top:1px solid var(--hair);padding:64px 0 calc(28px + env(safe-area-inset-bottom))}
 .foot .wrap{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px}

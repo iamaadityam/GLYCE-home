@@ -52,6 +52,12 @@ test('no two animations in a stylesheet share a name, or the later one replaces 
   }
 });
 
+test('on both pages the price comes after the reasons', () => {
+  const price = formatMoney(pad.price), body = page => page.slice(page.indexOf('<body'));
+  for (const id of ['why', 'different', 'collection']) assert.ok(body(home).indexOf(`id="${id}"`) < body(home).indexOf(price), id);
+  for (const id of ['specs', 'buy']) assert.ok(body(shop).indexOf(`id="${id}"`) < body(shop).indexOf(price), id);
+});
+
 test('everything the shop keeps for offline is there', () => {
   const list = /const PRECACHE = \[([\s\S]*?)\]/.exec(read('liquid-noir/sw.js'))[1];
   for (const [, file] of list.matchAll(/'([^'?]+)(?:\?v=)?'/g)) assert.ok(existsSync(join(ROOT, 'liquid-noir', file)), file);
