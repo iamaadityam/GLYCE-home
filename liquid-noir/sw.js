@@ -12,7 +12,7 @@
    Paths are relative to this file, so it only ever looks after the liquid-noir folder, wherever the site is served from.
    Bump VERSION on every deploy, and the ?v= numbers in index.html with it: the new worker precaches fresh copies, takes
    over at once and deletes the old cache. */
-const VERSION = '35';
+const VERSION = '36';
 const CACHE = 'glyce-v' + VERSION;
 const ROOT = new URL('./', self.location).href;           // https://<site>/liquid-noir/
 const at = path => new URL(path, ROOT).href;
@@ -46,7 +46,7 @@ const PRECACHE = [
   'assets/js/store/payments/cod.js',
   'assets/js/store/payments/razorpay.js',
   'assets/images/top.jpg',
-  'assets/images/base.jpg',
+  'assets/images/foam-base.jpg',
   'assets/fonts/oxanium-latin.woff2',
   'assets/fonts/inter-latin.woff2',
   'assets/fonts/inter-rupee.woff2'

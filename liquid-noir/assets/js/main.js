@@ -8,7 +8,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
   setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(reg,{timeout:8000}):reg(),4000)},{once:true});
 // Here and in the menu, both wordings are written: the one for pre-booking and the one for normal sale (.live, in index.html)
 const either=(pre,live)=>'<span class="if-pre">'+pre+'</span><span class="if-live">'+live+'</span>';
-const msgs=[['GLYCE EDGE 2.0 LAUNCHES 31 DECEMBER','GLYCE EDGE 2.0 IS OUT NOW'],['3.5 MM NANO-ETCHED GLASS','PAY BY UPI OR CARD'],['LIMITED TO 50 PRE-ORDERS','10 PTFE MOUSE SKATES INCLUDED']];
+const msgs=[['GLYCE EDGE 2.0 LAUNCHES 31 DECEMBER','GLYCE EDGE 2.0 IS OUT NOW'],['4 MM NANO-ETCHED GLASS','PAY BY UPI OR CARD'],['LIMITED TO 50 PRE-ORDERS','10 PTFE MOUSE SKATES INCLUDED']];
 // Repeated so each of the two copies is wider than any screen, which keeps the loop seamless
 const t=[...msgs,...msgs,...msgs].map(m=>either(...m)+'<span>↓</span>').join('');$('tick').innerHTML=t;$('tick2').innerHTML=t;
 // It holds still until the graphics card is ready for the page (below), which would have it move in jerks
