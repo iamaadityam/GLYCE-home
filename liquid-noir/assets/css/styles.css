@@ -151,10 +151,8 @@ header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 .hero p{color:var(--g);margin:12px 0 0;max-width:40ch}
 .hero .when{margin-top:16px;max-width:none;font:400 12px/1.6 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--wh)}
 .hero .buy{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-/* On phones the deposit moves from the button into the line above it, so that the button still fits beside the price. Where the
-   screen is short too, that line takes the place of the description, to leave the pad its room */
-.hero .phone{display:none}
-@media(max-width:600px){.hero .phone{display:inline}.hero .wide{display:none}.hero .buy{gap:20px 14px}.hero .btn{padding:0 18px}}
+/* Where a phone's screen is short too, the description makes way, to leave the pad its room */
+@media(max-width:600px){.hero .buy{width:100%}.hero .btn{padding:0 18px}}
 @media(max-width:350px){.hero .when{letter-spacing:.1em}}
 @media(max-width:600px) and (max-height:700px){.hero h1+p{display:none}}
 @media(max-width:760px){.hero .copy{bottom:28px}}
@@ -264,6 +262,12 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .l2{overflow:visible}.l2 img{-webkit-clip-path:inset(0 round 3%);clip-path:inset(0 round 3%)}.l2 .dark{border-radius:inherit}
 @media(max-width:760px){.l2 .dark{will-change:auto}}
 /* Desktop: the layers pin mid-screen and open as you scroll through the track, then hold fully open for a short beat (HOLD in main.js) */
+/* One line between what the pad is made of and what it costs, to the homepage's story */
+.ask{padding-top:0;padding-bottom:0}
+.ask a{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1240px;margin:0 auto;padding:clamp(22px,3vw,34px) 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);color:var(--g);text-decoration:none;font-size:clamp(15px,1.3vw,18px);transition:color .3s,border-color .3s}
+.ask b{display:block;margin-bottom:6px;color:var(--wh);font:300 clamp(19px,2.2vw,30px)/1.2 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.ask i{flex:none;font:400 22px/1 var(--display);color:var(--wh);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+@media(hover:hover){.ask a:hover{color:var(--wh);border-color:rgba(255,255,255,.4)}.ask a:hover i{transform:translateX(8px)}}
 .xtrack{position:relative}
 @media(min-width:761px){.xtrack{height:240svh}.xtrack .explode{position:-webkit-sticky;position:sticky;top:var(--xt,20vh)}}
 .callouts{list-style:none;margin:0;padding:0;display:grid;gap:clamp(28px,5vw,64px)}
@@ -386,10 +390,8 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
   .hero h1{font-size:clamp(24px,8svh,40px)}
   .hero .copy{bottom:max(14px,env(safe-area-inset-bottom,0px));gap:8px 16px;flex-wrap:nowrap;align-items:end}
   .hero .copy p:not(.cue){display:none}
-  .hero .buy{flex:none;gap:14px;flex-wrap:nowrap}
-  .hero .price{font-size:20px}
+  .hero .buy{flex:none;width:auto}
   .hero .btn{white-space:nowrap;min-height:44px;padding:0 18px}
-  .hero .wide{display:inline}
   .cue{bottom:12px}
   .mlinks{margin-top:12px;margin-bottom:12px}
 }
@@ -844,7 +846,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 @supports (not (inset:0)) and (not (appearance:none)) and (not (-moz-appearance:none)){
   .ticker span{margin-right:40px}.hd>*+*,.thumbs>*+*{margin-left:10px}.mbtn svg{margin-right:10px}.btn::after{margin-left:12px}
   .swatch i{margin-right:12px}.steps li+li{margin-left:14px}.steps b{margin-right:8px}.perks li{margin:0 8px 8px 0}
-  .hero .buy>*:not(:last-child),.info .row>*:not(:last-child){margin-right:20px}.bside>*+*{margin-top:18px}
+  .info .row>*:not(:last-child){margin-right:20px}.bside>*+*{margin-top:18px}
 }
 
 /* Razorpay's payment window is a light page in a frame. Inside a dark page browsers put solid white behind such a frame;
