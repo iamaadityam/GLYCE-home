@@ -1,6 +1,6 @@
 # Payments
 
-UPI and cards are taken through Razorpay. The pad is on pre-order until it launches on 30 December 2026: shoppers pay ₹199 now and the other ₹2,300 before dispatch. From then on they pay ₹2,499 at once. **Every order is kept in Razorpay**, with the delivery details on it. Once the database and Google sign-in are set up ([ORDERS.md](../../docs/ORDERS.md)), every order is in the database too, shoppers sign in before they order, and they can follow their order at `/account/`.
+UPI and cards are taken through Razorpay. The pad is on pre-order until it launches on 31 December 2026: shoppers pay ₹199 now and the other ₹2,300 before dispatch. From then on they pay ₹2,499 at once. **Every order is kept in Razorpay**, with the delivery details on it. Once the database and Google sign-in are set up ([ORDERS.md](../../docs/ORDERS.md)), every order is in the database too, shoppers sign in before they order, and they can follow their order at `/account/`.
 
 ## Where to find orders
 
@@ -29,7 +29,7 @@ When all 50 are taken, the Pre-book buttons change to "Sold out" by themselves, 
 
 ### When it launches
 
-At midnight, as 30 December begins, the shop goes on normal sale **by itself**: ₹2,499 paid at once, "Buy now" instead of "Pre-book", and nothing more about ₹199 or the launch, on every page and in the checkout. The time is `closes` in `prebook`. To launch on another day, change `closes` and `launch` there, then search `index.html`, `liquid-noir/index.html` and `liquid-noir/assets/js/main.js` for `2026-12-30` and "30 December": the two pages also hold the day, so that they open with the right words. Those words are in the pages twice, marked `if-pre` and `if-live`.
+At midnight, as 31 December begins, the shop goes on normal sale **by itself**: ₹2,499 paid at once, "Buy now" instead of "Pre-book", and nothing more about ₹199 or the launch, on every page and in the checkout. The time is `closes` in `prebook`. To launch on another day, change `closes` and `launch` there, then search `index.html`, `liquid-noir/index.html` and `liquid-noir/assets/js/main.js` for `2026-12-31` and "31 December": the two pages also hold the day, so that they open with the right words. Those words are in the pages twice, marked `if-pre` and `if-live`.
 
 - **Normal sale has no limit.** The shop doesn't count stock. If you run out, take the products off sale: put `soldOut: true` next to the price in `catalog.js`. The buttons then say "Sold out", and the server takes no orders.
 - **What search engines read** is the block marked `application/ld+json` at the top of `liquid-noir/index.html`. The page itself changes `PreOrder` to `InStock` on launch day, but some search engines only read the file as it is. So change the word there too: to `SoldOut` if all pre-orders are taken before the launch, to `InStock` once it has launched, and to `OutOfStock` while `soldOut` is on.

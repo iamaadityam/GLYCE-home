@@ -18,8 +18,8 @@ export const PRODUCTS = {
       deposit: 19900,                        // for each pad
       limit: 50,                             // pads, counting only those paid for
       opens: '2026-12-25T00:00:00+05:30',    // payments before this are not counted
-      closes: '2026-12-30T00:00:00+05:30',   // launch day: from then on it costs its full price, paid at once
-      launch: '30 December',
+      closes: '2026-12-31T00:00:00+05:30',   // launch day: from then on it costs its full price, paid at once
+      launch: '31 December',
     },
     image: 'assets/images/top.jpg',
   },

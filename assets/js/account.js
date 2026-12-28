@@ -301,7 +301,7 @@ const wait = told => {
   let was = ''; try { was = localStorage.getItem('glyce.account'); } catch (e) { /* likewise */ }
   if (!was) was = /\/liquid-noir\/|google/.test(document.referrer) ? 'orders' : 'guest';
   const like = was === 'guest' || told ? guest(told) : was === 'empty' ? nothing({ email: 'name@example.com' }) : all({ name: 'Name Surname', email: 'name@example.com' }, [tidy({
-    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 249900, paid: 19900, balance: 230000, paymentMethod: 'upi', dispatchBy: '30 December', expected: { from: '2027-01-02', to: '2027-01-06' }, canRate: true,
+    id: 'GLY-PRE-000000-0000', status: 'pre_ordered', createdAt: Date.now(), preorder: true, items: [{ text: 'Glyce Edge 2.0, Liquid Noir', qty: 1 }], total: 249900, paid: 19900, balance: 230000, paymentMethod: 'upi', dispatchBy: '31 December', expected: { from: '2027-01-03', to: '2027-01-07' }, canRate: true,
     deliverTo: { name: 'Name Surname', phone: '9000000000', address: 'House, street and area', city: 'City', state: 'State', pin: '000000' } })]);
   const ghost = el('div.ghost', { 'aria-hidden': 'true' }, ...like), words = document.createTreeWalker(ghost, NodeFilter.SHOW_TEXT), texts = [];
   ghost.inert = true;
