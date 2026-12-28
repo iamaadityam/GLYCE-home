@@ -30,10 +30,14 @@ h1,h2,h3{font-family:var(--display);font-weight:300;line-height:1.1;margin:0;tex
 .light{background:var(--bk);color:var(--wh)}
 /* A pane of glass: hairline edge, faint sheen */
 .pane{background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2)}
+/* Buttons fill square by square on hover, like the glass tiles. --px is a small picture of squares in nine frames, one above the other, from none
+   to all; the fill is masked with it, and moving it up by one frame at a time (96px, eight times) does the rest. No script, and nothing
+   is painted while a button is at rest. The same picture is in home.css, in Liquid Noir's styles.css and in 404.html. */
+:root{--px:url(data:image/png;base64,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)}
 .btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 26px;border:0;border-radius:2px;background:var(--wh);color:var(--bk);box-shadow:inset 0 0 0 1px var(--wh);font:500 13px var(--display);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;text-decoration:none;transition:color .3s}
-.btn::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:var(--tile);transform:translateX(-101%);transition:transform .35s cubic-bezier(.76,0,.24,1);z-index:-1}
+.btn::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:var(--tile);visibility:hidden;-webkit-mask:var(--px) 0 0/384px 864px;mask:var(--px) 0 0/384px 864px;transition:-webkit-mask-position .35s steps(8,start),mask-position .35s steps(8,start),visibility 0s .35s;z-index:-1}
 .btn::after{content:"→";font-family:Inter,sans-serif;transition:transform .3s}
-@media (hover:hover){.btn:hover{color:var(--wh)}.btn:hover::before{transform:none}.btn:hover::after{transform:translateX(4px)}}
+@media (hover:hover){.btn:hover{color:var(--wh)}.btn:hover::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s}.btn:hover::after{transform:translateX(4px)}}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:1px solid var(--wh);outline-offset:3px}
 .price{font:300 26px var(--display);letter-spacing:.06em;white-space:nowrap}
 /* A sale: the original price struck through, smaller and grey, before the price paid */
@@ -56,9 +60,9 @@ header{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-fil
 .hd{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:10px}
 .logo{font:400 16px var(--display);letter-spacing:.42em;text-decoration:none;margin-right:auto}
 .cart,.mbtn{white-space:nowrap;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:10px;background:var(--tile);border:0;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair2);color:var(--wh);font:400 12px var(--display);letter-spacing:.16em;text-transform:uppercase;padding:8px 14px;min-height:44px;cursor:pointer;transition:color .3s}
-.cart::before,.mbtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--wh);z-index:-1;transform:scaleY(0);transform-origin:bottom;transition:transform .3s cubic-bezier(.76,0,.24,1)}
+.cart::before,.mbtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--wh);z-index:-1;visibility:hidden;-webkit-mask:var(--px) 0 0/384px 864px;mask:var(--px) 0 0/384px 864px;transition:-webkit-mask-position .35s steps(8,start),mask-position .35s steps(8,start),visibility 0s .35s}
 @media(max-width:350px){.cart,.mbtn{padding:8px 10px;letter-spacing:.12em}}
-@media (hover:hover){.cart:hover,.mbtn:hover{color:var(--bk)}.cart:hover::before,.mbtn:hover::before{transform:none}}
+@media (hover:hover){.cart:hover,.mbtn:hover{color:var(--bk)}.cart:hover::before,.mbtn:hover::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s}}
 .progress{height:1px;background:var(--wh);transform-origin:left;transform:scaleX(0);will-change:transform}
 
 /* While the hero is pinned there is only black behind the header, so blurring it shows nothing: main.js swaps the blur for a filter
@@ -352,8 +356,8 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 @media (pointer:coarse){footer ul{gap:0}footer li{min-height:44px;display:flex;align-items:center}footer li a{align-self:stretch;display:flex;align-items:center}}
 /* Touch: the same flat fills while the finger is down, gone when it lifts; no hover marquee in the menu */
 @media (hover:none){
-  .btn:active{color:var(--wh)}.btn:active::before{transform:none;transition-duration:.12s}
-  .cart:active,.mbtn:active{color:var(--bk)}.cart:active::before,.mbtn:active::before{transform:none;transition-duration:.12s}
+  .btn:active{color:var(--wh)}.btn:active::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s;transition-duration:.12s}
+  .cart:active,.mbtn:active{color:var(--bk)}.cart:active::before,.mbtn:active::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s;transition-duration:.12s}
   .sl{display:none}
 }
 
@@ -484,7 +488,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .signed.wait{visibility:hidden}
 /* Continue steps aside while the Google button is the way on */
 .bctas .btn.off{visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
-/* A second, quieter button beside a white one: the same wipe, the other way round */
+/* A second, quieter button beside a white one: the same fill, the other way round */
 .btn.quiet{background:var(--tile);color:var(--wh);box-shadow:inset 0 0 0 1px var(--hair2)}
 .btn.quiet::before{background:var(--wh)}
 @media (hover:hover){.btn.quiet:hover{color:var(--bk)}}
