@@ -1,4 +1,4 @@
-/* GLYCE policy pages (/replacement-policy/). Loaded after home.css, which has the fonts, colours, buttons, header, footer, glass tiles
+/* GLYCE policy pages (/replacement-policy/, /privacy-policy/). Loaded after home.css, which has the fonts, colours, buttons, header, footer, glass tiles
    and scrollbar. A heading on the left, its text on the right, and a hairline between one section and the next. */
 .peak{position:absolute;top:0;left:0;width:1px;height:16px;pointer-events:none}
 /* Nothing is behind the header's button here but black and text, so it goes without the blur */
@@ -12,6 +12,8 @@
 .policy h3{font-size:15px;line-height:1.5;letter-spacing:.1em}
 .policy section p,.policy section li{max-width:60ch;color:#cfcfcf}
 .policy section p+p{margin-top:14px}
+.policy section p+ul,.policy section ul+p{margin-top:18px}
+.policy strong{font-weight:500;color:var(--wh)}
 .policy section a{text-underline-offset:4px}
 .policy ol{margin:0;padding:0;list-style:none;counter-reset:step}
 .policy ol li{position:relative;counter-increment:step;padding-left:58px}

@@ -11,6 +11,7 @@ The whole GLYCE website, at https://www.glyceperipherals.in/, in one repository:
 | Your orders, for customers | `/account/` | `account/`, `assets/css/account.css`, `assets/js/account.js`, `assets/js/page.js` |
 | The owner's page: orders, coupons, ratings | `/admin/` | `admin/`, `assets/css/admin.css`, `assets/js/admin.js`, `assets/js/page.js` |
 | Transit damage replacement policy | `/replacement-policy/` | `replacement-policy/`, `assets/css/policy.css`, `assets/js/page.js` |
+| Privacy policy | `/privacy-policy/` | `privacy-policy/`, `assets/css/policy.css`, `assets/js/page.js` |
 
 A plain static site with a small server side for orders and payments: no build step, no dependencies. Payments go through Razorpay ([its guide](liquid-noir/docs/PAYMENTS.md)). Pre-orders are kept in a Supabase database, and customers sign in with Google ([the guide to orders](docs/ORDERS.md): setting it up, and looking after orders every day).
 
@@ -20,6 +21,7 @@ A plain static site with a small server side for orders and payments: no build s
 index.html              The homepage
 team/index.html         Sends old links to /team/ on to the homepage's team section, /#team
 replacement-policy/     The transit damage replacement policy
+privacy-policy/         What the shop collects, why, and who else handles it
 liquid-noir/            The Liquid Noir product site: page, checkout, offline support, payments guide
 account/index.html      Your orders: a customer's pre-order, its status, tracking and order history
 admin/index.html        The owner's page: every order and its next step, coupons and ratings
@@ -121,6 +123,11 @@ The full text is in `replacement-policy/index.html`. Liquid Noir has short versi
 its care page, and on the payment step and the last step of the checkout. If a rule changes, change those too, and the date at the end
 of the policy. The page uses `home.css` for everything it shares with the homepage.
 
+## The privacy policy
+
+`privacy-policy/index.html` describes what the code really does. Before the shop collects, keeps or shares anything new, or adds a cookie or
+another service, change the policy and the date at its end. Google sign-in points to this page, so its address has to stay the same.
+
 ## When a page is shared
 
 Chats and social networks show the picture named in `og:image`: `assets/images/share.jpg` for the homepage and the policy,
@@ -170,7 +177,7 @@ Raise the version numbers with every change, or returning visitors can keep the 
 (`vercel.json` lets browsers reuse it without asking):
 
 - **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`. The other pages load `home.css` too, so raise
-  it in `account/index.html`, `admin/index.html` and `replacement-policy/index.html` as well.
+  it in `account/index.html`, `admin/index.html`, `replacement-policy/index.html` and `privacy-policy/index.html` as well.
 - **Your orders, the owner's page and the policy**: the `?v=` numbers on their own styles and scripts, in their `index.html`. They share `page.js`.
 - **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and every `?v=` number in `liquid-noir/index.html`, all the same, and the one on
   `glass.js` in the other pages.

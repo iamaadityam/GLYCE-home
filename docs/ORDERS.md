@@ -36,7 +36,7 @@ A free project is switched off when it has had almost no visitors for a week. Th
    - App name: `GLYCE`. User support email: yours. **Next**.
    - Audience: **External**. Not Personal: that lets in nobody but you, and can't be changed afterwards. **Next**.
    - Contact information: your email. **Next**. Tick the agreement, **Continue**, **Create**.
-3. Still in **Branding**, add `glyceperipherals.in` under **Authorized domains**, and `https://www.glyceperipherals.in/` as the home page. Save. The form also asks for a privacy policy and terms of service. The site has neither yet, so leave those empty and come back when it does ([Private data](#private-data)). Leave the logo out until then too.
+3. Still in **Branding**, add `glyceperipherals.in` under **Authorized domains**, and `https://www.glyceperipherals.in/` as the home page, and `https://www.glyceperipherals.in/privacy-policy/` as the privacy policy. Save. The site has no terms of service yet, so leave that empty, and leave the logo out for now.
 4. Open **Clients** and press **Create client**. Application type: **Web application**. Under **Authorized redirect URIs**, add these two, exactly as they are here, with nothing after them:
    ```
    https://www.glyceperipherals.in/api/auth/callback
@@ -44,7 +44,7 @@ A free project is switched off when it has had almost no visitors for a week. Th
    ```
    The second is for trying it on your own computer.
 5. Press **Create**. Copy the client ID (value 3, **GOOGLE_CLIENT_ID**) and the client secret (value 4, **GOOGLE_CLIENT_SECRET**) straight away: **the secret is shown only this once**. If you lose it, open the client again and use **Add Secret**.
-6. Open **Audience**. Under **Publishing status**, press **Publish app**, so that it says "In production". If Google won't publish without a privacy policy, carry on: people should be able to sign in all the same, because the shop only asks for their name and email address.
+6. Open **Audience**. Under **Publishing status**, press **Publish app**, so that it says "In production".
 
 Google can take from 5 minutes to a few hours to accept a new address. Until it has checked your branding, its sign-in page shows the website's address instead of the name GLYCE. That is normal.
 
@@ -161,9 +161,9 @@ If a secret may have been seen by someone else, replace it. For Supabase, make a
 
 You now keep names, mobile numbers, email addresses and home addresses, so a few people's logins matter a lot. The details can be seen by anyone who can sign in to your **Supabase** account, by anyone who can sign in to a Google account named in `OWNER_EMAILS`, by anyone who can open the project in **Vercel** (through its keys), and by anyone in your **Razorpay** account, which holds the same details with each order. The sent folder of the mail address holds them too. Turn on two-step sign-in for all of these and for the Google account that owns the sign-in, don't share one login between people, and remove someone's access when they stop working with you. On the website, each customer sees only their own orders, and the browser never talks to the database.
 
-If someone asks you to remove their details, empty the name, phone, email and address in their row rather than deleting it, and delete them from `customers`. Razorpay keeps its own record of the payment.
+If someone asks you to remove their details, check that they write from the address they ordered with. Then empty the name, phone, email, address, city, state and PIN code in each of their rows in `orders` rather than deleting the rows, clear any private notes that name them, and delete them from `customers`. Delete the emails to and from them, and the spreadsheets they are in (download a new one afterwards). Razorpay keeps its own record of the order and the payment. The privacy policy promises all of this.
 
-**The site still needs a privacy policy page.** It has none. It should say what you collect, why, who sees it and how to have it removed, and it has to be on this website, with a link on the homepage. Google's branding form asks for its address as well. Once it is there, add it in **Branding**, along with terms of service, and use **Verify Branding**, so that Google shows people the name GLYCE when they sign in.
+**The privacy policy** is at `https://www.glyceperipherals.in/privacy-policy/` (`privacy-policy/index.html`), with a link at the foot of every page for customers. It tells customers what is written here, so if you start to collect, keep or share anything else, change it first, with the date at its end. Google shows people the name GLYCE when they sign in only once it has checked your branding: for that, use **Verify Branding** in **Branding** when the policy is live.
 
 ## Part 3: how it works
 

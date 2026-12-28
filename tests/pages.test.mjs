@@ -10,7 +10,7 @@ import { formatMoney } from '../liquid-noir/assets/js/store/money.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), SITE = 'https://www.glyceperipherals.in/';
 const read = file => readFileSync(join(ROOT, file), 'utf8');
-const PAGES = ['index.html', 'liquid-noir/index.html', 'account/index.html', 'admin/index.html', 'replacement-policy/index.html'];
+const PAGES = ['index.html', 'liquid-noir/index.html', 'account/index.html', 'admin/index.html', 'replacement-policy/index.html', 'privacy-policy/index.html'];
 const pad = PRODUCTS['edge-2-liquid-noir'], shop = read('liquid-noir/index.html'), home = read('index.html'), main = read('liquid-noir/assets/js/main.js');
 
 test('the prices written in the pages are the ones in the catalog', () => {
@@ -53,7 +53,7 @@ test('everything the shop keeps for offline is there', () => {
 test('the sitemap, and the picture and address of each shared page, lead somewhere', () => {
   const found = address => { assert.ok(address.startsWith(SITE), address); assert.ok(existsSync(join(ROOT, address.slice(SITE.length), address.endsWith('/') ? 'index.html' : '')), address); };
   const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  assert.equal(listed.length, 3);
+  assert.equal(listed.length, 4);
   listed.forEach(found);
   for (const page of PAGES) for (const [, address] of read(page).matchAll(/(?:property="og:(?:image|url)" content|rel="canonical" href)="([^"]+)"/g)) found(address);
   assert.ok(read('robots.txt').includes(`Sitemap: ${SITE}sitemap.xml`));
