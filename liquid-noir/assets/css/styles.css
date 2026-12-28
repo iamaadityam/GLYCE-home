@@ -495,11 +495,11 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 /* What a button says back. Busy: three squares where the arrow was. Done: a tick. Something is missing: a short shake. */
 .btn.load::after,.crow .btn.load::after,.inapp .btn.ok::after{content:""}
 .btn.load::after{width:26px;height:6px;margin-left:12px;background:linear-gradient(90deg,currentColor 6px,transparent 6px 10px,currentColor 10px 16px,transparent 16px 20px,currentColor 20px);animation:load .9s steps(4,jump-none) infinite}
-.btn.ok::after,.inapp .btn.ok::after{content:"";width:6px;height:11px;margin:-3px 3px 0 15px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);animation:tick .3s var(--glide) backwards}
+.btn.ok::after,.inapp .btn.ok::after{content:"";width:6px;height:11px;margin:-3px 3px 0 15px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);animation:done .3s var(--glide) backwards}
 .btn.load,.btn.ok{gap:0}.btn.ok:disabled{opacity:1}
 .btn.no{animation:no .36s linear}
 @keyframes load{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-@keyframes tick{from{opacity:0;transform:rotate(45deg) scale(.2)}}
+@keyframes done{from{opacity:0;transform:rotate(45deg) scale(.2)}}
 @keyframes no{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .btn.quiet{background:var(--tile);color:var(--wh);box-shadow:inset 0 0 0 1px var(--hair2)}
 .btn.quiet::before{background:var(--wh)}

@@ -45,6 +45,13 @@ test('a stylesheet or script shared by several pages has one version number', ()
   }
 });
 
+test('no two animations in a stylesheet share a name, or the later one replaces the earlier', () => {
+  for (const file of ['assets/css/home.css', 'liquid-noir/assets/css/styles.css']) {
+    const names = [...read(file).matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]);
+    assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], file);
+  }
+});
+
 test('everything the shop keeps for offline is there', () => {
   const list = /const PRECACHE = \[([\s\S]*?)\]/.exec(read('liquid-noir/sw.js'))[1];
   for (const [, file] of list.matchAll(/'([^'?]+)(?:\?v=)?'/g)) assert.ok(existsSync(join(ROOT, 'liquid-noir', file)), file);
