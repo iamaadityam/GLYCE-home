@@ -262,15 +262,16 @@ const isPaid = p => p.status === 'captured' || p.status === 'refunded';
 
 // Writes down what Razorpay says about these orders of its. However a payment is found out about (the shopper's browser, the count of
 // pre-orders, the sync, a customer looking at their orders) it ends here, maybe several times and at once. So a row is only ever moved on
-// from payment_started, or to refunded, once: what the owner has set by hand since stays. Gives back the orders that have no row.
+// from payment_started, or to refunded, once: what the owner has set by hand since stays. Gives back the orders that have no row (lost), and
+// the Razorpay ids of those whose row could not be changed (failed). One order that the database won't have must not hold up the others.
 async function record(orders) {
   const rows = await findOrders(orders.map(o => o.id)), missing = orders.filter(o => !rows.has(o.id) && String(o.receipt || '').startsWith('GLY-'));
   if (missing.length) {
     await addOrders(missing, isTest());
     for (const [id, row] of await findOrders(missing.map(o => o.id))) rows.set(id, row);
   }
-  const sold = [];
-  for (const o of orders) {
+  const sold = [], failed = [];
+  for (const o of orders) try {
     const row = rows.get(o.id), paid = paymentsOf(o).filter(isPaid), kept = paid.filter(p => p.status === 'captured' && (p.amount_refunded || 0) < p.amount), p = kept[0] || paid[0];
     if (!row || !p) continue;
     if (row.status === 'payment_started') { row.status = await markPaid(row, { ...p, amount: o.amount || p.amount }); if (kept.length) sold.push(row.id); }
@@ -279,9 +280,13 @@ async function record(orders) {
     if (!kept.length && MAY_BE_REFUNDED.includes(row.status) && !row.order_events.some(e => e.status === 'refunded') && Math.round(row.amount_paid * 100) <= (o.amount || p.amount)) {
       try { if (!row.balance_link_id || !await closeLink(row)) await markRefunded(row); } catch (e) { console.error(row.id, 'has been refunded. The daily check will write it down.', e.message); }
     }
+  } catch (e) {
+    if (!e.status) throw e;            // the database has stopped answering, so the others would fail as well
+    console.error(rows.get(o.id).id, 'could not be brought up to date. It will be tried again.', e.message);
+    failed.push(o.id);
   }
   if (sold.length) afterwards(sendMails(sold));
-  return orders.filter(o => !rows.has(o.id));
+  return { lost: orders.filter(o => !rows.has(o.id)), failed };
 }
 
 // Has the balance of these orders been paid, by the payment links that the owner's page made (owner.mjs)? Those are then paid in full.
@@ -336,7 +341,7 @@ const noted = new Set();
 async function notePaid(payments) {
   const fresh = payments.filter(p => !noted.has(p.order_id)).slice(0, 100);
   if (!databaseOn() || !fresh.length) return;
-  const lost = await record(fresh.map(p => ({ id: p.order_id, payments: { items: [p] } })));
+  const { lost } = await record(fresh.map(p => ({ id: p.order_id, payments: { items: [p] } })));
   // No row: made before there was a database, or while it was down. Or not an order of ours at all, such as a payment link.
   for (const { id, payments: its } of lost.slice(0, 20)) {
     const o = await razorpay('/orders/' + id).catch(() => null);
@@ -348,6 +353,7 @@ async function notePaid(payments) {
 // Once a day (api/cron/sync.mjs): goes through Razorpay's orders of the last 45 days, but none from before pre-booking opened. It adds those that
 // are missing, and marks what has been paid or fully refunded. Running it again, or twice at once, changes nothing more.
 export async function syncOrders() {
+  let wrong = '';
   await stayAwake();
   if (!hasKeys()) return;
   const pre = Object.values(PRODUCTS).map(p => p.prebook).find(Boolean), from = Math.max(pre ? Date.parse(pre.opens) / 1000 : 0, Math.floor(Date.now() / 1000) - 45 * 86400), seen = new Set();
@@ -355,11 +361,12 @@ export async function syncOrders() {
     const { items } = await razorpay(`/orders?from=${from}&count=100&skip=${skip}&expand[]=payments`);
     const fresh = items.filter(o => !seen.has(o.id) && String(o.receipt || '').startsWith('GLY-'));    // a new order while this is reading moves the rest down the list
     for (const o of fresh) seen.add(o.id);
-    if (fresh.length) await record(fresh);
+    if (fresh.length && (await record(fresh)).failed.length) wrong ||= 'Some orders could not be brought up to date';
     if (items.length < 100) break;
   }
   await checkAllLinks();
   await sendMails();
+  if (wrong) throw new Error(wrong);
 }
 
 // ---------- The customer's own page ----------

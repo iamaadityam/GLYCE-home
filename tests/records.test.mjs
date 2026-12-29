@@ -78,6 +78,21 @@ test('an order made while the database is down is added by the next visit, or by
   assert.equal(reachable(unpaid), 'payment_started');
 });
 
+test('one order that the database refuses does not hold up the others', async () => {
+  const all = []; for (let i = 0; i < 5; i++) all.push(await order());
+  all.forEach(pay);
+  const bad = row(all[1]).id, real = globalThis.fetch; let blocked = false;
+  broken = () => (blocked ? 400 : 0);
+  globalThis.fetch = (url, opts = {}) => { blocked = opts.method === 'PATCH' && String(url).includes(encodeURIComponent(bad)); return real(url, opts); };
+  try {
+    await assert.rejects(syncOrders(), /could not be brought up to date/);    // it still says so
+    assert.deepEqual(all.map(o => reachable(o)), ['pre_ordered', 'payment_started', 'pre_ordered', 'pre_ordered', 'pre_ordered']);
+  } finally { globalThis.fetch = real; }
+  broken = () => 0;
+  await syncOrders();
+  assert.equal(reachable(all[1]), 'pre_ordered');
+});
+
 test('the balance, paid by a payment link, is not looked up at every visit', async () => {
   const o = await order(); await report(o, pay(o));
   const link = { id: 'order_link' + ++n, receipt: o.orderId, amount: 230000, notes: [] }; orders.push(link);
