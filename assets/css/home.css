@@ -157,7 +157,7 @@ html:not(.js) .view,html:not(.js) .art video{display:none}   /* (browsers put co
 .prod{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair);text-decoration:none;overflow:hidden;transition:box-shadow .25s}
 @media (hover:hover){.prod:hover{box-shadow:inset 0 0 0 1px var(--hair2)}}
 /* The whole pad at its real shape, 450 by 400 mm, lying at the angle it has in Liquid Noir's Buy Now section. Its rounded corners,
-   the edge of the glass and the shadow are in the picture, liquid-noir-pad.webp: drawn by the browser, they held slower computers
+   the edge of the glass and the shadow are in the picture, edge-2-pad.webp: drawn by the browser, they held slower computers
    up as the card came in. The pad is 310 of the picture's 422 across. Its half of the card is at least square, and as tall as the card. */
 .pimg{position:relative;overflow:hidden}
 .pimg::before{content:"";display:block;padding-top:100%}
