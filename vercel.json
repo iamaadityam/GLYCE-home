@@ -17,6 +17,21 @@
       "permanent": true
     },
     {
+      "source": "/shipping-policy",
+      "destination": "/shipping-policy/",
+      "permanent": true
+    },
+    {
+      "source": "/returns-and-refunds",
+      "destination": "/returns-and-refunds/",
+      "permanent": true
+    },
+    {
+      "source": "/terms-of-service",
+      "destination": "/terms-of-service/",
+      "permanent": true
+    },
+    {
       "source": "/team",
       "destination": "/team/",
       "permanent": true
