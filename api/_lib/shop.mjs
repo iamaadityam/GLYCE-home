@@ -341,13 +341,13 @@ const noted = new Set();
 async function notePaid(payments) {
   const fresh = payments.filter(p => !noted.has(p.order_id)).slice(0, 100);
   if (!databaseOn() || !fresh.length) return;
-  const { lost } = await record(fresh.map(p => ({ id: p.order_id, payments: { items: [p] } })));
+  const { lost, failed } = await record(fresh.map(p => ({ id: p.order_id, payments: { items: [p] } }))), again = new Set(failed);
   // No row: made before there was a database, or while it was down. Or not an order of ours at all, such as a payment link.
-  for (const { id, payments: its } of lost.slice(0, 20)) {
-    const o = await razorpay('/orders/' + id).catch(() => null);
-    if (o) await record([{ ...o, payments: its }]);
+  for (const [n, { id, payments: its }] of lost.entries()) {
+    const o = n < 20 ? await razorpay('/orders/' + id).catch(() => null) : null, now = o && await record([{ ...o, payments: its }]);
+    if (!now || now.failed.length || (now.lost.length && o.notes && o.notes.order === o.receipt)) again.add(id);
   }
-  for (const p of fresh) noted.add(p.order_id);    // each is looked at once: the daily sync has the rest
+  for (const p of fresh) if (!again.has(p.order_id)) noted.add(p.order_id);    // each is looked at once, or until it is stored
 }
 
 // Once a day (api/cron/sync.mjs): goes through Razorpay's orders of the last 45 days, but none from before pre-booking opened. It adds those that
