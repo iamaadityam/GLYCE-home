@@ -6,11 +6,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRODUCTS } from '../liquid-noir/assets/js/store/catalog.js';
+import { STORE } from '../liquid-noir/assets/js/store/config.js';
 import { formatMoney } from '../liquid-noir/assets/js/store/money.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), SITE = 'https://www.glyceperipherals.in/';
 const read = file => readFileSync(join(ROOT, file), 'utf8');
-const PAGES = ['index.html', 'liquid-noir/index.html', 'account/index.html', 'admin/index.html', 'replacement-policy/index.html', 'privacy-policy/index.html'];
+const PAGES = ['index.html', 'liquid-noir/index.html', 'account/index.html', 'admin/index.html', ...['replacement-policy', 'shipping-policy', 'returns-and-refunds', 'privacy-policy', 'terms-of-service'].map(p => p + '/index.html')];
 const pad = PRODUCTS['edge-2-liquid-noir'], shop = read('liquid-noir/index.html'), home = read('index.html'), main = read('liquid-noir/assets/js/main.js');
 
 test('the prices written in the pages are the ones in the catalog', () => {
@@ -29,6 +30,25 @@ test('launch day is the same in both pages as in the catalog', () => {
   for (const page of [home, shop]) assert.equal(/Date\.parse\('([^']+)'\)/.exec(page)[1], pad.prebook.closes);
   for (const page of [home, shop, main]) for (const [, day] of page.matchAll(/(?:launch(?:es|ing)|dispatched by) (\d+ [A-Z][a-z]+)/gi)) assert.equal(day.toLowerCase(), pad.prebook.launch.toLowerCase());
   assert.equal(new Date(pad.prebook.closes).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }), pad.prebook.launch);
+});
+
+test('the policy pages give the price, launch day and delivery time that the shop does', () => {
+  const [shipping, returns, terms] = ['shipping-policy', 'returns-and-refunds', 'terms-of-service'].map(p => read(p + '/index.html')), { packing, transit: [soonest, latest] } = STORE.delivery;
+  for (const page of [shipping, returns, terms]) for (const [price] of page.matchAll(/₹\d+(?:,\d+)*/g)) assert.equal(price, formatMoney(pad.prebook.deposit));
+  for (const page of [shipping, terms]) assert.ok(page.includes(pad.prebook.launch + ' 2026'));
+  assert.ok(terms.includes(`until all ${pad.prebook.limit} are taken`));
+  assert.ok(shipping.includes(`within ${packing} days of your order`));
+  for (const page of [shipping, shop]) assert.ok(page.includes(`${soonest} to ${latest} days after we dispatch it`));
+  assert.equal(STORE.deliveryFee, 0, 'the shipping policy says that delivery is free');
+});
+
+test('the foot of every page leads to every policy, our email and Instagram', () => {
+  for (const page of PAGES.filter(p => !/^a/.test(p))) {
+    const foot = read(page).slice(read(page).indexOf('<footer'));
+    for (const to of ['replacement-policy', 'shipping-policy', 'returns-and-refunds', 'privacy-policy', 'terms-of-service']) assert.ok(foot.includes(`href="/${to}/"`), to + ' in ' + page);
+    assert.match(foot, /href="mailto:[^"@]+@[^"]+"/, page);
+    assert.ok(foot.includes('href="https://www.instagram.com/glyce.peripherals/"'), page);
+  }
 });
 
 test('Liquid Noir has one version number, in its page, its worker and the tiles of the other pages', () => {
@@ -66,7 +86,7 @@ test('everything the shop keeps for offline is there', () => {
 test('the sitemap, and the picture and address of each shared page, lead somewhere', () => {
   const found = address => { assert.ok(address.startsWith(SITE), address); assert.ok(existsSync(join(ROOT, address.slice(SITE.length), address.endsWith('/') ? 'index.html' : '')), address); };
   const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  assert.equal(listed.length, 4);
+  assert.equal(listed.length, 7);
   listed.forEach(found);
   for (const page of PAGES) for (const [, address] of read(page).matchAll(/(?:property="og:(?:image|url)" content|rel="canonical" href)="([^"]+)"/g)) found(address);
   assert.ok(read('robots.txt').includes(`Sitemap: ${SITE}sitemap.xml`));
