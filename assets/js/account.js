@@ -75,7 +75,7 @@ const copier = (b, text, what) => {
 };
 
 // The top half of an order, and the whole of every other message: a line, what it means, what to do, and the pad
-const picture = () => el('picture', null, el('source', { type: 'image/webp', srcset: '/assets/images/liquid-noir-pad.webp' }), el('img', { src: '/assets/images/liquid-noir.jpg', alt: '', loading: 'lazy', decoding: 'async' }));
+const picture = () => el('picture', null, el('source', { type: 'image/webp', srcset: '/assets/images/edge-2-pad.webp' }), el('img', { src: '/assets/images/edge-2-pad.jpg', alt: '', loading: 'lazy', decoding: 'async' }));
 const news = ({ head = 'h2', line, id, tick, text, more, act, pad = true }) => el('div.news', null,
   el('div.words', null,
     el(head + '.line', { id }, tick && svg('tick', 40, ...TICK), line),

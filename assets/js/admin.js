@@ -471,7 +471,7 @@ const put = (all, quiet) => {
 };
 
 // Everything that isn't the shop itself: signed out, not the owner, not set up, trouble
-const picture = () => el('div.pimg', { 'aria-hidden': 'true' }, el('picture', null, el('source', { type: 'image/webp', srcset: '/assets/images/liquid-noir-pad.webp' }), el('img', { src: '/assets/images/liquid-noir.jpg', alt: '', decoding: 'async' })));
+const picture = () => el('div.pimg', { 'aria-hidden': 'true' }, el('picture', null, el('source', { type: 'image/webp', srcset: '/assets/images/edge-2-pad.webp' }), el('img', { src: '/assets/images/edge-2-pad.jpg', alt: '', decoding: 'async' })));
 const card = (name, line, text, told, ...act) => { data = null; fresh.hidden = true; hello.textContent = 'For the owner'; return put([el('section.order.' + name, { 'aria-labelledby': 'line' }, el('div.news', null, el('div.words', null, el('h2.line', { id: 'line' }, line), el('p.text', null, ...[].concat(text)), told && el('p.told', null, told), act.length > 0 && el('div.act', null, ...act)), picture()))]); };
 const retry = () => button('Try again', () => load(true), 'again', '.solid');
 const out = why => { forget(); card('guest', 'Sign in', 'For the shop’s owner. Use the Google account that the shop knows as yours.', why, google()); say(why || 'You are not signed in.'); };
