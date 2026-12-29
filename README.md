@@ -141,7 +141,7 @@ another service, change the policy and the date at its end. Google sign-in point
 ## When a page is shared
 
 Chats and social networks show the picture named in `og:image`: `assets/images/share.jpg` for the homepage and the policy,
-`liquid-noir/assets/images/share-4mm.jpg` for Liquid Noir, both 1200 × 630. There is no price or date in them, but the second shows the pad's size.
+`liquid-noir/assets/images/share-badge.jpg` for Liquid Noir, both 1200 × 630. There is no price or date in them, but the second shows the pad's size.
 Those networks keep a picture for days, so give a new one a new name.
 
 ## Product sites
