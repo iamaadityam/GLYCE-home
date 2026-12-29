@@ -21,7 +21,7 @@ export const PRODUCTS = {
       closes: '2026-12-31T00:00:00+05:30',   // launch day: from then on it costs its full price, paid at once
       launch: '31 December',
     },
-    image: 'assets/images/top.jpg',
+    image: 'assets/images/pad-top.jpg',
   },
 };
 

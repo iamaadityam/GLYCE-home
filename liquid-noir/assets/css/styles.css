@@ -491,7 +491,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .bline{display:grid;grid-template-columns:clamp(96px,11vw,150px) minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:clamp(16px,2.4vw,32px);row-gap:12px;align-items:center;padding-top:clamp(16px,2.4vh,24px);padding-bottom:clamp(16px,2.4vh,24px);border-top:1px solid var(--hair)}
 .bline:last-child{border-bottom:1px solid var(--hair)}
 .bimg{grid-row:span 2;position:relative;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:3px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2)}
-.bimg img{width:70%;height:70%;object-fit:contain;border-radius:3%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 18px 30px rgba(0,0,0,.7);transform:perspective(600px) rotateX(18deg) rotateZ(-8deg)}
+.bimg img{width:74%;height:auto;aspect-ratio:9/8;border-radius:3%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 18px 30px rgba(0,0,0,.7);transform:perspective(600px) rotateX(18deg) rotateZ(-8deg)}
 .binfo{display:grid;gap:4px;align-self:end}
 .binfo strong{font:200 clamp(20px,2.4vw,32px)/1.15 var(--display);letter-spacing:.05em;text-transform:uppercase}
 .binfo span{font:400 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
@@ -756,7 +756,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .ostage::after{content:"";position:absolute;top:14px;right:14px;bottom:14px;left:14px;pointer-events:none;--c:rgba(255,255,255,.55);background:linear-gradient(var(--c),var(--c)) top left/18px 1px,linear-gradient(var(--c),var(--c)) top left/1px 18px,linear-gradient(var(--c),var(--c)) top right/18px 1px,linear-gradient(var(--c),var(--c)) top right/1px 18px,linear-gradient(var(--c),var(--c)) bottom left/18px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 18px,linear-gradient(var(--c),var(--c)) bottom right/18px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 18px;background-repeat:no-repeat}
 .olight{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 50% 38%,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,0) 70%)}
 .opads{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template:100%/100%;place-items:center;animation:ofloat 7s ease-in-out infinite}
-.opads img{grid-area:1/1;width:auto;height:74%;max-width:none;aspect-ratio:1;object-fit:contain;border-radius:3%;
+.opads img{grid-area:1/1;width:auto;height:70%;max-width:none;aspect-ratio:9/8;border-radius:3%;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 40px 60px rgba(0,0,0,.75);
   transform:perspective(1400px) translateY(calc(var(--k) * 22px)) rotateX(34deg) rotateZ(-12deg);filter:brightness(calc(1 - var(--k) * .28))}
 .opads img:last-child{animation:opadin .55s cubic-bezier(.22,1,.36,1)}
