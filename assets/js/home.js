@@ -535,7 +535,7 @@ if (tg && !still) {
   // The pads are pictures: the cloth one new and worn out, each filling the canvas, and the glass one from the product's card further
   // down, which shows the pad 310 of its 422 units across. (Drawing the cloth here, with its weave, stains and fringe, held the page up
   // for up to half a second the first time, just as the landing scrolled away.) at: the part of the picture the canvas shows.
-  const pads = ['cloth.jpg', 'cloth-worn.jpg', 'liquid-noir-pad.webp'].map(file => ({ file, img: null, at: [0, 0, 1, 1] }));
+  const pads = ['cloth.jpg', 'cloth-worn.jpg', 'edge-2-pad.webp'].map(file => ({ file, img: null, at: [0, 0, 1, 1] }));
   const [fresh, worn, glass] = pads;
   // Until a picture is here, or if it never comes, a plain dark pad stands in: with the print, if it is to be the glass one
   const standIn = n => {
