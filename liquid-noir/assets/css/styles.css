@@ -31,7 +31,9 @@ h1,h2,h3{font-family:var(--display);font-weight:300;line-height:1.1;margin:0;tex
 /* A pane of glass: hairline edge, faint sheen */
 .pane{background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair2)}
 /* Buttons. Each kind answers in its own way, in black and white and at one pace (.35s, or .12s under a finger):
-   [data-buy]  Pre-book, in the header too: it fills with squares, like the glass tiles
+   [data-buy]  Pre-book: an arrowhead crosses it the way its arrow points, with chevrons running ahead. .fly is the button as it looks
+               behind the arrowhead: the same words the other way round, cut to its shape. In the header, where it has no arrow, it fills
+               with squares, like the glass tiles
    .key        the way on in the checkout: it lifts off its edge like a key, and goes down when it is pressed
    .quiet      a small one beside another (Apply, Copy link): its outline draws itself, all four sides at once
    .go         opens another page: the arrow goes out, and comes back in on a panel of its own
@@ -44,6 +46,10 @@ h1,h2,h3{font-family:var(--display);font-weight:300;line-height:1.1;margin:0;tex
 :root{--px:url(data:image/png;base64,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)}
 .btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 26px;border:0;border-radius:2px;background:var(--wh);color:var(--bk);box-shadow:inset 0 0 0 1px var(--wh);font:500 13px var(--display);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;text-decoration:none;transition:color .3s}
 .btn::after{content:"→";font-family:Inter,sans-serif;transition:transform .3s}
+.fly{--shot:polygon(0 0,100% 0,calc(100% + 24px) 50%,100% 100%,calc(100% + 10px) 100%,calc(100% + 34px) 50%,calc(100% + 10px) 0,calc(100% + 20px) 0,calc(100% + 44px) 50%,calc(100% + 20px) 100%,calc(100% + 32px) 100%,calc(100% + 56px) 50%,calc(100% + 32px) 0,calc(100% + 36px) 0,calc(100% + 60px) 50%,calc(100% + 36px) 100%,0 100%);
+  position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--tile);color:var(--wh);visibility:hidden;
+  clip-path:polygon(0 0,-60px 0,-36px 50%,-60px 100%,-50px 100%,-26px 50%,-50px 0,-40px 0,-16px 50%,-40px 100%,-28px 100%,-4px 50%,-28px 0,-24px 0,0 50%,-24px 100%,0 100%);transition:clip-path .45s cubic-bezier(.45,0,.2,1),visibility 0s .45s}
+.fly::after{content:"→";font-family:Inter,sans-serif;transition:transform .3s}
 .btn[data-buy]::before,.cart::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:var(--tile);visibility:hidden;-webkit-mask:var(--px) 0 0/384px 864px;mask:var(--px) 0 0/384px 864px;transition:-webkit-mask-position .35s steps(8,start),mask-position .35s steps(8,start),visibility 0s .35s}
 .btn.key{overflow:visible;box-shadow:inset 0 0 0 1px var(--wh),0 0 0 var(--g);transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s cubic-bezier(.22,1,.36,1)}
 .btn.key::before{content:"";position:absolute;top:-4px;right:0;bottom:-4px;left:0;z-index:-1;pointer-events:none}
@@ -57,7 +63,9 @@ h1,h2,h3{font-family:var(--display);font-weight:300;line-height:1.1;margin:0;tex
 @keyframes b-go{45%{transform:translateX(26px);opacity:0}46%{transform:translateX(-10px);opacity:0}}
 @keyframes b-fly{45%{transform:translate(20px,-20px) rotate(-45deg);opacity:0}46%{transform:translate(-14px,14px) rotate(-45deg);opacity:0}}
 @media (hover:hover){
-  .btn[data-buy]:not(:disabled):hover{color:var(--wh)}.btn[data-buy]:not(:disabled):hover::before,.cart:not(:disabled):hover::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s}.btn[data-buy]:not(:disabled):hover::after{transform:translateX(4px);animation:b-fire .45s cubic-bezier(.3,0,.2,1)}
+  .cart:not(:disabled):hover::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s}
+  .btn:hover .fly{visibility:visible;clip-path:var(--shot);transition-delay:0s}
+  .btn[data-buy]:not(:disabled):hover::after,.btn:hover .fly::after{transform:translateX(4px);animation:b-fire .45s cubic-bezier(.3,0,.2,1)}
   /* (A lifted key is still the key a few pixels above and below. Otherwise it would drop and lift again under a mouse on its lower edge,
      and a click on its upper edge, which goes down when it is pressed, would miss it.) */
   .btn.key:not(:disabled):hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px var(--wh),0 3px 0 var(--g)}.btn.key:not(:disabled):hover::before{pointer-events:auto}
@@ -881,7 +889,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 /* No gap between flex items: Safari before 14.1 and Chrome before 84. There is no way to ask for it directly; the other two
    conditions leave out Chrome 84 to 86 and Firefox, which have the gap but not yet inset. */
 @supports (not (inset:0)) and (not (appearance:none)) and (not (-moz-appearance:none)){
-  .ticker span{margin-right:40px}.hd>*+*,.thumbs>*+*{margin-left:10px}.mi{margin-right:10px}.btn::after{margin-left:12px}
+  .ticker span{margin-right:40px}.hd>*+*,.thumbs>*+*{margin-left:10px}.mi{margin-right:10px}.btn::after,.fly::after{margin-left:12px}
   .swatch i{margin-right:12px}.steps li+li{margin-left:14px}.steps b{margin-right:8px}.perks li{margin:0 8px 8px 0}
   .info .row>*:not(:last-child){margin-right:20px}.bside>*+*{margin-top:18px}
 }
