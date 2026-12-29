@@ -45,8 +45,9 @@ const PRECACHE = [
   'assets/js/store/payments/preview.js',
   'assets/js/store/payments/cod.js',
   'assets/js/store/payments/razorpay.js',
+  'assets/images/pad-top.jpg',
+  'assets/images/pad-base.jpg',
   'assets/images/top.jpg',
-  'assets/images/foam-base.jpg',
   'assets/fonts/oxanium-latin.woff2',
   'assets/fonts/inter-latin.woff2',
   'assets/fonts/inter-rupee.woff2'
