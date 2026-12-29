@@ -243,7 +243,7 @@ html:not(.js) .beats h3{font-size:clamp(17px,1.5vw,21px);max-width:none}
 .foot p{color:var(--g);font-size:14px;margin-top:16px}
 .foot h3{font:500 11px/1.4 var(--display);letter-spacing:.3em;color:var(--g);margin-bottom:16px}
 .foot li{font-size:14px;margin-bottom:8px;color:var(--wh)}
-.foot li a{text-decoration:none}
+.foot li a{padding:5px 0;text-decoration:none}
 @media (hover:hover){.foot li a:hover{text-decoration:underline;text-underline-offset:4px}}
 .legal{margin-top:56px;color:var(--g2);font-size:12px}
 @media (max-width:640px){.foot .wrap{grid-template-columns:1fr 1fr}.foot .wrap>div:first-child{grid-column:1/-1}}
