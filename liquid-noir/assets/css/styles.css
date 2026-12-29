@@ -150,6 +150,7 @@ header.flat{-webkit-backdrop-filter:brightness(0);backdrop-filter:brightness(0)}
 .loop img{height:.8em;width:.8em;object-fit:cover;border-radius:4px}
 .msoc{display:flex;flex-wrap:wrap;gap:12px 28px;font:400 11px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--g);opacity:0;transition:opacity .4s}
 .menu.open .msoc{opacity:1;transition-delay:.8s}
+.msoc a{padding:8px 6px;margin:-8px -6px;text-decoration:none;transition:color .3s}@media (hover:hover){.msoc a:hover{color:var(--wh)}}
 
 /* Hero: the pad starts edge-on, a single line of light. Scrolling swings it open toward you while a scan line develops the print across the glass. */
 /* A pinned scene: 160svh of scroll-scrubbed reveal plus a 60svh hold (HERO_HOLD in main.js) */
