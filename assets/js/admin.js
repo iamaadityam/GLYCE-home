@@ -50,7 +50,7 @@ const say = t => { $('#say').textContent = t; };
 const pair = (label, ...value) => el('p.pair', null, el('span', null, label), ' ', el('b', null, ...value));
 const button = (text, act, key, cls = '') => { const b = el('button.btn' + cls, { type: 'button', 'data-k': key }, text); b.addEventListener('click', act); return b; };
 const tiny = (text, act, key, name) => { const b = el('button.tiny', { type: 'button', 'data-k': key, 'aria-label': name }, text); b.addEventListener('click', act); return b; };
-const away = (href, text, key, cls = '') => el('a.btn' + cls, { href, target: '_blank', rel: 'noopener noreferrer', 'data-k': key }, text, ' ', el('i', { 'aria-hidden': 'true' }, '→'), el('span.sr', null, ' (opens in a new tab)'));
+const away = (href, text, key, cls = '') => el('a.btn.go' + cls, { href, target: '_blank', rel: 'noopener noreferrer', 'data-k': key }, text, ' ', el('i', { 'aria-hidden': 'true' }, '→'), el('span.sr', null, ' (opens in a new tab)'));
 const link = (href, text, key) => el('a', { href, target: '_blank', rel: 'noopener noreferrer', 'data-k': key }, text, el('span.sr', null, ' (opens in a new tab)'));
 const starsOf = n => el('span.stars', { role: 'img', 'aria-label': n + ' out of 5 stars' }, ...[1, 2, 3, 4, 5].map(i => svg(i <= n ? 'star on' : 'star', 24, STAR, STAR)));
 const google = () => el('a.google', { href: SIGN_IN, 'data-k': 'in' }, svg('g', 48, ...G), 'Continue with Google');

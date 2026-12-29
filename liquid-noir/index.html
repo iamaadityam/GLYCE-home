@@ -29,7 +29,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=36">
+<link rel="stylesheet" href="assets/css/styles.css?v=37">
 <!-- The product for search engines: the price is the one in store/catalog.js, and on launch day the script below turns PreOrder into InStock -->
 <script type="application/ld+json" id="product">
 {
@@ -52,9 +52,9 @@
 <!-- Launch day, as in store/catalog.js (closes). From then on this puts .live on the page before it is first drawn, and styles.css shows
      what is marked if-live instead of if-pre. checkout.js puts it right once the shop has said which it is, if this clock is wrong. -->
 <script>if(Date.now()>=Date.parse('2026-12-31T00:00:00+05:30')){document.documentElement.classList.add('live');const p=document.getElementById('product');p.textContent=p.textContent.replace('PreOrder','InStock')}</script>
-<script src="assets/js/glass.js?v=36"></script>
-<script src="assets/js/main.js?v=36" defer></script>
-<script type="module" src="assets/js/checkout.js?v=36"></script>
+<script src="assets/js/glass.js?v=37"></script>
+<script src="assets/js/main.js?v=37" defer></script>
+<script type="module" src="assets/js/checkout.js?v=37"></script>
 <link rel="modulepreload" href="assets/js/store/config.js">
 <link rel="modulepreload" href="assets/js/store/catalog.js">
 <link rel="modulepreload" href="assets/js/store/delivery.js">
@@ -78,7 +78,7 @@
   <header><div class="hd">
     <a class="logo" href="/" aria-label="GLYCE home">GLYCE</a>
     <button class="cart" id="buyTop" data-buy="edge-2-liquid-noir"><span class="if-pre">Pre-book</span><span class="if-live">Buy now</span></button>
-    <button class="mbtn" id="menuBtn" aria-expanded="false" aria-controls="menu"><svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><path d="M0 1h28M8 7h20" stroke="currentColor" stroke-width="1.5"/></svg>Menu</button>
+    <button class="mbtn" id="menuBtn" aria-expanded="false" aria-controls="menu"><span class="mi" aria-hidden="true"><svg width="28" height="8" viewBox="0 0 28 8"><path d="M0 1h28" stroke="currentColor" stroke-width="1.5"/></svg><svg width="28" height="8" viewBox="0 0 28 8"><path d="M8 7h20" stroke="currentColor" stroke-width="1.5"/></svg></span>Menu</button>
   </div></header>
   <div class="progress" id="progress"></div>
 </div>
@@ -292,7 +292,7 @@
         <p class="donemsg fold" id="doneMsg"></p>
         <dl class="receipt fold" id="receipt"></dl>
         <p class="donemsg fold"><strong>When your parcel arrives, film yourself opening it.</strong> If the mousepad was damaged on the way, send us the video and clear photos within 24 hours of delivery and we'll replace it. <a href="/replacement-policy/" target="_blank" rel="noopener">Replacement policy<span class="vh"> (opens in a new tab)</span></a></p>
-        <div class="doneb"><button class="btn fold" type="button" id="doneClose">Done</button><a class="btn quiet fold" id="doneTrack" href="/account/" hidden>Track your order</a></div>
+        <div class="doneb"><button class="btn up fold" type="button" id="doneClose">Done</button><a class="btn quiet go fold" id="doneTrack" href="/account/" hidden>Track your order</a></div>
         <!-- For someone signed in whose order was really placed (checkout.js, which draws the stars). Last, so that it is in nobody's way. -->
         <form class="rate fold" id="rate" novalidate hidden>
           <h3>How was ordering?</h3>
@@ -300,7 +300,7 @@
           <div class="more" id="rateMore" hidden>
             <label for="rateSay">Anything to add? (optional)</label>
             <textarea id="rateSay" rows="2" maxlength="1000"></textarea>
-            <button class="btn" id="rateSend">Send</button>
+            <button class="btn send" id="rateSend">Send</button>
           </div>
           <p class="ratesays" id="rateSays" role="status"></p>
           <button class="rm" type="button" id="rateAgain" hidden>Change<span class="vh"> your rating</span></button>
@@ -321,7 +321,7 @@
       <p class="err" id="oErr" role="alert" hidden></p>
       <div class="bctas">
         <button class="bback" type="button" id="bBack" inert>Back</button>
-        <button class="btn" type="button" id="bNext">Checkout</button>
+        <button class="btn key" type="button" id="bNext">Checkout</button>
       </div>
       <p class="bfine">UPI or cards · <span class="if-pre">Dispatched by 31 December</span><span class="if-live">Secured by Razorpay</span></p>
     </aside>

@@ -171,6 +171,8 @@ select.field option{background:#0a0a0a;color:var(--wh)}
   .desk .history .state{grid-column:2;grid-row:2;text-align:right}
   .desk .act .pair{flex:1 1 100%}
   .desk .act>.btn{flex:1 1 auto}
+  .desk .act>.btn.go::before{content:none}.desk .act>.btn.go i{color:inherit!important}   /* stretched, the arrow is far from the edge that its panel comes from */
+  @media (hover:none){.desk .act>.btn.go:active{border-color:var(--wh);transform:translateY(1px) scale(.985)}.desk .act>.btn.go.solid:active{background:#d4d4d2;border-color:#d4d4d2}.desk .act>.btn.go:active i{transform:translateX(8px)}}
 }
 @media (max-width:360px){
   .sums>*{padding-left:9px;padding-right:4px}

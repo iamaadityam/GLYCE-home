@@ -54,7 +54,7 @@ const say = t => { $('#say').textContent = t; };
 const pair = (label, ...value) => el('p.pair', null, el('span', null, label), ' ', el('b', null, ...value));
 const button = (text, act, key) => { const b = el('button.btn', { type: 'button', 'data-k': key }, text); b.addEventListener('click', () => act(b)); return b; };
 // A link to another site, in a new tab that knows nothing about this one
-const away = (href, text, key, solid = '.solid') => el('a.btn' + solid, { href, target: '_blank', rel: 'noopener noreferrer', 'data-k': key }, text, ' ', el('i', { 'aria-hidden': 'true' }, '→'), el('span.sr', null, ' (opens in a new tab)'));
+const away = (href, text, key, solid = '.solid') => el('a.btn.go' + solid, { href, target: '_blank', rel: 'noopener noreferrer', 'data-k': key }, text, ' ', el('i', { 'aria-hidden': 'true' }, '→'), el('span.sr', null, ' (opens in a new tab)'));
 
 const copy = async text => {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* an older browser, or one that won't: the old way */ }
@@ -193,7 +193,7 @@ const rating = o => {
     fill('div', title, el('p.stars', { role: 'img', 'aria-label': stars + ' out of 5 stars' }, ...[1, 2, 3, 4, 5].map(n => star(n <= stars))), el('div.gave', null, comment && el('p.text', null, comment), b));
   };
   const ask = () => {
-    const now = drafts[o.id] || { stars: 0, comment: '' }, oops = el('p.oops', { role: 'alert' }), send = el('button.btn.solid', { type: 'submit', 'data-k': 'send ' + o.id }, 'Send');
+    const now = drafts[o.id] || { stars: 0, comment: '' }, oops = el('p.oops', { role: 'alert' }), send = el('button.btn.solid.send', { type: 'submit', 'data-k': 'send ' + o.id }, 'Send');
     const words = el('textarea.field', { rows: '2', maxlength: '1000', 'data-k': 'say ' + o.id }), more = el('div.more', { hidden: now.stars ? null : '' }, el('label', null, el('span', null, 'Anything to add? (optional)'), words), send);
     const stars = [1, 2, 3, 4, 5].map(n => {
       const i = el('input', { type: 'radio', name: 'stars ' + o.id, value: n, 'data-k': `star ${n} ${o.id}` }); i.checked = n === now.stars;
@@ -266,7 +266,7 @@ const guest = told => {
 };
 const nothing = user => [plain('empty', {
   line: 'Nothing here yet', text: `When you order, you’ll find it here: where it is, what you’ve paid and what’s next. Ordered with an email address other than ${user.email || 'this one'}? Sign out, then sign in with that one.`,
-  act: [el('a.btn.solid', { href: '/liquid-noir/', 'data-k': 'noir' }, 'See Liquid Noir ', el('i', { 'aria-hidden': 'true' }, '→'))],
+  act: [el('a.btn.solid.go', { href: '/liquid-noir/', 'data-k': 'noir' }, 'See Liquid Noir ', el('i', { 'aria-hidden': 'true' }, '→'))],
 }), mine(user)];
 const sorry = (line, text) => [plain('sorry', { line, text, act: [button('Try again', () => load(true), 'again')] })];
 const all = (user, list) => [wanted && !list.some(o => o.id === wanted) && el('p.told.lost', null, `The order you want to rate isn’t under ${user.email || 'this account'}. Sign out below, then sign in with the email address you ordered with.`),

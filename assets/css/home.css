@@ -29,23 +29,53 @@ ul{list-style:none;margin:0;padding:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
 .eyebrow{font:500 11px/1.4 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--g);margin-bottom:14px}
 
-/* Buttons fill square by square on hover, like the glass tiles. --px is a small picture of squares in nine frames, one above the other, from none
-   to all; the fill is masked with it, and moving it up by one frame at a time (96px, eight times) does the rest. No script, and nothing
-   is painted while a button is at rest. The same picture is in home.css, in Liquid Noir's styles.css and in 404.html. */
-:root{--px:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAwAAAAbAAQMAAADqn6PeAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAABsFJREFUeNrt3dmO4zgMBdBB//8/Z9AoBLZESnJ6eh5ucAL0Uo5T54GAGGqhf/3zP79+AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4NqB5vV7jv/P/u5/FAAAAAL4pH/yM8qux/rq+v+/3O9cdYgAAAACp9cE6R5zyQPeeGAAAAEBOPni93t/oT2P8fp6o+y1iAAAAACn5oK4XPMkAT1cQxAAAAABy8sGzGaDna8hiAAAAAHn54NNRfp89xAAAAABy64OuCliN+p/XCGIAAAAAKfXBuH7w+++nueC+r1QMAAAA4Bvqg/WI/9nP9boYAAAAQEo+uCqC+n2/rxbmq2NlMdYbYgAAAABZ9cGf7B56si9VDAAAACArH1zf8M/9i9brBvN9YgAAAACp+aCfIxqv9fNDNafIBwAAAJCZD7pv+nPnonEnar++/HOP9QMAAABIywevV9/BqM4KPetfdL9LDAAAACAjH4zrBasMMF4fdxHtVxHEAAAAAFLqg/uIvhvbz+sF3WfFAAAAAFLqg3lsX+WCfuzvTx1YPwAAAIC8+qCO4nU1YRz1V6eUu52qYgAAAAAp9UEd6/ej/vzZXc8jMQAAAICs+mA94vcZ4Mmzls0XAQAAQGJ9MJ8ju4/rq5No/dWxF5IYAAAAQFZ9cOpUujq13OeI61NiAAAAACn1QV8jjCcM5lmi+TxCv5JgvykAAADk1Qerb/rduYM6PzSeTtO/CAAAAFLzwbxGcI3o88mDuX9RPd/8vvbztxgAAABATj449y/aP1V5zg7OHwAAAEBePlj1L7oyQD2RMFYF98qi9jkSAwAAAEipD+p6ca0R7lmi62237nIhBgAAAJBSH6z3lD7rXzRWENfck/MHAAAAkJYPdv2L6jvr82i1ynD+AAAAAHLywf07/e4pCN1o3+cHMQAAAIC8fFBrhfv/6t7SVV/rvh+qGAAAAEBSfTDO+9cK4DRnNF+9zzmJAQAAAGTVB6s5n76XxVgjrE4wWz8AAACApPrgWf+icd157ktRawjnkwEAACCvPphH+3X/orq3tL4/ZgcxAAAAgJx88Kf9i+5nDcb1A/UBAAAApNYHdS35/FTl/veMO47EAAAAADLywdiJqK4HzPuG6pxQd8eVT8QAAAAAUuqDvn9Rv2doXknunqg5vicGAAAAkFMfrPqW7voXjbVC37/o90sMAAAAICUfdDuF6o7ST/sXva+JAQAAACTVB91OobEm2J1L6Hqkvn8WAwAAAMjIB+MIv76y61/UPUH5/UcMAAAAIKc+mLuc9pVBP2c01hX1d4kBAAAA5NQH99G+yxPzHtN6z7zPSH0AAAAAefVB3RV0H+3nGqGuMcyVxVg5iAEAAADk1Ad15K/9i+ZaQP8iAAAA+L76oBvn53pgrga6swZ1p5IYAAAAQFp90D8LZ6wPaneivr7QvwgAAAAS64NutqjWAqu15Xqv/kUAAACQWR/UjFCfeDDWCV2mmO+QDwAAAOAb6oNn/Yv6s83jSwwAAAAgJR/8t/5FXf7QvwgAAABS64NV/6J+xaD75OoJymIAAAAAGfmgjvDjWL87W9B3u9O/CAAAAFLrg3P/on4mabVmoH8RAAAAJOaD69/6zLNV/6K5iuifmqY+AAAAgKx80K0f9F0suvF/P7ckBgAAAJCVD+aR//1uv8p87lvx/rQYAAAAQE4+6FYR+rG+Xy9Y9y+SDwAAACAlH4x1Qf80zH6WaPz8/TP3u8QAAAAAUuqD0zrBun9RXys4fwAAAAC5+WC1X6jvX7SbUZrXo8UAAAAA0vLB+pzyqoep/kUAAADwfflg1b2071+0O5OmfxEAAABk54NzXdA/8aDPBdYPAAAAICsfjCsEq+4Vq1Nrq2zhfDIAAABk1wd/u3+RfAAAAAA5+aB/5sF6F9EqB9TepuoDAAAASK4PzueRd+cU1AcAAACQnQ+63LBfUdivPFtPBgAAgNT64LwW8MlL/yIAAADIygfr516e95X+3LffoyoGAAAAkFYfnDPAJ3WBfAAAAACp+eDcv+h5llAfAAAAQGo+OH//P6016F8EAAAA31UfnPYZnfoX2V8EAAAA2fngs+/9+5ML5osAAAAgMx88Hd33OaH7WQwAAAAgsT6Y15Gf5QX9iwAAAOD78sG5f9F51fmeO8QAAAAAUuuDv/sSAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC+DvgXg80dp2beVE4AAAAASUVORK5CYII=)}
-.btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:.8em;padding:13px 20px;border:1px solid var(--hair2);font:500 12px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;white-space:nowrap;
+/* Buttons. Each kind answers in its own way, in black and white and at one pace (.35s, or .12s under a finger):
+   .btn         a small one (Sign out, Refresh): its outline draws itself, all four sides at once
+   .btn.solid   does something (send, save, confirm): it lifts off its edge like a key, and goes down when it is pressed
+   .btn.go      opens another page: the arrow goes out, and comes back in on a panel of its own
+   .btn.roll    Liquid Noir, in the header: the words roll over
+   .btn.send    sends a rating: the arrow flies off
+   Liquid Noir's own buttons, with the squares that only Pre-book has, are in its styles.css. */
+.btn{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:.8em;padding:13px 20px;border:1px solid var(--hair2);font:500 12px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;white-space:nowrap;
   transition:color .3s,border-color .3s}
-.btn::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:var(--wh);visibility:hidden;-webkit-mask:var(--px) 0 0/384px 864px;mask:var(--px) 0 0/384px 864px;transition:-webkit-mask-position .35s steps(8,start),mask-position .35s steps(8,start),visibility 0s .35s}
-.btn i{font:normal 13px/1 Inter,sans-serif;transition:transform .3s}
+.btn::before{--l:linear-gradient(var(--wh),var(--wh));content:"";position:absolute;top:-1px;right:-1px;bottom:-1px;left:-1px;z-index:-1;background:var(--l) 0 0/0 1px no-repeat,var(--l) 100% 0/1px 0 no-repeat,var(--l) 100% 100%/0 1px no-repeat,var(--l) 0 100%/1px 0 no-repeat;transition:background-size .35s cubic-bezier(.5,0,.2,1)}
+.btn i,.btn.send::after{font:normal 13px/1 Inter,sans-serif;transition:color .2s,transform .3s}
 .btn.solid{background:var(--wh);color:var(--bk);border-color:var(--wh)}
-.btn.solid::before{background:var(--tile)}
+.btn.solid:not(.go):not(.send){box-shadow:0 0 0 var(--g);transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s cubic-bezier(.22,1,.36,1)}
+.btn.go,.btn.roll,.btn.send{overflow:hidden}
+.btn.go::before{top:0;right:0;bottom:0;left:auto;width:40px;background:var(--wh);transform:translateX(101%);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.btn.go.solid::before{background:var(--bk)}
+.btn.roll::before,.btn.send::before{content:none}
+.btn.solid:not(.go):not(.send)::before{top:-6px;bottom:-5px;background:none;pointer-events:none}
+/* The words that roll in are the shadow of the ones that roll out */
+.btn.roll>*{flex:none;text-shadow:0 3.4em 0 currentColor;transition:transform .35s cubic-bezier(.5,0,.2,1)}
+.btn.roll>i{transition-delay:.04s}
+.btn.send::after{content:"→"}
+@keyframes b-go{45%{transform:translateX(26px);opacity:0}46%{transform:translateX(-10px);opacity:0}}
+@keyframes b-fly{45%{transform:translate(20px,-20px) rotate(-45deg);opacity:0}46%{transform:translate(-14px,14px) rotate(-45deg);opacity:0}}
 @media (hover:hover){
-  .btn:hover{color:var(--bk);border-color:var(--wh)}
-  .btn.solid:hover,.prod:hover .btn.solid{color:var(--wh)}
-  .btn:hover::before,.prod:hover .btn::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s}
-  .btn:hover i,.prod:hover .btn i{transform:translateX(4px)}
+  .btn:hover::before{background-size:100% 1px,1px 100%,100% 1px,1px 100%}
+  .btn.solid:not(.go):not(.send):hover{transform:translateY(-3px);box-shadow:0 3px 0 var(--g)}
+  /* (A lifted key is still the key a few pixels above and below. Otherwise it would drop and lift again under a mouse on its lower edge,
+     and a click on its upper edge, which goes down when it is pressed, would miss it.) */
+  .btn.solid:not(.go):not(.send):hover::before{pointer-events:auto}
+  .btn.go:hover::before,.prod:hover .btn.go::before{transform:none}
+  .btn.go:hover i{color:var(--bk)}.btn.go.solid:hover i,.prod:hover .btn.go.solid i{color:var(--wh)}
+  .btn.go:hover i,.prod:hover .btn.go i{transform:translateX(5px);animation:b-go .35s cubic-bezier(.22,1,.36,1)}
+  .btn.roll:hover{border-color:var(--wh)}.btn.roll:hover>*{transform:translateY(-3.4em)}
+  .btn.send:hover::after{transform:rotate(-45deg);animation:b-fly .45s cubic-bezier(.22,1,.36,1)}
 }
-.btn:active::before{visibility:visible;-webkit-mask-position:0 -768px;mask-position:0 -768px;transition-delay:0s;transition-duration:.12s}
+/* Pressed: a key goes down. The rest is for fingers, which don't hover: the same answers, quicker, and gone when they lift. */
+.btn.solid:not(.go):not(.send):active{transform:translateY(1px);box-shadow:0 0 0 var(--g);transition-duration:.08s}
+@media (hover:none){
+  .btn:active::before{background-size:100% 1px,1px 100%,100% 1px,1px 100%;transition-duration:.12s}
+  .btn.solid:not(.go):not(.send):active,.btn.solid.send:active{background:#d4d4d2;border-color:#d4d4d2;transform:translateY(1px) scale(.985)}
+  .btn.go:active::before{transform:none}.btn.go:active i{color:var(--bk)}.btn.go.solid:active i{color:var(--wh)}
+  .btn.roll:active{border-color:var(--wh)}.btn.roll:active>*{transform:translateY(-3.4em);transition-duration:.2s}
+  .btn.send:active::after{transform:rotate(-45deg);transition-duration:.12s}
+}
+@media (forced-colors:active){.btn.roll>*{transform:none!important}}
+@media (prefers-reduced-motion:reduce){.btn,.btn::before,.btn::after,.btn i,.btn.roll>*{animation:none!important;transition:none!important}}
 
 /* ---------- Header ---------- */
 .hdr{position:fixed;top:0;right:0;bottom:auto;left:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;

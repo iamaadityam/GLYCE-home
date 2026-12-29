@@ -236,6 +236,8 @@ textarea.field{resize:vertical;min-height:76px}
   .history .sum{grid-column:2;grid-row:1;text-align:right}
   .more{grid-template-columns:minmax(0,1fr);grid-row-gap:14px}
   .act .btn,.more .btn,.act .google{width:100%;justify-content:center}
+  .act .btn.go::before{content:none}.act .btn.go i{color:inherit!important}   /* this wide, the arrow is far from the edge that its panel comes from */
+  @media (hover:none){.act .btn.go:active{border-color:var(--wh);transform:translateY(1px) scale(.985)}.act .btn.go.solid:active{background:#d4d4d2;border-color:#d4d4d2}.act .btn.go:active i{transform:translateX(8px)}}
   .mine .btn{width:100%;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){
