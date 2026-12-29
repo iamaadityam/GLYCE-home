@@ -113,11 +113,16 @@ off its first screen too, and links to the story just before the price. A test i
 `cloth-worn.jpg` (drawn, not photographed; 1060 × 960, with the pad 900 × 800 in the middle), and the product card's picture. The words are the four parts of the list in `index.html`; when each one
 shows is set in `say()`. With reduced motion, or without scripts, the four parts stand side by side.
 
-## The mousepad picture
+## The mousepad pictures
 
-`assets/images/liquid-noir-pad.webp`, on the product card, is the print with the pad's rounded corners, glass edge and shadow
-already in it, on a see-through background. A new design needs a new picture, with the pad 310 of the picture's 422 across.
+Every picture of the pad itself shows the print the way it is made, with the GLYCE EDGE 2.0 badge on the right edge:
+`liquid-noir/assets/images/pad-top.jpg` from above and `pad-base.jpg` from below, both 9:8 like the pad (450 × 400 mm).
+`liquid-noir.jpg`, and `top.jpg` in Liquid Noir, are the same print without the badge: the tiles, the scrollbar and the letters
+are cut from those.
 
+`assets/images/edge-2-pad.webp`, on the product card, in the story and on the orders pages, is the print with the pad's rounded
+corners, glass edge and shadow already in it, on a see-through background. A new design needs a new picture, with the pad 310 of
+the picture's 422 across. `edge-2-pad.jpg` is the same on the card's own grey, for browsers without WebP.
 ## The team photo
 
 Pointing at a person in the photo, or at their card, lights up both and dims everyone else. The outlines of the three people

@@ -18,7 +18,7 @@ assets/
   js/glass.js         The glass tiles and the glass scrollbar, shared with the homepage
   js/checkout.js      Pre-book checkout sheet, with Google sign-in before delivery (UI only)
   js/store/           Config, product, order, API client and payment providers
-  images/             Product photos
+  images/             The pad from above and below, the print on its own (top.jpg) and the share picture
   fonts/              Oxanium and Inter (SIL Open Font License), so nothing loads from Google
   icons/              App and home-screen icons, made from images/top.jpg
 docs/PAYMENTS.md      Payments: turning on Razorpay, pre-orders, how it works
