@@ -117,7 +117,7 @@ const ours = o => o.test === data.test;
 const is = (...all) => o => all.includes(o.status) && ours(o);
 const TABS = [
   ['waiting', 'Waiting for the balance', is('pre_ordered', 'balance_due')], ['ready', 'Ready to send', is('confirmed')], ['away', 'On the way', is('dispatched')], ['done', 'Done', is('delivered')],
-  ['off', 'Cancelled', is('cancelled', 'refunded')], ['all', 'Everything', o => o.status !== 'payment_started' && ours(o)], ['unpaid', 'Unfinished payments', is('payment_started')], ['test', 'Test orders', o => !ours(o)],
+  ['off', 'Cancelled', is('cancelled', 'refunded')], ['all', 'All paid orders', o => o.status !== 'payment_started' && ours(o)], ['unpaid', 'Unfinished payments', is('payment_started')], ['test', 'Test orders', o => !ours(o)],
 ];
 const count = key => data.orders.filter(TABS.find(t => t[0] === key)[2]).length;
 let view = 'orders', tab = '', query = '', room = 50;                 // room: how many rows are drawn. The rest are a press away.
