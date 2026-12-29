@@ -507,7 +507,7 @@ if (!still && window.glassTiles) {
     if (busy) return;
     busy = true; wall.style.pointerEvents = 'auto';
     const n = cols();
-    if (!to) return glassTrip.leave(a.href, { cols: n, lite, pics: a.pathname === '/account/' ? [] : ['assets/images/top.jpg'], cover: () => cover(wall, n, true), back: () => frames(2).then(clear) });
+    if (!to) return glassTrip.leave(a.href, { cols: n, lite, pics: a.pathname === '/account/' ? [] : ['assets/images/pad-top.jpg', 'assets/images/top.jpg'], cover: () => cover(wall, n, true), back: () => frames(2).then(clear) });
     to.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; });   // on their way before the tiles are off them
     await cover(wall, n, true);
     // As following the link does (address, keyboard focus), but at once. The top needs no name in the address.

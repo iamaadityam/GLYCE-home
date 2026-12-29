@@ -56,6 +56,6 @@ document.addEventListener('click', e => {
   if (busy) return;
   busy = true; wall.style.pointerEvents = 'auto'; draw();
   const cols = innerWidth < 700 || lite ? 10 : 15;
-  glassTrip.leave(a.href, { cols, lite, pics: { '/': ['assets/images/landing.jpg'], '/liquid-noir/': ['assets/images/top.jpg'] }[a.pathname] || [], cover: () => cover(cols), back: uncover });
+  glassTrip.leave(a.href, { cols, lite, pics: { '/': ['assets/images/landing.jpg'], '/liquid-noir/': ['assets/images/pad-top.jpg', 'assets/images/top.jpg'] }[a.pathname] || [], cover: () => cover(cols), back: uncover });
 });
 })();
