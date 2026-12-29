@@ -29,7 +29,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="assets/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=38">
+<link rel="stylesheet" href="assets/css/styles.css?v=39">
 <!-- The product for search engines: the price is the one in store/catalog.js, and on launch day the script below turns PreOrder into InStock -->
 <script type="application/ld+json" id="product">
 {
@@ -52,9 +52,9 @@
 <!-- Launch day, as in store/catalog.js (closes). From then on this puts .live on the page before it is first drawn, and styles.css shows
      what is marked if-live instead of if-pre. checkout.js puts it right once the shop has said which it is, if this clock is wrong. -->
 <script>if(Date.now()>=Date.parse('2026-12-31T00:00:00+05:30')){document.documentElement.classList.add('live');const p=document.getElementById('product');p.textContent=p.textContent.replace('PreOrder','InStock')}</script>
-<script src="assets/js/glass.js?v=38"></script>
-<script src="assets/js/main.js?v=38" defer></script>
-<script type="module" src="assets/js/checkout.js?v=38"></script>
+<script src="assets/js/glass.js?v=39"></script>
+<script src="assets/js/main.js?v=39" defer></script>
+<script type="module" src="assets/js/checkout.js?v=39"></script>
 <link rel="modulepreload" href="assets/js/store/config.js">
 <link rel="modulepreload" href="assets/js/store/catalog.js">
 <link rel="modulepreload" href="assets/js/store/delivery.js">
