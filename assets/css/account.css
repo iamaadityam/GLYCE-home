@@ -168,10 +168,9 @@ textarea.field{resize:vertical;min-height:76px}
 .act .inapp+.btn{margin-top:18px}
 .inapp span{display:block;margin-top:6px;color:var(--g);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 
-.end{display:flex;justify-content:space-between;align-items:baseline;width:100%;max-width:1240px;margin:0 auto;padding:24px var(--pad) calc(28px + env(safe-area-inset-bottom));color:var(--g);font-size:13px}
-.end ul{display:flex}
-.end li{margin-left:24px}
-.end a{text-decoration:none;transition:color .3s}
+.end{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:baseline;width:100%;max-width:1240px;margin:0 auto;padding:24px var(--pad) calc(28px + env(safe-area-inset-bottom));color:var(--g);font-size:13px}
+.end ul{display:flex;flex-wrap:wrap;gap:8px 24px}
+.end a{padding:5px 0;text-decoration:none;transition:color .3s}
 @media (hover:hover){.end a:hover{color:var(--wh)}}
 
 /* ---------- While it loads: a bar for every word ---------- */
