@@ -8,7 +8,7 @@
 .policy h1{max-width:18ch;font-size:clamp(28px,4.6vw,66px);overflow-wrap:break-word}
 .policy .lede{max-width:48ch;margin:clamp(22px,3vw,32px) 0 clamp(48px,8vh,84px);color:#cfcfcf}
 .policy section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px clamp(24px,5vw,72px);padding:clamp(28px,3.6vw,44px) 0;border-top:1px solid var(--hair)}
-.policy h2{font-size:clamp(17px,1.6vw,22px);line-height:1.4;letter-spacing:.08em}
+.policy h2{text-wrap:balance;font-size:clamp(17px,1.6vw,22px);line-height:1.4;letter-spacing:.08em}
 .policy h3{font-size:15px;line-height:1.5;letter-spacing:.1em}
 .policy section p,.policy section li{max-width:60ch;color:#cfcfcf}
 .policy section p+p{margin-top:14px}
