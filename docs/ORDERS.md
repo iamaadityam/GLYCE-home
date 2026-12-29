@@ -36,7 +36,7 @@ A free project is switched off when it has had almost no visitors for a week. Th
    - App name: `GLYCE`. User support email: yours. **Next**.
    - Audience: **External**. Not Personal: that lets in nobody but you, and can't be changed afterwards. **Next**.
    - Contact information: your email. **Next**. Tick the agreement, **Continue**, **Create**.
-3. Still in **Branding**, add `glyceperipherals.in` under **Authorized domains**, and `https://www.glyceperipherals.in/` as the home page, and `https://www.glyceperipherals.in/privacy-policy/` as the privacy policy. Save. The site has no terms of service yet, so leave that empty, and leave the logo out for now.
+3. Still in **Branding**, add `glyceperipherals.in` under **Authorized domains**, and `https://www.glyceperipherals.in/` as the home page, and `https://www.glyceperipherals.in/privacy-policy/` as the privacy policy. Save. The terms of service are at `https://www.glyceperipherals.in/terms-of-service/`. Leave the logo out for now.
 4. Open **Clients** and press **Create client**. Application type: **Web application**. Under **Authorized redirect URIs**, add these two, exactly as they are here, with nothing after them:
    ```
    https://www.glyceperipherals.in/api/auth/callback

@@ -11,6 +11,9 @@ The whole GLYCE website, at https://www.glyceperipherals.in/, in one repository:
 | Your orders, for customers | `/account/` | `account/`, `assets/css/account.css`, `assets/js/account.js`, `assets/js/page.js` |
 | The owner's page: orders, coupons, ratings | `/admin/` | `admin/`, `assets/css/admin.css`, `assets/js/admin.js`, `assets/js/page.js` |
 | Transit damage replacement policy | `/replacement-policy/` | `replacement-policy/`, `assets/css/policy.css`, `assets/js/page.js` |
+| Shipping policy | `/shipping-policy/` | `shipping-policy/`, `assets/css/policy.css`, `assets/js/page.js` |
+| Returns and refunds | `/returns-and-refunds/` | `returns-and-refunds/`, `assets/css/policy.css`, `assets/js/page.js` |
+| Terms of service | `/terms-of-service/` | `terms-of-service/`, `assets/css/policy.css`, `assets/js/page.js` |
 | Privacy policy | `/privacy-policy/` | `privacy-policy/`, `assets/css/policy.css`, `assets/js/page.js` |
 
 A plain static site with a small server side for orders and payments: no build step, no dependencies. Payments go through Razorpay ([its guide](liquid-noir/docs/PAYMENTS.md)). Pre-orders are kept in a Supabase database, and customers sign in with Google ([the guide to orders](docs/ORDERS.md): setting it up, and looking after orders every day).
@@ -21,6 +24,9 @@ A plain static site with a small server side for orders and payments: no build s
 index.html              The homepage
 team/index.html         Sends old links to /team/ on to the homepage's team section, /#team
 replacement-policy/     The transit damage replacement policy
+shipping-policy/        Where it delivers, when it dispatches and how long it takes
+returns-and-refunds/    Cancelling, what is taken back and how refunds are paid
+terms-of-service/       The terms for ordering and for using the site
 privacy-policy/         What the shop collects, why, and who else handles it
 liquid-noir/            The Liquid Noir product site: page, checkout, offline support, payments guide
 account/index.html      Your orders: a customer's pre-order, its status, tracking and order history
@@ -123,6 +129,7 @@ are cut from those.
 `assets/images/edge-2-pad.webp`, on the product card, in the story and on the orders pages, is the print with the pad's rounded
 corners, glass edge and shadow already in it, on a see-through background. A new design needs a new picture, with the pad 310 of
 the picture's 422 across. `edge-2-pad.jpg` is the same on the card's own grey, for browsers without WebP.
+
 ## The team photo
 
 Pointing at a person in the photo, or at their card, lights up both and dims everyone else. The outlines of the three people
@@ -137,6 +144,13 @@ tapping or tabbing to someone picks them, and they stay picked. It starts with t
 The full text is in `replacement-policy/index.html`. Liquid Noir has short versions of it: in the product details, in two questions, on
 its care page, and on the payment step and the last step of the checkout. If a rule changes, change those too, and the date at the end
 of the policy. The page uses `home.css` for everything it shares with the homepage.
+
+## Shipping, returns and terms
+
+The days in `shipping-policy/index.html` are the ones in `liquid-noir/assets/js/store/config.js`, and launch day and the ₹199 come from
+`store/catalog.js`: change them together. Two of Liquid Noir's questions are short versions of the shipping and the returns page, and the
+payment step links to the terms. The footers of all pages carry the same links. A new policy page also goes into `vercel.json`,
+`sitemap.xml` and `tests/pages.test.mjs`.
 
 ## The privacy policy
 
@@ -192,7 +206,7 @@ Raise the version numbers with every change, or returning visitors can keep the 
 (`vercel.json` lets browsers reuse it without asking):
 
 - **Homepage**: the `?v=` numbers on `home.css` and `home.js`, in `index.html`. The other pages load `home.css` too, so raise
-  it in `account/index.html`, `admin/index.html`, `replacement-policy/index.html` and `privacy-policy/index.html` as well.
+  it in `account/index.html`, `admin/index.html`, and the policy pages as well.
 - **Your orders, the owner's page and the policy**: the `?v=` numbers on their own styles and scripts, in their `index.html`. They share `page.js`.
 - **Liquid Noir**: `VERSION` in `liquid-noir/sw.js` and every `?v=` number in `liquid-noir/index.html`, all the same, and the one on
   `glass.js` in the other pages.
