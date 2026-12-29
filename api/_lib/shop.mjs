@@ -351,11 +351,12 @@ async function notePaid(payments) {
 }
 
 // Once a day (api/cron/sync.mjs): goes through Razorpay's orders of the last 45 days, but none from before pre-booking opened. It adds those that
-// are missing, and marks what has been paid or fully refunded. Running it again, or twice at once, changes nothing more.
+// are missing, and marks what has been paid or fully refunded. Running it again, or twice at once, changes nothing more. It does all it can
+// before it says that something went wrong.
 export async function syncOrders() {
   let wrong = '';
-  await stayAwake();
-  if (!hasKeys()) return;
+  await stayAwake().catch(e => { wrong = e.message; });      // a table that can't be read may be one that the orders don't need
+  if (!hasKeys()) { if (wrong) throw new Error(wrong); return; }
   const pre = Object.values(PRODUCTS).map(p => p.prebook).find(Boolean), from = Math.max(pre ? Date.parse(pre.opens) / 1000 : 0, Math.floor(Date.now() / 1000) - 45 * 86400), seen = new Set();
   for (let skip = 0; skip < 20000; skip += 100) {
     const { items } = await razorpay(`/orders?from=${from}&count=100&skip=${skip}&expand[]=payments`);

@@ -93,6 +93,14 @@ test('one order that the database refuses does not hold up the others', async ()
   assert.equal(reachable(all[1]), 'pre_ordered');
 });
 
+test('a table that the orders do not need cannot stop the daily check', async () => {
+  broken = (method, table) => (table === 'orders' && method === 'POST' ? 503 : 0);
+  const o = await order(); pay(o);
+  broken = (method, table) => (table === 'ratings' ? 404 : 0);
+  await assert.rejects(syncOrders(), /ratings/);
+  assert.equal(reachable(o), 'pre_ordered');
+});
+
 test('the balance, paid by a payment link, is not looked up at every visit', async () => {
   const o = await order(); await report(o, pay(o));
   const link = { id: 'order_link' + ++n, receipt: o.orderId, amount: 230000, notes: [] }; orders.push(link);
