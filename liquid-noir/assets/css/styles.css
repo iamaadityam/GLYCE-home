@@ -302,10 +302,10 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 .anatomy{--display:Oxanium,Inter,system-ui,sans-serif;--hair:rgba(255,255,255,.14);background:var(--bk);padding-bottom:clamp(110px,14vw,200px)}
 /* The exploded stack gets most of the width and most of the screen height, so the layers open up big and close */
 .explode{max-width:1520px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,64px)}
-/* The stack is zoomed up from the original (380px layers): --lw is a layer's width and sets the stack's height and perspective.
+/* The stack is zoomed up from the original (380px layers): --lw is a layer's size (as a square of it would be: the pad is 9 by 8) and sets the stack's height and perspective.
    The layers keep their original 120px spread (tighter on phones), so they open up bigger, not further apart. */
 .stack{--lw:min(560px,34vw,calc((100svh - 430px) / .8));--zm:120px;position:relative;height:calc(var(--lw) * .8 + 260px);perspective:calc(var(--lw) * 5.26)}
-.layer{--z:0px;position:absolute;left:50%;top:50%;width:var(--lw);aspect-ratio:1;border-radius:3%;overflow:hidden;transform:translate(-50%,-50%) translateY(var(--z)) rotateX(58deg) rotateZ(calc(-40deg + var(--e,0) * 6deg));will-change:transform}
+.layer{--z:0px;position:absolute;left:50%;top:50%;width:calc(var(--lw) * 1.06);aspect-ratio:9/8;border-radius:3%;overflow:hidden;transform:translate(-50%,-50%) translateY(var(--z)) rotateX(58deg) rotateZ(calc(-40deg + var(--e,0) * 6deg));will-change:transform}
 .layer img{width:100%;height:100%;object-fit:cover;display:block}
 .l1{z-index:3;background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.06) 30%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.16) 56%,rgba(255,255,255,.04) 70%,rgba(255,255,255,.12));background-color:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 40px rgba(255,255,255,.06)}
 .l2{z-index:2;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
@@ -872,7 +872,7 @@ footer a{text-decoration:none}@media (hover:hover){footer a:hover{color:var(--wh
 }
 @supports not (aspect-ratio:1){
   .pad{height:calc(var(--padw,var(--pw,600px)) * 8 / 9)}
-  .layer{height:var(--lw)}
+  .layer{height:calc(var(--lw) * .9422)}
   .gallery .main{height:min(45.5vw,625px)}
   @media(max-width:760px){.gallery .main{height:min(88vw,560px)}}
   .thumbs button{height:80px}
