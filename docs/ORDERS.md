@@ -128,7 +128,7 @@ Each order has one button for its next step:
 - **A mistake.** The status of any paid order can be corrected by hand. Setting it back from "Paid in full" makes the balance due again. Emails that have gone out can't be taken back, and each goes out once at most.
 - **Unfinished payments** lists everyone who got as far as the payment window but hasn’t paid, with their details. They take none of the 50 places. If you started one yourself to try the shop, tick `test` in its row in Supabase (**Table Editor → orders**), and it leaves this page.
 - **Test orders**, made with a test key, are marked and never mixed with real ones.
-- **Download as spreadsheet** gives you a file for Excel or Google Sheets. Do this every week while orders come in: it is also your backup. It holds people's names, numbers and addresses, so keep it somewhere private and delete the ones you no longer need. An apostrophe before a long number is there on purpose: without it Excel would change the number.
+- **Download as spreadsheet** gives you a file for Excel or Google Sheets. Do this every week while orders come in: it is also your backup. It holds people's names, numbers and addresses, so keep it somewhere private and delete the ones you no longer need. It has the orders of the tab you are in: **All paid orders** for every customer. To have the unfinished ones in the same file, search for `GLY-` first. An apostrophe before a long number is there on purpose: without it Excel would change the number.
 
 ### In the database itself
 
