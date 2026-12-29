@@ -458,8 +458,8 @@ const mine = () => {
   const oops = el('p.oops', { role: 'alert' });
   return el('section.mine', { 'aria-label': 'Your account' }, el('div', null, data.name && pair('Signed in as', data.name), pair('Email', data.email), button('Sign out', e => signOut(e.currentTarget, oops), 'out')), oops);
 };
-// The first tab with something to do in it, unless one was chosen
-const start = () => { if (!tab) tab = ['ready', 'waiting', 'away', 'done'].find(count) || 'all'; };
+// The first tab with something to do in it, unless one was chosen. People who only got as far as the payment window count when there is nobody else.
+const start = () => { if (!tab) tab = ['ready', 'waiting', 'away', 'done', 'all', 'unpaid'].find(count) || 'all'; };
 const parts = () => {
   start(); drawSums(); drawView();
   const known = el('datalist', { id: 'couriers' }, ...[...new Set(data.orders.map(o => o.courier).filter(Boolean))].slice(0, 20).map(c => el('option', { value: c })));
